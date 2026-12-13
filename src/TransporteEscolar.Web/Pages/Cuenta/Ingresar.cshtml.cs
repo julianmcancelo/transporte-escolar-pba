@@ -70,7 +70,7 @@ public sealed class IngresarModel : PageModel
         if (usuario is null)
         {
             RegistrarIntentoFallido(claveRateLimit);
-            MensajeError = "Credenciales inválidas o usuario inactivo. Verificá tu correo y contraseña.";
+            MensajeError = "Correo o contraseña incorrectos.";
             return Page();
         }
 

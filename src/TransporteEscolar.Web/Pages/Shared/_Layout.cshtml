@@ -3,8 +3,9 @@
     var cspNonce = Context.Items["CspNonce"] as string ?? string.Empty;
     var antiforgeryToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
     var pantallaCompleta = ViewData["PantallaCompleta"] as bool? == true;
+    var ocultarHeader = ViewData["OcultarHeader"] as bool? == true;
     var bodyClass = pantallaCompleta
-        ? "min-h-full flex flex-col bg-[#F2F6F8] text-[#1B2328] font-sans antialiased overflow-hidden"
+        ? "min-h-full flex flex-col bg-[#F2F6F8] text-[#1B2328] font-sans antialiased"
         : "min-h-full flex flex-col bg-[#F2F6F8] text-[#1B2328] font-sans antialiased";
     var mainClass = pantallaCompleta
         ? "flex-1 w-full p-0 m-0 focus:outline-none"
@@ -35,7 +36,10 @@
         Saltar al contenido
     </a>
 
-    <vc:header />
+    @if (!ocultarHeader)
+    {
+        <vc:header />
+    }
 
     <div id="estado-accesibilidad" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 

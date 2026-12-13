@@ -1332,6 +1332,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
         var emailInput = document.getElementById("Input_Email");
         var passInput = document.getElementById("Input_Password");
+        var capsEl = document.getElementById("l-caps");
+        var vistaLogin = document.getElementById("vista-login");
+        var vistaOlvido = document.getElementById("vista-olvido");
+        var btnOlvido = document.getElementById("btn-olvido");
+        var btnVolver = document.getElementById("btn-volver-login");
+        var btnIngresar = document.getElementById("btn-ingresar");
+        var btnSpinner = document.getElementById("btn-ingresar-spinner");
+        var btnTxt = document.getElementById("btn-ingresar-txt");
 
         document.querySelectorAll("[data-toggle-pass]").forEach(function (btn) {
             btn.addEventListener("click", function () {
@@ -1340,16 +1348,38 @@ document.addEventListener("DOMContentLoaded", function () {
                 var mostrar = target.type === "password";
                 target.type = mostrar ? "text" : "password";
                 btn.textContent = mostrar ? "Ocultar" : "Mostrar";
+                btn.setAttribute("aria-label", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
                 btn.setAttribute("aria-pressed", String(mostrar));
             });
         });
 
-        document.querySelectorAll("[data-demo-email]").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-                if (emailInput) emailInput.value = btn.dataset.demoEmail || "";
-                if (passInput) passInput.value = btn.dataset.demoPass || "";
+        if (passInput && capsEl) {
+            passInput.addEventListener("keyup", function (e) {
+                var activo = !!(e.getModifierState && e.getModifierState("CapsLock"));
+                capsEl.textContent = activo ? "⇪ Bloq Mayús está activado" : "";
+            });
+        }
+
+        if (btnOlvido && vistaLogin && vistaOlvido) {
+            btnOlvido.addEventListener("click", function () {
+                vistaLogin.hidden = true;
+                vistaOlvido.hidden = false;
+                if (btnVolver) btnVolver.focus();
+            });
+        }
+
+        if (btnVolver && vistaLogin && vistaOlvido) {
+            btnVolver.addEventListener("click", function () {
+                vistaOlvido.hidden = true;
+                vistaLogin.hidden = false;
                 if (emailInput) emailInput.focus();
             });
+        }
+
+        formLogin.addEventListener("submit", function () {
+            if (btnIngresar) btnIngresar.disabled = true;
+            if (btnSpinner) btnSpinner.hidden = false;
+            if (btnTxt) btnTxt.textContent = "Verificando…";
         });
     }
 

@@ -3,77 +3,210 @@
 @{
     ViewData["Title"] = "Ingresar";
     ViewData["PantallaCompleta"] = true;
+    ViewData["OcultarHeader"] = true;
+    var hayError = !string.IsNullOrEmpty(Model.MensajeError);
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
 }
 
-<section class="auth-canvas" aria-labelledby="login-titulo">
-    <div class="auth-card">
-        <header class="auth-head">
-            <span class="auth-monogram" aria-hidden="true">TE</span>
-            <span class="auth-badge">Transporte Escolar · PBA</span>
-            <h1 id="login-titulo" class="auth-title">Ingresar</h1>
-            <p class="auth-sub">Dirección General de Movilidad y Transporte</p>
-        </header>
+<div class="ing-layout">
+    <!-- Panel institucional izquierdo -->
+    <section aria-labelledby="titulo-inst" class="ing-inst">
+        <div class="ing-inst__stripe" aria-hidden="true">
+            <span class="ing-inst__s1"></span>
+            <span class="ing-inst__s2"></span>
+            <span class="ing-inst__s3"></span>
+        </div>
 
-        @if (!string.IsNullOrEmpty(Model.MensajeError))
-        {
-            <div role="alert" class="auth-alert">@Model.MensajeError</div>
-        }
+        <svg aria-hidden="true" viewBox="0 0 400 400" class="ing-inst__chevron">
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M60 150l140 140 140-140" stroke="#353B40" stroke-width="44"></path>
+                <path d="M130 80l70 70 70-70" stroke="#353B40" stroke-width="44"></path>
+                <path d="M60 150l140 140 140-140" stroke="#009FE3" stroke-width="6" class="ing-trazo" stroke-dasharray="420" stroke-dashoffset="420"></path>
+            </g>
+        </svg>
 
-        <form method="post" class="auth-form" id="form-login">
-            <input type="hidden" asp-for="ReturnUrl" />
+        <div class="ing-brand">
+            <span aria-hidden="true" class="ing-brand__logo">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 9l8 8 8-8"></path>
+                    <path d="M8 5l4 4 4-4"></path>
+                </svg>
+            </span>
+            <span class="ing-brand__txt">
+                <span class="ing-brand__org">Lanús Gobierno</span>
+                <span class="ing-brand__area">Dirección General de Movilidad y Transporte</span>
+            </span>
+        </div>
 
-            <div class="auth-field">
-                <label asp-for="Input.Email">Correo electrónico</label>
-                <div class="auth-input-wrap">
-                    <input asp-for="Input.Email"
-                           type="email"
-                           autocomplete="username"
-                           required
-                           data-no-uppercase
-                           placeholder="nombre@municipio.gob.ar"
-                           class="auth-input" />
+        <div class="ing-hero ing-sube">
+            <span class="ing-pill">Transporte escolar · PBA</span>
+            <h1 id="titulo-inst" class="ing-hero__title">Sistema de Habilitaciones</h1>
+            <p class="ing-hero__desc">
+                Gestión de habilitaciones, renovaciones y credenciales del transporte escolar del partido de Lanús.
+            </p>
+
+            <ul class="ing-beneficios">
+                <li>
+                    <span aria-hidden="true" class="ing-beneficios__ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 12h6M9 16h6M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h6l6 6v10a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </span>
+                    <span class="ing-beneficios__txt">
+                        <strong>Expedientes guiados</strong>
+                        <span>Alta paso a paso con control documental del Anexo I.</span>
+                    </span>
+                </li>
+                <li>
+                    <span aria-hidden="true" class="ing-beneficios__ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                            <circle cx="9" cy="12" r="2.5"></circle>
+                            <path d="M14 10h4M14 14h3"></path>
+                        </svg>
+                    </span>
+                    <span class="ing-beneficios__txt">
+                        <strong>Credenciales verificables</strong>
+                        <span>Cada credencial lleva un código para controlarla en la calle.</span>
+                    </span>
+                </li>
+                <li>
+                    <span aria-hidden="true" class="ing-beneficios__ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 8v4l3 2"></path>
+                            <circle cx="12" cy="12" r="9"></circle>
+                        </svg>
+                    </span>
+                    <span class="ing-beneficios__txt">
+                        <strong>Auditoría completa</strong>
+                        <span>Cada movimiento queda registrado con fecha y usuario.</span>
+                    </span>
+                </li>
+            </ul>
+        </div>
+
+        <p class="ing-inst__foot">Res. 122/2018 · Accesibilidad WCAG 2.2 AA · Atención 7:00 a 18:00 hs</p>
+    </section>
+
+    <!-- Panel de acceso derecho -->
+    <div class="ing-access">
+        <div class="ing-box">
+            <!-- Vista principal: Login -->
+            <div id="vista-login" class="ing-vista ing-entra-der">
+                <div class="ing-head">
+                    <h2 class="ing-head__title">Te damos la bienvenida</h2>
+                    <p class="ing-head__sub">Ingresá con tu cuenta institucional.</p>
                 </div>
-                <span asp-validation-for="Input.Email" class="auth-val"></span>
-            </div>
 
-            <div class="auth-field">
-                <label asp-for="Input.Password">Contraseña</label>
-                <div class="auth-input-wrap">
-                    <input asp-for="Input.Password"
-                           type="password"
-                           autocomplete="current-password"
-                           required
-                           data-no-uppercase
-                           placeholder="••••••••"
-                           class="auth-input auth-input--pass" />
-                    <button type="button"
-                            class="auth-toggle"
-                            data-toggle-pass="Input_Password"
-                            aria-label="Mostrar u ocultar contraseña"
-                            aria-pressed="false">
-                        Mostrar
+                @if (hayError)
+                {
+                    <div role="alert" class="ing-alert ing-sacude">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 7v6M12 16v.01"></path>
+                        </svg>
+                        <span>@Model.MensajeError</span>
+                    </div>
+                }
+
+                <form method="post" class="ing-form" id="form-login">
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <div class="ing-field">
+                        <label asp-for="Input.Email">Correo electrónico</label>
+                        <div class="ing-input-wrap">
+                            <svg aria-hidden="true" class="ing-input-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#55616A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                                <path d="M3 7l9 6 9-6"></path>
+                            </svg>
+                            <input asp-for="Input.Email"
+                                   type="email"
+                                   autocomplete="username"
+                                   required
+                                   data-no-uppercase
+                                   placeholder="nombre@lanus.gob.ar"
+                                   aria-invalid="@(hayError ? "true" : "false")"
+                                   class="ing-input @(hayError ? "is-invalid" : "")" />
+                        </div>
+                        <span asp-validation-for="Input.Email" class="ing-val"></span>
+                    </div>
+
+                    <div class="ing-field">
+                        <div class="ing-field__row">
+                            <label asp-for="Input.Password">Contraseña</label>
+                            <button type="button" id="btn-olvido" class="ing-link-btn">¿La olvidaste?</button>
+                        </div>
+                        <div class="ing-input-wrap">
+                            <svg aria-hidden="true" class="ing-input-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#55616A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                                <path d="M8 11V7a4 4 0 018 0v4"></path>
+                            </svg>
+                            <input asp-for="Input.Password"
+                                   type="password"
+                                   autocomplete="current-password"
+                                   required
+                                   data-no-uppercase
+                                   aria-invalid="@(hayError ? "true" : "false")"
+                                   aria-describedby="l-caps"
+                                   class="ing-input ing-input--pass @(hayError ? "is-invalid" : "")" />
+                            <button type="button"
+                                    class="ing-toggle-pass"
+                                    data-toggle-pass="Input_Password"
+                                    aria-label="Mostrar contraseña"
+                                    aria-pressed="false">
+                                Mostrar
+                            </button>
+                        </div>
+                        <span id="l-caps" aria-live="polite" class="ing-caps"></span>
+                        <span asp-validation-for="Input.Password" class="ing-val"></span>
+                    </div>
+
+                    <label class="ing-check">
+                        <input asp-for="Input.Recordarme" type="checkbox" />
+                        <span>Mantener la sesión iniciada en este equipo</span>
+                    </label>
+
+                    <button type="submit" id="btn-ingresar" class="ing-btn-p">
+                        <span id="btn-ingresar-spinner" aria-hidden="true" class="ing-spinner" hidden></span>
+                        <span id="btn-ingresar-txt">Ingresar</span>
                     </button>
+                </form>
+
+                <div class="ing-sep" aria-hidden="true">
+                    <span></span>o también<span></span>
                 </div>
-                <span asp-validation-for="Input.Password" class="auth-val"></span>
+
+                <a asp-page="/Verificar" class="ing-verify-card">
+                    <span aria-hidden="true" class="ing-verify-card__ico">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3l8 3v6c0 4.5-3.4 8.4-8 9-4.6-.6-8-4.5-8-9V6l8-3z"></path>
+                            <path d="M8.5 12l2.5 2.5 4.5-5"></path>
+                        </svg>
+                    </span>
+                    <span class="ing-verify-card__txt">
+                        <strong>Verificar una credencial</strong>
+                        <span>Para inspectores y escuelas, sin iniciar sesión</span>
+                    </span>
+                    <span aria-hidden="true" class="ing-verify-card__arrow">&rarr;</span>
+                </a>
             </div>
 
-            <div class="auth-row">
-                <label class="auth-check">
-                    <input asp-for="Input.Recordarme" type="checkbox" />
-                    <span>Mantener sesión</span>
-                </label>
+            <!-- Vista secundaria: ¿Olvidaste tu contraseña? -->
+            <div id="vista-olvido" class="ing-vista ing-entra-der" hidden>
+                <button type="button" id="btn-volver-login" class="ing-link-btn ing-back-btn">&larr; Volver al ingreso</button>
+                <h2 class="ing-head__title ing-head__title--sm">¿Olvidaste tu contraseña?</h2>
+                <p class="ing-olvido-txt">
+                    Por seguridad, el blanqueo lo hace un administrador del sistema. Pedíselo a la <strong>Dirección General de Movilidad y Transporte</strong> indicando tu correo institucional.
+                </p>
+                <div class="ing-tip">
+                    <strong>Tip:</strong> si tu cuenta quedó bloqueada por intentos fallidos, también se desbloquea desde Usuarios.
+                </div>
             </div>
 
-            <button type="submit" class="auth-btn">Ingresar</button>
-        </form>
-
-        <footer class="auth-foot">
-            <span>Res. 122/2018</span>
-            <a asp-page="/Verificar" class="auth-link">Verificar credencial &rarr;</a>
-        </footer>
+            <p class="ing-legal">Acceso exclusivo para personal autorizado. Las acciones quedan registradas.</p>
+        </div>
     </div>
-</section>
+</div>

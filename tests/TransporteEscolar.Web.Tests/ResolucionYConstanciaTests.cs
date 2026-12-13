@@ -118,6 +118,27 @@ public sealed class ResolucionYConstanciaTests
         Assert.Contains(Convert.ToBase64String(pdfBytes), bodyEnviado);
     }
 
+    [Fact]
+    public void ContribuyenteOtp_GeneraValidaYConsumeUnaSolaVez()
+    {
+        var otp = new ContribuyenteOtpService();
+        var codigo = otp.GenerarYGuardar("20-35230531-4", "Cancelo, Julián", "Lanús");
+        Assert.Equal(6, codigo.Length);
+
+        var (malo, _, err) = otp.ValidarYConsumir("20352305314", "000000");
+        Assert.False(malo);
+        Assert.NotNull(err);
+
+        var (ok, reg, _) = otp.ValidarYConsumir("20-35230531-4", codigo);
+        Assert.True(ok);
+        Assert.NotNull(reg);
+        Assert.Equal("Lanús", reg!.Partido);
+
+        // Uso único: segundo intento con el mismo código debe fallar
+        var (reuso, _, _) = otp.ValidarYConsumir("20-35230531-4", codigo);
+        Assert.False(reuso);
+    }
+
     private sealed class StubHttpClientFactory(HttpClient client) : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => client;

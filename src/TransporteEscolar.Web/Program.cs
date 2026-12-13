@@ -30,6 +30,7 @@ builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizeFolder("/");
     options.Conventions.AllowAnonymousToPage("/Cuenta/Ingresar");
+    options.Conventions.AllowAnonymousToPage("/Cuenta/AccesoContribuyente");
     options.Conventions.AllowAnonymousToPage("/Cuenta/ConfigurarInicial");
     options.Conventions.AllowAnonymousToPage("/Cuenta/Denegado");
     options.Conventions.AllowAnonymousToPage("/Verificar");
@@ -101,12 +102,15 @@ if (usaDynamo)
         new UsuariosService(sp.GetRequiredService<ITransporteDynamoStore>()));
     builder.Services.AddSingleton<IPadronService>(sp =>
         new PadronService(sp.GetRequiredService<ITransporteDynamoStore>()));
+    builder.Services.AddSingleton<IContribuyenteOtpService>(sp =>
+        new ContribuyenteOtpService(sp.GetRequiredService<ITransporteDynamoStore>()));
 }
 else
 {
     builder.Services.AddSingleton<IHabilitacionesWebService, HabilitacionesWebService>();
     builder.Services.AddSingleton<IUsuariosService, UsuariosService>();
     builder.Services.AddSingleton<IPadronService, PadronService>();
+    builder.Services.AddSingleton<IContribuyenteOtpService, ContribuyenteOtpService>();
 }
 
 builder.Services.AddSingleton<IQrVerificacionService, QrVerificacionService>();

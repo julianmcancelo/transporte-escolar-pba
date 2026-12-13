@@ -17,6 +17,11 @@ public interface INotificacionResolucionService
         string urlVerificacion,
         byte[]? pdfBytes,
         string? pdfNombre);
+
+    ResultadoEnvioResolucion EnviarCodigoAccesoContribuyente(
+        string correoDestino,
+        string titularNombre,
+        string codigo6Digitos);
 }
 
 public sealed class NotificacionResolucionService : INotificacionResolucionService
@@ -75,6 +80,94 @@ public sealed class NotificacionResolucionService : INotificacionResolucionServi
             false,
             "Portal /MiHabilitacion",
             $"Resolución disponibilizada en el portal del contribuyente para {habilitacion.CorreoElectronico} (correo no configurado en el servidor).");
+    }
+
+    public ResultadoEnvioResolucion EnviarCodigoAccesoContribuyente(
+        string correoDestino,
+        string titularNombre,
+        string codigo6Digitos)
+    {
+        if (string.IsNullOrWhiteSpace(correoDestino))
+        {
+            return new ResultadoEnvioResolucion(false, "Sin correo", "El titular no tiene correo registrado.");
+        }
+
+        var resendApiKey = _configuration["RESEND_API_KEY"]?.Trim();
+        if (string.IsNullOrWhiteSpace(resendApiKey))
+        {
+            return new ResultadoEnvioResolucion(false, "Resend no configurado", "El servicio de correo (Resend) no está configurado.");
+        }
+
+        try
+        {
+            var from = _configuration["RESEND_FROM"]?.Trim();
+            if (string.IsNullOrWhiteSpace(from))
+            {
+                from = RemitentePorDefecto;
+            }
+
+            var endpoint = _configuration["RESEND_API_URL"]?.Trim();
+            if (string.IsNullOrWhiteSpace(endpoint))
+            {
+                endpoint = ResendEndpointDefault;
+            }
+
+            var titular = WebUtility.HtmlEncode(titularNombre);
+            var codigo = WebUtility.HtmlEncode(codigo6Digitos);
+            var asunto = $"Tu código de acceso: {codigo6Digitos} · Transporte Escolar";
+            var texto =
+                $"Hola {titularNombre},\n\n" +
+                $"Tu código de acceso de un solo uso para consultar Mi Habilitación es: {codigo6Digitos}\n" +
+                $"Válido por 10 minutos. Si no solicitaste este ingreso, ignorá este correo.\n\n" +
+                $"Dirección General de Movilidad y Transporte · Res. 122/2018 PBA.";
+
+            var html = $"""
+            <!doctype html>
+            <html lang="es-AR">
+            <body style="margin:0;padding:24px;background:#F2F6F8;font-family:Arial,Helvetica,sans-serif;color:#1B2328;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #DCE3E8;border-radius:14px;overflow:hidden;">
+                <tr>
+                  <td style="background:#2B3034;padding:18px 24px;color:#FFFFFF;">
+                    <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#7FD3F7;font-weight:700;">Lanús Gobierno · Movilidad y Transporte</div>
+                    <div style="font-size:18px;font-weight:700;margin-top:4px;">Código de acceso al Portal del Transportista</div>
+                  </td>
+                </tr>
+                <tr><td style="height:4px;background:#009FE3;font-size:0;line-height:0;">&nbsp;</td></tr>
+                <tr>
+                  <td style="padding:24px;text-align:center;">
+                    <p style="margin:0 0 12px;font-size:15px;text-align:left;">Hola <strong>{titular}</strong>,</p>
+                    <p style="margin:0 0 20px;font-size:14px;color:#41505A;text-align:left;">Ingresá este código de 6 dígitos para ver tu habilitación, descargar tu resolución e imprimir tu constancia QR:</p>
+                    <div style="display:inline-block;padding:14px 28px;border-radius:12px;background:#E3F3FB;border:2px solid #009FE3;font-family:'Courier New',monospace;font-size:32px;font-weight:700;letter-spacing:0.25em;color:#00507A;">{codigo}</div>
+                    <p style="margin:20px 0 0;font-size:12px;color:#55616A;">Válido por 10 minutos · Uso único. Si no solicitaste este código, podés ignorar este mensaje.</p>
+                  </td>
+                </tr>
+              </table>
+            </body>
+            </html>
+            """;
+
+            var payload = new ResendEmailRequest(from, [correoDestino.Trim()], asunto, html, texto, null);
+            var client = _httpClientDirecto ?? _httpClientFactory?.CreateClient() ?? new HttpClient();
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(payload, JsonOptions), Encoding.UTF8, "application/json")
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", resendApiKey);
+
+            using var response = client.Send(request);
+            if (response.IsSuccessStatusCode)
+            {
+                return new ResultadoEnvioResolucion(true, "Resend API", "Código enviado correctamente.");
+            }
+
+            var detalle = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            if (detalle.Length > 200) detalle = detalle[..200] + "…";
+            return new ResultadoEnvioResolucion(false, "Error Resend", $"Resend devolvió HTTP {(int)response.StatusCode}: {detalle}");
+        }
+        catch (Exception ex)
+        {
+            return new ResultadoEnvioResolucion(false, "Error Resend", $"No se pudo enviar el código: {ex.Message}");
+        }
     }
 
     private ResultadoEnvioResolucion EnviarPorResend(

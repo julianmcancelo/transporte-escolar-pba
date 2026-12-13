@@ -1,0 +1,139 @@
+@page
+@model TransporteEscolar.Web.Pages.Cuenta.AccesoContribuyenteModel
+@{
+    ViewData["Title"] = "Portal del Transportista";
+    ViewData["OcultarHeader"] = true;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+}
+
+<div class="ing-shell">
+    <!-- Panel institucional izquierdo -->
+    <section aria-labelledby="titulo-inst-contrib" class="ing-panel">
+        <svg aria-hidden="true" viewBox="0 0 400 400" class="ing-panel__bg">
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M60 150l140 140 140-140" stroke="#353B40" stroke-width="44"></path>
+                <path d="M130 80l70 70 70-70" stroke="#353B40" stroke-width="44"></path>
+                <path d="M60 150l140 140 140-140" stroke="#009FE3" stroke-width="6" class="ing-trazo" stroke-dasharray="420" stroke-dashoffset="420"></path>
+            </g>
+        </svg>
+        <div aria-hidden="true" class="ing-franja">
+            <span class="ing-franja__cel"></span>
+            <span class="ing-franja__bla"></span>
+            <span class="ing-franja__cel"></span>
+        </div>
+
+        <div class="ing-brand">
+            <span aria-hidden="true" class="ing-brand__ico">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 9l8 8 8-8"></path>
+                    <path d="M8 5l4 4 4-4"></path>
+                </svg>
+            </span>
+            <span class="ing-brand__txt">
+                <span class="ing-brand__sup">Lanús Gobierno</span>
+                <span class="ing-brand__sub">Dirección General de Movilidad y Transporte</span>
+            </span>
+        </div>
+
+        <div class="ing-panel__body ing-sube">
+            <span class="ing-tag">Portal del Transportista · Sin contraseña</span>
+            <h1 id="titulo-inst-contrib" class="ing-panel__title">Mi Habilitación</h1>
+            <p class="ing-panel__lead">Consultá el estado de tus trámites, descargá tu resolución en PDF e imprimí tu constancia QR sin recordar contraseñas.</p>
+        </div>
+
+        <p class="ing-panel__foot">Res. 122/2018 · Acceso seguro mediante código único por correo</p>
+    </section>
+
+    <!-- Panel derecho -->
+    <main id="contenido-principal" class="ing-main">
+        <div class="ing-box">
+            <div class="ing-vista ing-entra-der">
+                <a asp-page="/Cuenta/Ingresar" class="ing-link-btn ing-back-btn" style="text-decoration:none">
+                    &larr; Volver al ingreso institucional
+                </a>
+
+                <div class="ing-head">
+                    <h2 class="ing-head__title">@(Model.PasoCodigo ? "Ingresá tu código" : "Acceso para transportistas")</h2>
+                    <p class="ing-head__sub">
+                        @(Model.PasoCodigo
+                            ? "Escribí el código de 6 dígitos que enviamos a tu correo registrado."
+                            : "Ingresá tu DNI o CUIT y te enviamos un código de acceso a tu correo.")
+                    </p>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.ErrorMensaje))
+                {
+                    <div role="alert" class="ing-alert ing-sacude">
+                        <span>@Model.ErrorMensaje</span>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.InfoMensaje))
+                {
+                    <div role="status" class="ing-tip" style="background:#E5F4EC;border-color:#8FD0AC;color:#1E6B44">
+                        @Model.InfoMensaje
+                    </div>
+                }
+
+                @if (!Model.PasoCodigo)
+                {
+                    <form method="post" asp-page-handler="SolicitarCodigo" class="ing-form" novalidate>
+                        <div class="ing-field">
+                            <label for="c-dni">DNI o CUIT / CUIL del titular</label>
+                            <div class="ing-input-wrap">
+                                <input id="c-dni"
+                                       asp-for="DniCuit"
+                                       type="text"
+                                       inputmode="numeric"
+                                       autocomplete="off"
+                                       data-no-uppercase
+                                       placeholder="Ej: 35230531 o 20-35230531-4"
+                                       class="ing-input"
+                                       style="padding-left:16px"
+                                       required />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="ing-btn-p">
+                            <span>Enviar código a mi correo</span>
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="VerificarCodigo" class="ing-form" novalidate>
+                        <input type="hidden" asp-for="DniCuit" />
+
+                        <div class="ing-field">
+                            <label for="c-cod">Código de 6 dígitos</label>
+                            <div class="ing-input-wrap">
+                                <input id="c-cod"
+                                       asp-for="Codigo"
+                                       type="text"
+                                       inputmode="numeric"
+                                       maxlength="6"
+                                       autocomplete="one-time-code"
+                                       data-no-uppercase
+                                       placeholder="000000"
+                                       class="ing-input"
+                                       style="padding-left:16px;font-family:'IBM Plex Mono',monospace;font-size:24px;letter-spacing:0.35em;text-align:center"
+                                       required />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="ing-btn-p">
+                            <span>Ingresar a Mi Habilitación</span>
+                        </button>
+
+                        <a asp-page="/Cuenta/AccesoContribuyente" class="ing-link-btn" style="text-align:center;text-decoration:none">
+                            Usar otro DNI/CUIT o pedir un código nuevo
+                        </a>
+                    </form>
+                }
+            </div>
+        </div>
+    </main>
+</div>

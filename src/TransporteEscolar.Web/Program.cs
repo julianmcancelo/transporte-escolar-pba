@@ -29,6 +29,7 @@ builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizeFolder("/");
     options.Conventions.AllowAnonymousToPage("/Cuenta/Ingresar");
+    options.Conventions.AllowAnonymousToPage("/Cuenta/ConfigurarInicial");
     options.Conventions.AllowAnonymousToPage("/Cuenta/Denegado");
     options.Conventions.AllowAnonymousToPage("/Verificar");
 });

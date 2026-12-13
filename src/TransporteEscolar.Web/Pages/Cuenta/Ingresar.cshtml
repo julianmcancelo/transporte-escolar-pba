@@ -1,142 +1,77 @@
 @page
 @model TransporteEscolar.Web.Pages.Cuenta.IngresarModel
 @{
-    ViewData["Title"] = "Ingresar al sistema";
+    ViewData["Title"] = "Ingresar";
+    ViewData["PantallaCompleta"] = true;
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
 }
 
-<section class="login-shell" aria-labelledby="login-titulo">
-    <aside class="login-hero" aria-label="Información institucional">
-        <div>
-            <div class="login-brand">
-                <span class="login-brand__badge" aria-hidden="true">TE</span>
-                <div>
-                    <div class="login-brand__org">Lanús Gobierno · Movilidad y Transporte</div>
-                    <div class="login-brand__sub">Dirección General de Movilidad y Transporte</div>
-                </div>
-            </div>
-
-            <div class="mt-6">
-                <h2 class="login-hero__title">Sistema de Habilitaciones de Transporte Escolar</h2>
-                <p class="login-hero__norma">
-                    Gestión integral conforme a la Resolución N° 122/2018 SSTRANSPMIYSPGP (Anexos I, II y III) de la Provincia de Buenos Aires.
-                </p>
-            </div>
-
-            <ul class="login-features">
-                <li>
-                    <span class="login-features__dot" aria-hidden="true">✓</span>
-                    <span>Alta asistida de expedientes, validación documental y máquina de estados auditable.</span>
-                </li>
-                <li>
-                    <span class="login-features__dot" aria-hidden="true">✓</span>
-                    <span>Emisión de credenciales CR80 con numeración Art. 10 y código QR de verificación pública.</span>
-                </li>
-                <li>
-                    <span class="login-features__dot" aria-hidden="true">✓</span>
-                    <span>Padrón unificado de personas, unidades vehiculares y establecimientos geolocalizados en Lanús.</span>
-                </li>
-            </ul>
-        </div>
-
-        <div class="login-hero__foot">
-            <span>Accesibilidad WCAG 2.2 AA</span>
-            <a asp-page="/Verificar" class="login-verify-link">
-                Verificar una credencial &rarr;
-            </a>
-        </div>
-    </aside>
-
-    <div class="login-panel">
-        <p class="login-panel__kicker">Acceso institucional</p>
-        <h1 id="login-titulo" class="login-panel__title">Iniciar sesión</h1>
-        <p class="login-panel__desc">Ingresá con tu correo habilitado para operar el sistema.</p>
+<section class="auth-canvas" aria-labelledby="login-titulo">
+    <div class="auth-card">
+        <header class="auth-head">
+            <span class="auth-monogram" aria-hidden="true">TE</span>
+            <span class="auth-badge">Transporte Escolar · PBA</span>
+            <h1 id="login-titulo" class="auth-title">Ingresar</h1>
+            <p class="auth-sub">Dirección General de Movilidad y Transporte</p>
+        </header>
 
         @if (!string.IsNullOrEmpty(Model.MensajeError))
         {
-            <div role="alert" class="login-alert">
-                <span aria-hidden="true">!</span>
-                <span>@Model.MensajeError</span>
-            </div>
+            <div role="alert" class="auth-alert">@Model.MensajeError</div>
         }
 
-        <form method="post" class="login-form" id="form-login">
+        <form method="post" class="auth-form" id="form-login">
             <input type="hidden" asp-for="ReturnUrl" />
 
-            <div class="login-field">
+            <div class="auth-field">
                 <label asp-for="Input.Email">Correo electrónico</label>
-                <div class="login-input-wrap">
+                <div class="auth-input-wrap">
                     <input asp-for="Input.Email"
                            type="email"
                            autocomplete="username"
                            required
-                           placeholder="usuario@transporte.gba.gob.ar"
-                           class="login-input" />
+                           placeholder="nombre@municipio.gob.ar"
+                           class="auth-input" />
                 </div>
-                <span asp-validation-for="Input.Email" class="login-val"></span>
+                <span asp-validation-for="Input.Email" class="auth-val"></span>
             </div>
 
-            <div class="login-field">
+            <div class="auth-field">
                 <label asp-for="Input.Password">Contraseña</label>
-                <div class="login-input-wrap">
+                <div class="auth-input-wrap">
                     <input asp-for="Input.Password"
                            type="password"
                            autocomplete="current-password"
                            required
-                           placeholder="Ingresá tu contraseña"
-                           class="login-input login-input--pass" />
+                           placeholder="••••••••"
+                           class="auth-input auth-input--pass" />
                     <button type="button"
-                            class="login-toggle-pass"
+                            class="auth-toggle"
                             data-toggle-pass="Input_Password"
                             aria-label="Mostrar u ocultar contraseña"
                             aria-pressed="false">
                         Mostrar
                     </button>
                 </div>
-                <span asp-validation-for="Input.Password" class="login-val"></span>
+                <span asp-validation-for="Input.Password" class="auth-val"></span>
             </div>
 
-            <label class="login-remember">
-                <input asp-for="Input.Recordarme" type="checkbox" />
-                <span>Mantener sesión iniciada</span>
-            </label>
+            <div class="auth-row">
+                <label class="auth-check">
+                    <input asp-for="Input.Recordarme" type="checkbox" />
+                    <span>Mantener sesión</span>
+                </label>
+            </div>
 
-            <button type="submit" class="login-submit">
-                Ingresar al sistema
-            </button>
+            <button type="submit" class="auth-btn">Ingresar</button>
         </form>
 
-        <details class="login-demo" open>
-            <summary>
-                <span>Accesos de demostración (clic para completar)</span>
-                <span aria-hidden="true">▾</span>
-            </summary>
-            <div class="login-demo__grid">
-                <button type="button"
-                        class="login-demo__btn"
-                        data-demo-email="admin@transporte.gba.gob.ar"
-                        data-demo-pass="Admin2026!">
-                    <span class="login-demo__rol">Administrador</span>
-                    <span class="login-demo__mail">admin@transporte…</span>
-                </button>
-                <button type="button"
-                        class="login-demo__btn"
-                        data-demo-email="revisor@transporte.gba.gob.ar"
-                        data-demo-pass="Revisor2026!">
-                    <span class="login-demo__rol">Revisor</span>
-                    <span class="login-demo__mail">revisor@transporte…</span>
-                </button>
-                <button type="button"
-                        class="login-demo__btn"
-                        data-demo-email="consulta@transporte.gba.gob.ar"
-                        data-demo-pass="Consulta2026!">
-                    <span class="login-demo__rol">Consulta</span>
-                    <span class="login-demo__mail">consulta@transporte…</span>
-                </button>
-            </div>
-        </details>
+        <footer class="auth-foot">
+            <span>Res. 122/2018</span>
+            <a asp-page="/Verificar" class="auth-link">Verificar credencial &rarr;</a>
+        </footer>
     </div>
 </section>

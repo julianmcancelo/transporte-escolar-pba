@@ -82,11 +82,6 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
                 _store[h.Id] = h;
             }
         }
-        else if (_dynamo.IntentarMarcarSemilla("SEED_HAB_V1"))
-        {
-            var iniciales = ConstruirDatosIniciales();
-            _dynamo.GuardarEnLote(PkHab, iniciales.Select(h => (h.Id, h)));
-        }
     }
 
     private IReadOnlyList<HabilitacionInterna> ObtenerTodas() =>

@@ -19,7 +19,7 @@ public sealed class DynamoDbPersistenciaTests
         var instancia1 = new HabilitacionesWebService(store);
         var instancia2 = new HabilitacionesWebService(store);
 
-        Assert.Equal(4, instancia2.Listar().Count);
+        Assert.Empty(instancia2.Listar());
 
         var creada = instancia1.Crear(
             new CrearHabilitacionInput(
@@ -188,20 +188,21 @@ public sealed class DynamoDbPersistenciaTests
         var u1 = new UsuariosService(store);
         var u2 = new UsuariosService(store);
 
-        Assert.Equal(3, u2.Listar().Count);
-        Assert.NotNull(u2.Autenticar("admin@transporte.gba.gob.ar", "Admin2026!"));
+        Assert.False(u2.TieneUsuarios());
+        Assert.Empty(u2.Listar());
 
         var (exito, error, creado) = u1.Crear("Nuevo Operador", "operador@lanus.gob.ar", RolesSistema.Revisor, "ClaveSegura2026!");
         Assert.True(exito, error);
         Assert.NotNull(creado);
+        Assert.True(u2.TieneUsuarios());
 
-        var (cambioOk, _) = u2.CambiarRol(creado.Id, RolesSistema.Administrador);
+        var (cambioOk, _) = u2.CambiarRol(creado.Id, RolesSistema.SuperAdmin);
         Assert.True(cambioOk);
 
         var u3 = new UsuariosService(store);
         var autenticado = u3.Autenticar("operador@lanus.gob.ar", "ClaveSegura2026!");
         Assert.NotNull(autenticado);
-        Assert.Equal(RolesSistema.Administrador, autenticado.Rol);
+        Assert.Equal(RolesSistema.SuperAdmin, autenticado.Rol);
     }
 
     [Fact]
@@ -222,7 +223,7 @@ public sealed class DynamoDbPersistenciaTests
         Assert.NotNull(recargado);
         Assert.Equal("Lomas de Zamora", recargado.Partido);
 
-        var hab = new HabilitacionesWebService(store);
+        var hab = new HabilitacionesWebService();
         var soloLanus = hab.Listar(partido: "Lanus");
         Assert.Single(soloLanus);
         Assert.Equal("hab-0001", soloLanus[0].Id);

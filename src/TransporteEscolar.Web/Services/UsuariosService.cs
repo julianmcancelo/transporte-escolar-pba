@@ -58,6 +58,7 @@ public sealed class UsuarioSistema
 
 public interface IUsuariosService
 {
+    bool TieneUsuarios();
     UsuarioSistema? Autenticar(string email, string password);
     IReadOnlyList<UsuarioSistema> Listar(string? partidoFiltro = null);
     (bool Exito, string? Error, UsuarioSistema? Usuario) Crear(string nombre, string email, string rol, string password, string? partido = null, string? cuitCuil = null);
@@ -88,12 +89,9 @@ public sealed class UsuariosService : IUsuariosService
                 _usuarios[u.Id] = u;
             }
         }
-        else if (_store.IntentarMarcarSemilla("SEED_USUARIOS_V1"))
-        {
-            var iniciales = ConstruirIniciales();
-            _store.GuardarEnLote(PkUsuario, iniciales.Select(u => (u.Id.ToString(), u)));
-        }
     }
+
+    public bool TieneUsuarios() => Listar().Count > 0;
 
     private List<UsuarioSistema> ConstruirIniciales()
     {

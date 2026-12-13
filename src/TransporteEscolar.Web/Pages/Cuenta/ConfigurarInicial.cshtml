@@ -1,0 +1,102 @@
+@page
+@model TransporteEscolar.Web.Pages.Cuenta.ConfigurarInicialModel
+@{
+    ViewData["Title"] = "Configuración inicial";
+    ViewData["PantallaCompleta"] = true;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+}
+
+<section class="auth-canvas" aria-labelledby="setup-titulo">
+    <div class="auth-card auth-card--setup">
+        <header class="auth-head">
+            <span class="auth-monogram" aria-hidden="true">TE</span>
+            <span class="auth-badge">Primer inicio · Base vacía</span>
+            <h1 id="setup-titulo" class="auth-title">Administrador General</h1>
+            <p class="auth-sub">Creá la primera cuenta SuperAdmin para comenzar</p>
+        </header>
+
+        @if (!string.IsNullOrEmpty(Model.MensajeError))
+        {
+            <div role="alert" class="auth-alert">@Model.MensajeError</div>
+        }
+
+        <form method="post" class="auth-form" id="form-login">
+            <div class="auth-field">
+                <label asp-for="Input.Nombre">Nombre completo</label>
+                <div class="auth-input-wrap">
+                    <input asp-for="Input.Nombre"
+                           required
+                           autocomplete="name"
+                           placeholder="Ej. Julián Cancelo"
+                           class="auth-input" />
+                </div>
+                <span asp-validation-for="Input.Nombre" class="auth-val"></span>
+            </div>
+
+            <div class="auth-field">
+                <label asp-for="Input.Email">Correo electrónico</label>
+                <div class="auth-input-wrap">
+                    <input asp-for="Input.Email"
+                           type="email"
+                           required
+                           autocomplete="username"
+                           placeholder="admin@municipio.gob.ar"
+                           class="auth-input" />
+                </div>
+                <span asp-validation-for="Input.Email" class="auth-val"></span>
+            </div>
+
+            <div class="auth-field">
+                <label asp-for="Input.Password">Contraseña (mín. 8 caracteres)</label>
+                <div class="auth-input-wrap">
+                    <input asp-for="Input.Password"
+                           type="password"
+                           minlength="8"
+                           required
+                           autocomplete="new-password"
+                           placeholder="••••••••"
+                           class="auth-input auth-input--pass" />
+                    <button type="button"
+                            class="auth-toggle"
+                            data-toggle-pass="Input_Password"
+                            aria-label="Mostrar u ocultar contraseña"
+                            aria-pressed="false">
+                        Mostrar
+                    </button>
+                </div>
+                <span asp-validation-for="Input.Password" class="auth-val"></span>
+            </div>
+
+            <div class="auth-field">
+                <label asp-for="Input.ConfirmarPassword">Confirmar contraseña</label>
+                <div class="auth-input-wrap">
+                    <input asp-for="Input.ConfirmarPassword"
+                           type="password"
+                           minlength="8"
+                           required
+                           autocomplete="new-password"
+                           placeholder="••••••••"
+                           class="auth-input auth-input--pass" />
+                    <button type="button"
+                            class="auth-toggle"
+                            data-toggle-pass="Input_ConfirmarPassword"
+                            aria-label="Mostrar u ocultar confirmación"
+                            aria-pressed="false">
+                        Mostrar
+                    </button>
+                </div>
+                <span asp-validation-for="Input.ConfirmarPassword" class="auth-val"></span>
+            </div>
+
+            <button type="submit" class="auth-btn">Crear SuperAdmin e ingresar</button>
+        </form>
+
+        <footer class="auth-foot">
+            <span>Acceso total · Todos los partidos</span>
+            <span>Res. 122/2018</span>
+        </footer>
+    </div>
+</section>

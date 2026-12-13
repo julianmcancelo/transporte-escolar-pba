@@ -35,6 +35,11 @@ public sealed class IngresarModel : PageModel
 
     public IActionResult OnGet()
     {
+        if (!_usuariosService.TieneUsuarios())
+        {
+            return RedirectToPage("/Cuenta/ConfigurarInicial");
+        }
+
         if (User.Identity?.IsAuthenticated == true)
         {
             return LocalRedirect(Url.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/");
@@ -44,6 +49,10 @@ public sealed class IngresarModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
+        if (!_usuariosService.TieneUsuarios())
+        {
+            return RedirectToPage("/Cuenta/ConfigurarInicial");
+        }
         if (!ModelState.IsValid)
         {
             MensajeError = "Por favor, completá tu correo electrónico y contraseña.";

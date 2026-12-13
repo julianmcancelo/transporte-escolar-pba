@@ -41,7 +41,8 @@ public sealed class IndexModel : PageModel
             NuevoUsuario.Nombre,
             NuevoUsuario.Email,
             NuevoUsuario.Rol,
-            NuevoUsuario.Password);
+            NuevoUsuario.Password,
+            NuevoUsuario.Partido);
 
         if (exito)
         {
@@ -63,6 +64,20 @@ public sealed class IndexModel : PageModel
         var (exito, error) = _usuariosService.CambiarRol(id, rol);
         if (exito)
             MensajeExito = "Rol actualizado correctamente.";
+        else
+            MensajeError = error;
+
+        CargarUsuarios();
+        return ResponderTablaSiHtmx();
+    }
+
+    public IActionResult OnPostCambiarPartido(Guid id, string? partido)
+    {
+        var (exito, error) = _usuariosService.CambiarPartido(id, partido);
+        if (exito)
+            MensajeExito = string.IsNullOrWhiteSpace(partido)
+                ? "Jurisdicción actualizada a Todos los partidos (Provincia)."
+                : $"Jurisdicción actualizada a {partido.Trim()}.";
         else
             MensajeError = error;
 
@@ -107,6 +122,8 @@ public sealed class IndexModel : PageModel
 
         [Required(ErrorMessage = "El rol es obligatorio.")]
         public string Rol { get; set; } = RolesSistema.Consulta;
+
+        public string? Partido { get; set; }
 
         [Required(ErrorMessage = "La contraseña es obligatoria.")]
         [MinLength(8, ErrorMessage = "Mínimo 8 caracteres.")]

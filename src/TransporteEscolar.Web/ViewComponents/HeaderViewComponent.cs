@@ -42,13 +42,15 @@ public sealed class HeaderViewComponent(IHabilitacionesWebService habilitaciones
                      ?? "Usuario";
         var email = UserClaimsPrincipal.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
         var rol = UserClaimsPrincipal.FindFirstValue(ClaimTypes.Role) ?? RolesSistema.Consulta;
+        var partido = UserClaimsPrincipal.ObtenerPartidoJurisdiccion();
+        var rolConJurisdiccion = string.IsNullOrWhiteSpace(partido) ? $"{rol} · Provincia" : $"{rol} · {partido}";
         var esAdmin = string.Equals(rol, RolesSistema.Administrador, StringComparison.Ordinal);
         var estaEnIngresar = rutaActual.StartsWith("/Cuenta/Ingresar", StringComparison.OrdinalIgnoreCase);
 
         IReadOnlyList<HeaderNavItem> navegacion = [];
         if (autenticado)
         {
-            var dashboard = habilitacionesService.ObtenerDashboard();
+            var dashboard = habilitacionesService.ObtenerDashboard(partido);
             var pendientes = dashboard.EnTramite + dashboard.Observadas;
 
             var items = new List<HeaderNavItem>
@@ -77,7 +79,7 @@ public sealed class HeaderViewComponent(IHabilitacionesWebService habilitaciones
             autenticado,
             nombre,
             email,
-            rol,
+            rolConJurisdiccion,
             ObtenerIniciales(nombre),
             esAdmin,
             estaEnIngresar,

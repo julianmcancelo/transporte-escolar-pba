@@ -72,7 +72,8 @@ public sealed class IngresarModel : PageModel
             new(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
             new(ClaimTypes.Name, usuario.Nombre),
             new(ClaimTypes.Email, usuario.Email),
-            new(ClaimTypes.Role, usuario.Rol)
+            new(ClaimTypes.Role, usuario.Rol),
+            new(ClaimsSistema.Partido, usuario.Partido ?? string.Empty)
         };
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

@@ -1,8 +1,20 @@
 using System.Collections.Concurrent;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using TransporteEscolar.Web.Persistence;
 
 namespace TransporteEscolar.Web.Services;
+
+public static class ClaimsSistema
+{
+    public const string Partido = "partido";
+
+    public static string? ObtenerPartidoJurisdiccion(this ClaimsPrincipal? user)
+    {
+        var valor = user?.FindFirstValue(Partido)?.Trim();
+        return string.IsNullOrWhiteSpace(valor) ? null : valor;
+    }
+}
 
 public static class RolesSistema
 {
@@ -19,6 +31,7 @@ public sealed class UsuarioSistema
     public string Nombre { get; set; } = string.Empty;
     public string Email { get; init; } = string.Empty;
     public string Rol { get; set; } = RolesSistema.Consulta;
+    public string? Partido { get; set; }
     public bool Activo { get; set; } = true;
     public string PasswordHash { get; set; } = string.Empty;
     public DateTimeOffset CreadoEn { get; init; } = DateTimeOffset.UtcNow;
@@ -28,8 +41,9 @@ public interface IUsuariosService
 {
     UsuarioSistema? Autenticar(string email, string password);
     IReadOnlyList<UsuarioSistema> Listar();
-    (bool Exito, string? Error, UsuarioSistema? Usuario) Crear(string nombre, string email, string rol, string password);
+    (bool Exito, string? Error, UsuarioSistema? Usuario) Crear(string nombre, string email, string rol, string password, string? partido = null);
     (bool Exito, string? Error) CambiarRol(Guid id, string nuevoRol);
+    (bool Exito, string? Error) CambiarPartido(Guid id, string? partido);
     (bool Exito, string? Error) CambiarEstado(Guid id, bool activo);
 }
 
@@ -65,23 +79,30 @@ public sealed class UsuariosService : IUsuariosService
     {
         return
         [
-            CrearUsuarioInicial("Administrador General", "admin@transporte.gba.gob.ar", RolesSistema.Administrador, "Admin2026!"),
-            CrearUsuarioInicial("Revisor Técnico", "revisor@transporte.gba.gob.ar", RolesSistema.Revisor, "Revisor2026!"),
-            CrearUsuarioInicial("Operador Consulta", "consulta@transporte.gba.gob.ar", RolesSistema.Consulta, "Consulta2026!")
+            CrearUsuarioInicial("Administrador General", "admin@transporte.gba.gob.ar", RolesSistema.Administrador, "Admin2026!", null),
+            CrearUsuarioInicial("Revisor Técnico", "revisor@transporte.gba.gob.ar", RolesSistema.Revisor, "Revisor2026!", "Lanús"),
+            CrearUsuarioInicial("Operador Consulta", "consulta@transporte.gba.gob.ar", RolesSistema.Consulta, "Consulta2026!", "Lanús")
         ];
     }
 
-    private UsuarioSistema CrearUsuarioInicial(string nombre, string email, string rol, string password)
+    private UsuarioSistema CrearUsuarioInicial(string nombre, string email, string rol, string password, string? partido)
     {
         var usuario = new UsuarioSistema
         {
             Nombre = nombre,
             Email = email.Trim().ToLowerInvariant(),
             Rol = rol,
+            Partido = NormalizarPartido(partido),
             Activo = true
         };
         usuario.PasswordHash = _hasher.HashPassword(usuario, password);
         return usuario;
+    }
+
+    private static string? NormalizarPartido(string? partido)
+    {
+        var limpio = partido?.Trim();
+        return string.IsNullOrWhiteSpace(limpio) ? null : limpio;
     }
 
     public UsuarioSistema? Autenticar(string email, string password)
@@ -126,7 +147,8 @@ public sealed class UsuariosService : IUsuariosService
         string nombre,
         string email,
         string rol,
-        string password)
+        string password,
+        string? partido = null)
     {
         if (string.IsNullOrWhiteSpace(nombre))
             return (false, "El nombre es obligatorio.", null);
@@ -149,6 +171,7 @@ public sealed class UsuariosService : IUsuariosService
             Nombre = nombre.Trim(),
             Email = normalizado,
             Rol = rol,
+            Partido = NormalizarPartido(partido),
             Activo = true
         };
         usuario.PasswordHash = _hasher.HashPassword(usuario, password);
@@ -177,6 +200,24 @@ public sealed class UsuariosService : IUsuariosService
             return (false, "Usuario no encontrado.");
 
         usuario.Rol = nuevoRol;
+        if (_store is not null)
+        {
+            _store.Guardar(PkUsuario, usuario.Id.ToString(), usuario);
+        }
+
+        return (true, null);
+    }
+
+    public (bool Exito, string? Error) CambiarPartido(Guid id, string? partido)
+    {
+        var usuario = _store is not null
+            ? _store.Obtener<UsuarioSistema>(PkUsuario, id.ToString())
+            : (_usuarios.TryGetValue(id, out var u) ? u : null);
+
+        if (usuario is null)
+            return (false, "Usuario no encontrado.");
+
+        usuario.Partido = NormalizarPartido(partido);
         if (_store is not null)
         {
             _store.Guardar(PkUsuario, usuario.Id.ToString(), usuario);

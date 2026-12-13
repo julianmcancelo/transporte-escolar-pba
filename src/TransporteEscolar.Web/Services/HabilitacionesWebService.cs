@@ -8,8 +8,8 @@ namespace TransporteEscolar.Web.Services;
 
 public interface IHabilitacionesWebService
 {
-    DashboardResumenDto ObtenerDashboard();
-    IReadOnlyList<HabilitacionResumenDto> Listar(EstadoHabilitacion? estado = null, string? busqueda = null);
+    DashboardResumenDto ObtenerDashboard(string? partido = null);
+    IReadOnlyList<HabilitacionResumenDto> Listar(EstadoHabilitacion? estado = null, string? busqueda = null, string? partido = null);
     HabilitacionDetalleDto? ObtenerPorId(string id);
     HabilitacionDetalleDto? ObtenerPorCodigoVerificacion(string codigo);
     HabilitacionDetalleDto Crear(CrearHabilitacionInput input, string usuario);
@@ -111,9 +111,23 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
         }
     }
 
-    public DashboardResumenDto ObtenerDashboard()
+    private static bool CoincidePartido(string? partidoRegistro, string? partidoFiltro)
     {
-        var todas = ObtenerTodas();
+        if (string.IsNullOrWhiteSpace(partidoFiltro))
+        {
+            return true;
+        }
+
+        var normRegistro = DetalleExpedienteUi.NormalizarTextoBusqueda(partidoRegistro);
+        var normFiltro = DetalleExpedienteUi.NormalizarTextoBusqueda(partidoFiltro);
+        return !string.IsNullOrEmpty(normRegistro) && normRegistro == normFiltro;
+    }
+
+    public DashboardResumenDto ObtenerDashboard(string? partido = null)
+    {
+        var todas = ObtenerTodas()
+            .Where(h => CoincidePartido(h.Partido, partido))
+            .ToList();
         var hoy = DateOnly.FromDateTime(DateTime.Today);
         var limiteVencimiento = hoy.AddDays(30);
 
@@ -169,9 +183,10 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
             alertas);
     }
 
-    public IReadOnlyList<HabilitacionResumenDto> Listar(EstadoHabilitacion? estado = null, string? busqueda = null)
+    public IReadOnlyList<HabilitacionResumenDto> Listar(EstadoHabilitacion? estado = null, string? busqueda = null, string? partido = null)
     {
-        var query = ObtenerTodas().AsEnumerable();
+        var query = ObtenerTodas()
+            .Where(h => CoincidePartido(h.Partido, partido));
 
         if (estado.HasValue)
         {

@@ -205,6 +205,34 @@ public sealed class DynamoDbPersistenciaTests
     }
 
     [Fact]
+    public void UsuariosYDashboard_FiltranYPersistenPorPartido()
+    {
+        var store = new FakeTransporteDynamoStore();
+        var usuarios = new UsuariosService(store);
+
+        var (ok, err, creado) = usuarios.Crear("Operador Avellaneda", "avellaneda@transporte.gba.gob.ar", RolesSistema.Revisor, "ClaveSegura2026!", "Avellaneda");
+        Assert.True(ok, err);
+        Assert.NotNull(creado);
+        Assert.Equal("Avellaneda", creado.Partido);
+
+        var (okCambio, _) = usuarios.CambiarPartido(creado.Id, "Lomas de Zamora");
+        Assert.True(okCambio);
+
+        var recargado = new UsuariosService(store).Autenticar("avellaneda@transporte.gba.gob.ar", "ClaveSegura2026!");
+        Assert.NotNull(recargado);
+        Assert.Equal("Lomas de Zamora", recargado.Partido);
+
+        var hab = new HabilitacionesWebService(store);
+        var soloLanus = hab.Listar(partido: "Lanus");
+        Assert.Single(soloLanus);
+        Assert.Equal("hab-0001", soloLanus[0].Id);
+
+        var dashQuilmes = hab.ObtenerDashboard("Quilmes");
+        Assert.Equal(1, dashQuilmes.TotalHabilitaciones);
+        Assert.Equal(0, hab.ObtenerDashboard("Avellaneda").TotalHabilitaciones);
+    }
+
+    [Fact]
     public void DynamoDbDataProtectionXmlRepository_GuardaYRecuperaClavesXml()
     {
         var store = new FakeTransporteDynamoStore();

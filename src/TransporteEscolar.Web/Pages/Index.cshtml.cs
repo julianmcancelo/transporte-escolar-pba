@@ -10,6 +10,6 @@ public sealed class IndexModel(IHabilitacionesWebService servicio) : PageModel
 
     public void OnGet()
     {
-        Resumen = servicio.ObtenerDashboard();
+        Resumen = servicio.ObtenerDashboard(User.ObtenerPartidoJurisdiccion());
     }
 }

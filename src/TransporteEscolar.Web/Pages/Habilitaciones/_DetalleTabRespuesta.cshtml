@@ -1,0 +1,25 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleModel
+@{
+    ViewData["EsOob"] = true;
+}
+
+@switch (Model.TabActiva)
+{
+    case "doc":
+        <partial name="_DetalleTabDocumentacion" model="Model" />
+        break;
+    case "des":
+        <partial name="_DetalleTabDesignacion" model="Model" />
+        break;
+    case "uni":
+        <partial name="_DetalleTabUnidades" model="Model" />
+        break;
+    case "his":
+        <partial name="_DetalleTabHistorial" model="Model" />
+        break;
+    default:
+        <partial name="_DetalleTabResumen" model="Model" />
+        break;
+}
+
+<partial name="_DetalleTabsNav" model="Model" view-data="ViewData" />

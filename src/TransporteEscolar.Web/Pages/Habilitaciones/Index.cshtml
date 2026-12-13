@@ -1,0 +1,69 @@
+@page
+@model TransporteEscolar.Web.Pages.Habilitaciones.IndexModel
+@{
+    ViewData["Title"] = "Habilitaciones";
+}
+
+<section aria-labelledby="titulo-listado" class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 id="titulo-listado" class="text-2xl font-bold text-slate-900">Habilitaciones</h1>
+            <p class="text-sm text-slate-700 mt-1">
+                Consultá el estado de los expedientes, filtrá por etapa o buscá por titular, CUIT o dominio.
+            </p>
+        </div>
+        <a asp-page="/Habilitaciones/Crear"
+           class="inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-blue-800 text-white text-sm font-semibold hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900">
+            + Nueva solicitud
+        </a>
+    </div>
+
+    <form method="get"
+          hx-get="/Habilitaciones?handler=Filtrar"
+          hx-target="#tabla-habilitaciones"
+          hx-trigger="input changed delay:300ms from:#filtro-busqueda, change from:#filtro-estado"
+          class="bg-white border border-slate-300 rounded-lg p-4 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        <div>
+            <label for="filtro-busqueda" class="block text-sm font-semibold text-slate-900 mb-1">
+                Buscar expediente, titular, CUIT o dominio
+            </label>
+            <input id="filtro-busqueda"
+                   name="Busqueda"
+                   value="@Model.Busqueda"
+                   type="search"
+                   placeholder="Ej: EXP-2026-0001 o AF 412 KL"
+                   class="w-full rounded-md border border-slate-400 px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline focus:outline-2 focus:outline-blue-800" />
+        </div>
+
+        <div>
+            <label for="filtro-estado" class="block text-sm font-semibold text-slate-900 mb-1">
+                Estado del trámite
+            </label>
+            <select id="filtro-estado"
+                    name="Estado"
+                    class="w-full rounded-md border border-slate-400 px-3 py-2 text-sm text-slate-900 bg-white focus:border-blue-800 focus:outline focus:outline-2 focus:outline-blue-800">
+                <option value="">Todos los estados</option>
+                @foreach (var estado in Enum.GetValues<EstadoHabilitacion>())
+                {
+                    var insignia = EstadoHabilitacionUi.ObtenerInsignia(estado);
+                    <option value="@estado" selected="@(Model.Estado == estado)">@insignia.Texto</option>
+                }
+            </select>
+        </div>
+
+        <div class="flex gap-2">
+            <button type="submit"
+                    class="px-4 py-2 rounded-md bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
+                Filtrar
+            </button>
+            <a asp-page="/Habilitaciones/Index"
+               class="px-4 py-2 rounded-md border border-slate-400 text-slate-800 text-sm font-semibold hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800">
+                Limpiar
+            </a>
+        </div>
+    </form>
+
+    <div id="tabla-habilitaciones" data-announce="Listado de habilitaciones actualizado.">
+        <partial name="_TablaHabilitaciones" model="Model.Habilitaciones" />
+    </div>
+</section>

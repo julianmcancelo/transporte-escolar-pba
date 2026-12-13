@@ -1,0 +1,984 @@
+﻿@page
+@model TransporteEscolar.Web.Pages.Habilitaciones.CrearModel
+@{
+    ViewData["Title"] = "Nueva solicitud de habilitación";
+    var totalDocs = Model.ChecklistDefinicion.Count;
+    var docsMarcados = Model.DocumentosSeleccionados.Count;
+    var pctDocs = totalDocs > 0 ? (int)Math.Round(docsMarcados * 100.0 / totalDocs) : 0;
+    var anioActual = DateTime.Today.Year;
+    var pasosMeta = new (string Nombre, string Sub, string Titulo, string Ayuda)[]
+    {
+        ("Trámite", "Tipo y expediente", "¿Qué vamos a tramitar?", "Elegí el tipo de trámite y cargá el número de expediente."),
+        ("Titular", "Quién solicita", "¿Quién es el titular?", "Escribí el DNI o CUIT: si ya está en el padrón, completamos los datos por vos."),
+        ("Unidad", "Servicio y vehículo", "Servicio y unidad", "Dónde presta servicio y con qué vehículo."),
+        ("Personal", "Choferes y colegios", "Personal y colegios", "Podés asignarlos ahora o más tarde desde el expediente."),
+        ("Documentos", "Anexo I, art. 4", "Documentación presentada", "Tildá lo que el titular entregó. Lo que falte queda pendiente en el expediente."),
+        ("Revisión", "Confirmar y enviar", "Revisá y confirmá", "Chequeá que todo esté bien antes de guardar.")
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crear-solicitud.css" asp-append-version="true" />
+}
+
+<div class="asist-pagina"
+     data-asist-pagina
+     data-paso-inicial="@Model.PasoInicialConError"
+     data-anio-actual="@anioActual">
+
+    <!-- Cabecera de página -->
+    <div class="asist-header">
+        <div class="asist-header__info">
+            <nav aria-label="Ruta" class="asist-breadcrumb">
+                <a asp-page="/Habilitaciones/Index" class="asist-breadcrumb__link">Habilitaciones</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">Nueva solicitud</span>
+            </nav>
+            <h1 class="asist-header__h1">Asistente de habilitación</h1>
+            <p class="asist-header__sub">Te guiamos paso a paso. Podés volver atrás cuando quieras: nada se pierde.</p>
+        </div>
+        <span class="asist-badge-paso asist-solo-js" data-asist-badge-paso>
+            Paso @(Model.PasoInicialConError + 1) de 6 · 0% completo
+        </span>
+    </div>
+
+    <!-- Stepper clickeable (solo en modo interactivo JS) -->
+    <ol aria-label="Pasos del trámite" class="asist-stepper asist-solo-js" data-asist-stepper>
+        @for (var i = 0; i < pasosMeta.Length; i++)
+        {
+            var meta = pasosMeta[i];
+            var esActual = i == Model.PasoInicialConError;
+            <li>
+                <button type="button"
+                        class="asist-paso-btn @(esActual ? "is-actual" : "is-futuro")"
+                        data-asist-step-btn="@i"
+                        aria-current="@(esActual ? "step" : "false")"
+                        disabled="@(!esActual && i > Model.PasoInicialConError)">
+                    <span aria-hidden="true" class="asist-step-num" data-asist-step-icon="@i">@(i + 1)</span>
+                    <span class="asist-step-txt">
+                        <span class="asist-step-nombre">@meta.Nombre</span>
+                        <span class="asist-step-sub">@meta.Sub</span>
+                    </span>
+                </button>
+            </li>
+        }
+    </ol>
+    <div aria-hidden="true" class="asist-barra-wrap asist-solo-js">
+        <div class="asist-barra-fill" data-asist-barra></div>
+    </div>
+
+    <!-- Formulario único de 6 pasos + resumen sticky -->
+    <form id="form-asistente-solicitud"
+          method="post"
+          class="asist-layout"
+          novalidate>
+
+        <!-- Columna izquierda: tarjeta del asistente -->
+        <div class="asist-card">
+            <div class="asist-card__head asist-solo-js">
+                <span class="asist-card__kicker" data-asist-kicker>Paso @(Model.PasoInicialConError + 1)</span>
+                <h2 id="titulo-paso" class="asist-card__titulo" data-asist-titulo>@pasosMeta[Model.PasoInicialConError].Titulo</h2>
+                <p class="asist-card__ayuda" data-asist-ayuda>@pasosMeta[Model.PasoInicialConError].Ayuda</p>
+            </div>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div role="alert" class="asist-alerta-errores asist-sube" data-asist-alerta-servidor>
+                    <span>Revisá los datos señalados antes de continuar:</span>
+                    <div asp-validation-summary="All" class="asist-alerta-errores__lista"></div>
+                </div>
+            }
+
+            <div role="alert" id="asist-alerta-errores" class="asist-alerta-errores asist-sube" hidden>
+                <span data-asist-alerta-titulo>Revisá 1 dato antes de seguir:</span>
+                <ul data-asist-alerta-lista class="asist-alerta-errores__lista"></ul>
+            </div>
+
+            <div class="asist-card__body">
+
+                <!-- PASO 1: TRÁMITE -->
+                <fieldset class="asist-paso @(Model.PasoInicialConError == 0 ? "is-active" : "")"
+                          data-asist-paso="0"
+                          data-titulo="@pasosMeta[0].Titulo"
+                          data-ayuda="@pasosMeta[0].Ayuda">
+                    <legend class="asist-fieldset-legend">1. ¿Qué vamos a tramitar?</legend>
+
+                    <div class="asist-bloque">
+                        <span id="lbl-tipo" class="asist-label">¿Qué tipo de trámite es?</span>
+                        <select asp-for="TipoTramite" class="asist-select asist-select-nativo">
+                            <option value="Nueva">Nueva habilitación</option>
+                            <option value="Renovacion">Renovación (art. 9)</option>
+                        </select>
+                        <div role="radiogroup" aria-labelledby="lbl-tipo" class="asist-radio-grid asist-solo-js">
+                            <button type="button"
+                                    role="radio"
+                                    aria-checked="@(Model.TipoTramite == TipoTramite.Nueva ? "true" : "false")"
+                                    data-radio-sync="TipoTramite"
+                                    data-radio-val="Nueva"
+                                    class="asist-opcion @(Model.TipoTramite == TipoTramite.Nueva ? "is-on" : "")">
+                                <span aria-hidden="true" class="asist-opcion__ic">&#65291;</span>
+                                <span class="asist-opcion__txt">
+                                    <span class="asist-opcion__t">Nueva habilitación</span>
+                                    <span class="asist-opcion__s">Primera vez para esta unidad</span>
+                                </span>
+                            </button>
+                            <button type="button"
+                                    role="radio"
+                                    aria-checked="@(Model.TipoTramite == TipoTramite.Renovacion ? "true" : "false")"
+                                    data-radio-sync="TipoTramite"
+                                    data-radio-val="Renovacion"
+                                    class="asist-opcion @(Model.TipoTramite == TipoTramite.Renovacion ? "is-on" : "")">
+                                <span aria-hidden="true" class="asist-opcion__ic">&#8635;</span>
+                                <span class="asist-opcion__txt">
+                                    <span class="asist-opcion__t">Renovación (art. 9)</span>
+                                    <span class="asist-opcion__s">Ya tiene habilitación vigente</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="asist-grid-2">
+                        <div class="asist-campo">
+                            <label asp-for="NumeroExpediente" class="asist-label">N° de expediente</label>
+                            <input asp-for="NumeroExpediente"
+                                   data-formato="expediente"
+                                   placeholder="G-001234/2026"
+                                   autocomplete="off"
+                                   aria-describedby="msg-NumeroExpediente"
+                                   class="asist-input asist-input--mono asist-upper"
+                                   required />
+                            <span id="msg-NumeroExpediente"
+                                  data-asist-msg="NumeroExpediente"
+                                  data-ayuda="Inicial del apellido + 6 dígitos + año."
+                                  class="asist-campo__msg">
+                                Inicial del apellido + 6 dígitos + año.
+                            </span>
+                            <span asp-validation-for="NumeroExpediente" class="asist-campo__val"></span>
+                        </div>
+
+                        <div class="asist-campo">
+                            <label asp-for="NumeroLicencia" class="asist-label">
+                                N° de licencia <span class="asist-label-opc">(art. 10 · opcional)</span>
+                            </label>
+                            <input asp-for="NumeroLicencia"
+                                   data-formato="licencia"
+                                   placeholder="025-0001"
+                                   autocomplete="off"
+                                   aria-describedby="msg-NumeroLicencia"
+                                   class="asist-input asist-input--mono asist-upper" />
+                            <span id="msg-NumeroLicencia"
+                                  data-asist-msg="NumeroLicencia"
+                                  data-ayuda="Si todavía no tiene, dejalo vacío."
+                                  class="asist-campo__msg">
+                                Si todavía no tiene, dejalo vacío.
+                            </span>
+                            <span asp-validation-for="NumeroLicencia" class="asist-campo__val"></span>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <!-- PASO 2: TITULAR -->
+                <fieldset class="asist-paso @(Model.PasoInicialConError == 1 ? "is-active" : "")"
+                          data-asist-paso="1"
+                          data-titulo="@pasosMeta[1].Titulo"
+                          data-ayuda="@pasosMeta[1].Ayuda">
+                    <legend class="asist-fieldset-legend">2. ¿Quién es el titular?</legend>
+
+                    <div class="asist-campo">
+                        <label asp-for="CuitCuil" class="asist-label">DNI, CUIT o CUIL del titular</label>
+                        <div class="asist-input-icon">
+                            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#55616A" stroke-width="2.2" stroke-linecap="round">
+                                <circle cx="11" cy="11" r="6.5" />
+                                <path d="M20 20l-4-4" />
+                            </svg>
+                            <input asp-for="CuitCuil"
+                                   type="text"
+                                   inputmode="numeric"
+                                   data-formato="dni-cuit"
+                                   hx-get="?handler=BuscarPersona"
+                                   hx-trigger="input changed delay:400ms"
+                                   hx-target="#resultado-persona"
+                                   placeholder="Ej.: 27-31987654-5"
+                                   autocomplete="off"
+                                   aria-describedby="msg-CuitCuil"
+                                   class="asist-input asist-input--lg asist-input--mono"
+                                   required />
+                        </div>
+                        <span id="msg-CuitCuil"
+                              data-asist-msg="CuitCuil"
+                              data-ayuda="Buscamos en el padrón mientras escribís."
+                              class="asist-campo__msg">
+                            Buscamos en el padrón mientras escribís.
+                        </span>
+                        <span asp-validation-for="CuitCuil" class="asist-campo__val"></span>
+                    </div>
+
+                    <div id="resultado-persona" aria-live="polite"></div>
+
+                    <div class="asist-bloque">
+                        <span id="lbl-per" class="asist-label">Tipo de persona</span>
+                        <select asp-for="TipoTitular" class="asist-select asist-select-nativo">
+                            <option value="PersonaFisica">Persona física (hasta 2 unidades)</option>
+                            <option value="PersonaJuridica">Persona jurídica</option>
+                        </select>
+                        <div role="radiogroup" aria-labelledby="lbl-per" class="asist-radio-grid asist-solo-js">
+                            <button type="button"
+                                    role="radio"
+                                    aria-checked="@(Model.TipoTitular == TipoTitular.PersonaFisica ? "true" : "false")"
+                                    data-radio-sync="TipoTitular"
+                                    data-radio-val="PersonaFisica"
+                                    class="asist-opcion @(Model.TipoTitular == TipoTitular.PersonaFisica ? "is-on" : "")">
+                                <span class="asist-opcion__txt">
+                                    <span class="asist-opcion__t">Persona física</span>
+                                    <span class="asist-opcion__s">Hasta 2 unidades</span>
+                                </span>
+                            </button>
+                            <button type="button"
+                                    role="radio"
+                                    aria-checked="@(Model.TipoTitular == TipoTitular.PersonaJuridica ? "true" : "false")"
+                                    data-radio-sync="TipoTitular"
+                                    data-radio-val="PersonaJuridica"
+                                    class="asist-opcion @(Model.TipoTitular == TipoTitular.PersonaJuridica ? "is-on" : "")">
+                                <span class="asist-opcion__txt">
+                                    <span class="asist-opcion__t">Persona jurídica</span>
+                                    <span class="asist-opcion__s">Empresa o sociedad</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="asist-grid-2">
+                        <div class="asist-campo">
+                            <label asp-for="TitularNombre" class="asist-label">Nombre o razón social</label>
+                            <input asp-for="TitularNombre"
+                                   placeholder="Apellido, Nombre"
+                                   aria-describedby="msg-TitularNombre"
+                                   class="asist-input"
+                                   required />
+                            <span id="msg-TitularNombre" data-asist-msg="TitularNombre" data-ayuda="" class="asist-campo__msg"></span>
+                            <span asp-validation-for="TitularNombre" class="asist-campo__val"></span>
+                        </div>
+
+                        <div class="asist-campo">
+                            <label asp-for="CorreoElectronico" class="asist-label">Correo electrónico</label>
+                            <input asp-for="CorreoElectronico"
+                                   type="email"
+                                   placeholder="nombre@dominio.com"
+                                   aria-describedby="msg-CorreoElectronico"
+                                   class="asist-input"
+                                   required />
+                            <span id="msg-CorreoElectronico"
+                                  data-asist-msg="CorreoElectronico"
+                                  data-ayuda="Ahí llegan las notificaciones del trámite."
+                                  class="asist-campo__msg">
+                                Ahí llegan las notificaciones del trámite.
+                            </span>
+                            <span asp-validation-for="CorreoElectronico" class="asist-campo__val"></span>
+                        </div>
+
+                        <div class="asist-campo asist-campo--full">
+                            <label asp-for="DomicilioLegal" class="asist-label">Domicilio legal</label>
+                            <input asp-for="DomicilioLegal"
+                                   placeholder="Calle, número, localidad"
+                                   aria-describedby="msg-DomicilioLegal"
+                                   class="asist-input"
+                                   required />
+                            <span id="msg-DomicilioLegal" data-asist-msg="DomicilioLegal" data-ayuda="" class="asist-campo__msg"></span>
+                            <span asp-validation-for="DomicilioLegal" class="asist-campo__val"></span>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <!-- PASO 3: UNIDAD Y SERVICIO -->
+                <fieldset class="asist-paso @(Model.PasoInicialConError == 2 ? "is-active" : "")"
+                          data-asist-paso="2"
+                          data-titulo="@pasosMeta[2].Titulo"
+                          data-ayuda="@pasosMeta[2].Ayuda">
+                    <legend class="asist-fieldset-legend">3. Servicio y unidad</legend>
+
+                    <div class="asist-grid-2">
+                        <div class="asist-campo">
+                            <label asp-for="Partido" class="asist-label">Partido / jurisdicción (PBA)</label>
+                            <select asp-for="Partido"
+                                    aria-describedby="msg-Partido"
+                                    class="asist-select"
+                                    required>
+                                <option value="">Elegí un partido…</option>
+                                @foreach (var p in CrearModel.PartidosPba)
+                                {
+                                    <option value="@p">@p</option>
+                                }
+                            </select>
+                            <span id="msg-Partido" data-asist-msg="Partido" data-ayuda="" class="asist-campo__msg"></span>
+                            <span asp-validation-for="Partido" class="asist-campo__val"></span>
+                        </div>
+
+                        <div class="asist-campo">
+                            <span id="lbl-alc" class="asist-label">Alcance</span>
+                            <select asp-for="Alcance" class="asist-select asist-select-nativo">
+                                <option value="Comunal">Comunal</option>
+                                <option value="Intercomunal">Intercomunal</option>
+                            </select>
+                            <div role="radiogroup" aria-labelledby="lbl-alc" class="asist-seg asist-solo-js">
+                                <button type="button"
+                                        role="radio"
+                                        aria-checked="@(Model.Alcance == AlcanceServicio.Comunal ? "true" : "false")"
+                                        data-radio-sync="Alcance"
+                                        data-radio-val="Comunal"
+                                        class="asist-seg__btn @(Model.Alcance == AlcanceServicio.Comunal ? "is-on" : "")">
+                                    Comunal
+                                </button>
+                                <button type="button"
+                                        role="radio"
+                                        aria-checked="@(Model.Alcance == AlcanceServicio.Intercomunal ? "true" : "false")"
+                                        data-radio-sync="Alcance"
+                                        data-radio-val="Intercomunal"
+                                        class="asist-seg__btn @(Model.Alcance == AlcanceServicio.Intercomunal ? "is-on" : "")">
+                                    Intercomunal
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="asist-bloque">
+                        <div class="asist-bloque__row">
+                            <span id="lbl-veh" class="asist-label">Unidad vehicular</span>
+                            <button type="button"
+                                    data-abrir-modal="modal-nuevo-vehiculo"
+                                    class="asist-link-btn">
+                                + Nuevo vehículo en padrón
+                            </button>
+                        </div>
+
+                        <select asp-for="VehiculoSeleccionadoId" class="asist-select asist-select-nativo">
+                            <option value="">-- Ingresar vehículo manualmente --</option>
+                            @foreach (var v in Model.VehiculosDisponibles)
+                            {
+                                <option value="@v.Id"
+                                        data-dominio="@v.Dominio"
+                                        data-marca="@v.MarcaModelo"
+                                        data-anio="@v.AnioInscripcion"
+                                        data-asientos="@v.CapacidadAsientos">
+                                    @v.Dominio — @v.MarcaModelo (@v.AnioInscripcion, @v.CapacidadAsientos asientos)
+                                </option>
+                            }
+                        </select>
+
+                        <div id="asist-vehiculos-grid"
+                             role="radiogroup"
+                             aria-labelledby="lbl-veh"
+                             class="asist-radio-grid asist-solo-js">
+                            @foreach (var v in Model.VehiculosDisponibles)
+                            {
+                                var activoVeh = Model.VehiculoSeleccionadoId == v.Id;
+                                <button type="button"
+                                        role="radio"
+                                        aria-checked="@(activoVeh ? "true" : "false")"
+                                        data-veh-card
+                                        data-veh-id="@v.Id"
+                                        data-dominio="@v.Dominio"
+                                        data-marca="@v.MarcaModelo"
+                                        data-anio="@v.AnioInscripcion"
+                                        data-asientos="@v.CapacidadAsientos"
+                                        class="asist-opcion asist-opcion--veh @(activoVeh ? "is-on" : "")">
+                                    <span class="asist-opcion__kicker">Del padrón</span>
+                                    <span class="asist-opcion__t">@v.Dominio · @v.MarcaModelo</span>
+                                    <span class="asist-opcion__s">@v.AnioInscripcion · @v.CapacidadAsientos asientos</span>
+                                </button>
+                            }
+                            <button type="button"
+                                    role="radio"
+                                    aria-checked="@(string.IsNullOrWhiteSpace(Model.VehiculoSeleccionadoId) ? "true" : "false")"
+                                    data-veh-card
+                                    data-veh-id=""
+                                    data-veh-manual="true"
+                                    class="asist-opcion asist-opcion--veh @(string.IsNullOrWhiteSpace(Model.VehiculoSeleccionadoId) ? "is-on" : "")">
+                                <span class="asist-opcion__kicker">Nueva unidad</span>
+                                <span class="asist-opcion__t">Cargar a mano</span>
+                                <span class="asist-opcion__s">Se suma al padrón de vehículos</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="asist-unidad-panel">
+                        <div class="asist-patente-col">
+                            <div role="img"
+                                 id="asist-patente-box"
+                                 aria-label="Vista previa de la patente: sin cargar"
+                                 class="asist-patente asist-patente--mercosur">
+                                <div id="asist-patente-banda" class="asist-patente__banda">REPÚBLICA ARGENTINA</div>
+                                <div id="asist-patente-txt" class="asist-patente__num asist-mono is-placeholder">AA 123 BB</div>
+                            </div>
+                            <span id="asist-patente-nota" class="asist-patente-nota">Se dibuja mientras escribís</span>
+                        </div>
+
+                        <div class="asist-unidad-campos">
+                            <div class="asist-campo">
+                                <label asp-for="DominioVehiculo" class="asist-label">Dominio</label>
+                                <input asp-for="DominioVehiculo"
+                                       data-formato="dominio"
+                                       placeholder="AA123BB"
+                                       autocomplete="off"
+                                       aria-describedby="msg-DominioVehiculo"
+                                       class="asist-input asist-input--mono asist-upper"
+                                       required />
+                                <span id="msg-DominioVehiculo" data-asist-msg="DominioVehiculo" data-ayuda="" class="asist-campo__msg"></span>
+                                <span asp-validation-for="DominioVehiculo" class="asist-campo__val"></span>
+                            </div>
+
+                            <div class="asist-campo">
+                                <label asp-for="AnioFabricacion" class="asist-label">Año</label>
+                                <input asp-for="AnioFabricacion"
+                                       type="number"
+                                       min="1950"
+                                       max="@(anioActual + 1)"
+                                       placeholder="2023"
+                                       class="asist-input" />
+                            </div>
+
+                            <div class="asist-campo asist-campo--full">
+                                <label asp-for="MarcaModeloVehiculo" class="asist-label">Marca y modelo</label>
+                                <input asp-for="MarcaModeloVehiculo"
+                                       placeholder="Ej.: Mercedes-Benz Sprinter 415"
+                                       class="asist-input" />
+                            </div>
+
+                            <div class="asist-campo">
+                                <label asp-for="CapacidadAsientos" id="lbl-asi" class="asist-label">Asientos</label>
+                                <div role="group" aria-labelledby="lbl-asi" class="asist-counter-wrap">
+                                    <button type="button"
+                                            id="btn-menos-asientos"
+                                            aria-label="Quitar un asiento"
+                                            class="asist-counter-btn asist-solo-js">
+                                        &minus;
+                                    </button>
+                                    <input asp-for="CapacidadAsientos"
+                                           type="number"
+                                           min="1"
+                                           max="60"
+                                           aria-live="polite"
+                                           class="asist-counter-input"
+                                           required />
+                                    <button type="button"
+                                            id="btn-mas-asientos"
+                                            aria-label="Sumar un asiento"
+                                            class="asist-counter-btn asist-solo-js">
+                                        +
+                                    </button>
+                                </div>
+                                <span asp-validation-for="CapacidadAsientos" class="asist-campo__val"></span>
+                            </div>
+
+                            <div class="asist-campo asist-campo--antig">
+                                <span class="asist-label">Antigüedad</span>
+                                <span id="asist-antiguedad" class="asist-antiguedad">Cargá el año</span>
+                            </div>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <!-- PASO 4: PERSONAL Y COLEGIOS -->
+                <fieldset class="asist-paso @(Model.PasoInicialConError == 3 ? "is-active" : "")"
+                          data-asist-paso="3"
+                          data-titulo="@pasosMeta[3].Titulo"
+                          data-ayuda="@pasosMeta[3].Ayuda">
+                    <legend class="asist-fieldset-legend">4. Personal y colegios</legend>
+
+                    <div class="asist-grid-2">
+                        @if (Model.PersonasDisponibles.Count == 0)
+                        {
+                            <div class="asist-personal-vacio">
+                                <span class="asist-personal-vacio__txt">
+                                    <strong>Choferes (Lic. D2)</strong>
+                                    <span>Ninguno cargado en el padrón</span>
+                                </span>
+                                <a asp-page="/Personas/Index" class="asist-btn-sec asist-btn-sec--sm">+ Cargar</a>
+                            </div>
+                            <div class="asist-personal-vacio">
+                                <span class="asist-personal-vacio__txt">
+                                    <strong>Celadores</strong>
+                                    <span>Ninguno cargado en el padrón</span>
+                                </span>
+                                <a asp-page="/Personas/Index" class="asist-btn-sec asist-btn-sec--sm">+ Cargar</a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="asist-personal-lista-card">
+                                <div class="asist-personal-lista-card__head">
+                                    <strong>Choferes (Lic. D2)</strong>
+                                    <a asp-page="/Personas/Index" class="asist-link-btn">+ Padrón</a>
+                                </div>
+                                <div class="asist-personal-checks">
+                                    @foreach (var p in Model.PersonasDisponibles)
+                                    {
+                                        var val = $"{p.NombreCompleto} ({p.Dni})";
+                                        var chk = Model.ConductoresSeleccionados.Contains(val, StringComparer.OrdinalIgnoreCase);
+                                        <label class="asist-mini-check">
+                                            <input type="checkbox" name="ConductoresSeleccionados" value="@val" checked="@chk" data-asist-chofer-cb />
+                                            <span>@val</span>
+                                        </label>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="asist-personal-lista-card">
+                                <div class="asist-personal-lista-card__head">
+                                    <strong>Celadores</strong>
+                                    <a asp-page="/Personas/Index" class="asist-link-btn">+ Padrón</a>
+                                </div>
+                                <div class="asist-personal-checks">
+                                    @foreach (var p in Model.PersonasDisponibles)
+                                    {
+                                        var val = $"{p.NombreCompleto} ({p.Dni})";
+                                        var chk = Model.CeladoresSeleccionados.Contains(val, StringComparer.OrdinalIgnoreCase);
+                                        <label class="asist-mini-check">
+                                            <input type="checkbox" name="CeladoresSeleccionados" value="@val" checked="@chk" data-asist-celador-cb />
+                                            <span>@val</span>
+                                        </label>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="asist-bloque">
+                        <div class="asist-bloque__row">
+                            <span class="asist-label">Colegios que atiende</span>
+                            <span id="crear-colegios-sel-txt" class="asist-col-sel-txt">
+                                @(Model.ColegiosSeleccionados.Count > 0
+                                    ? $"{Model.ColegiosSeleccionados.Count} {(Model.ColegiosSeleccionados.Count == 1 ? "elegido" : "elegidos")}"
+                                    : "Ninguno todavía (opcional)")
+                            </span>
+                        </div>
+
+                        <ul id="crear-chips-colegios"
+                            aria-label="Colegios elegidos"
+                            class="asist-chips"
+                            hidden="@(Model.ColegiosSeleccionados.Count == 0)">
+                            @foreach (var col in Model.ColegiosSeleccionados)
+                            {
+                                <li>
+                                    <button type="button"
+                                            class="asist-chip"
+                                            data-crear-quitar-colegio="@col"
+                                            aria-label="Quitar @col">
+                                        <span>@col</span>
+                                        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+                                            <path d="M6 6l12 12M18 6L6 18" />
+                                        </svg>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+
+                        <div id="crear-inputs-colegios" hidden></div>
+
+                        <div class="asist-col-filtros">
+                            <div class="asist-input-icon asist-input-icon--flex">
+                                <label for="crear-buscar-colegios" class="sr-only">Buscar colegio</label>
+                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#55616A" stroke-width="2.2" stroke-linecap="round">
+                                    <circle cx="11" cy="11" r="6.5" />
+                                    <path d="M20 20l-4-4" />
+                                </svg>
+                                <input id="crear-buscar-colegios"
+                                       name="q"
+                                       type="search"
+                                       placeholder="Buscar por nombre o número…"
+                                       hx-get="?handler=BuscarColegios"
+                                       hx-trigger="input changed delay:250ms, search"
+                                       hx-target="#crear-resultados-colegios"
+                                       hx-include="#crear-nivel-colegios, #crear-inputs-colegios input[name='ColegiosSeleccionados'], #crear-lista-colegios input[name='ColegiosSeleccionados']:checked"
+                                       class="asist-input" />
+                            </div>
+                            <label for="crear-nivel-colegios" class="sr-only">Nivel</label>
+                            <select id="crear-nivel-colegios"
+                                    name="nivel"
+                                    hx-get="?handler=BuscarColegios"
+                                    hx-trigger="change"
+                                    hx-target="#crear-resultados-colegios"
+                                    hx-include="#crear-buscar-colegios, #crear-inputs-colegios input[name='ColegiosSeleccionados'], #crear-lista-colegios input[name='ColegiosSeleccionados']:checked"
+                                    class="asist-select asist-select--nivel">
+                                <option value="Todos">Todos los niveles</option>
+                                <option value="Inicial">Inicial</option>
+                                <option value="Primario">Primario</option>
+                                <option value="Secundario">Secundario</option>
+                                <option value="Especial">Especial</option>
+                            </select>
+                        </div>
+
+                        <div id="crear-resultados-colegios" aria-live="polite">
+                            <partial name="_CrearColegiosResultados" model="Model" />
+                        </div>
+                    </div>
+                </fieldset>
+
+                <!-- PASO 5: DOCUMENTOS -->
+                <fieldset class="asist-paso @(Model.PasoInicialConError == 4 ? "is-active" : "")"
+                          data-asist-paso="4"
+                          data-titulo="@pasosMeta[4].Titulo"
+                          data-ayuda="@pasosMeta[4].Ayuda">
+                    <legend class="asist-fieldset-legend">5. Documentación presentada (Anexo I, art. 4)</legend>
+
+                    <div class="asist-doc-head">
+                        <div class="asist-doc-head__info">
+                            <span id="checklist-progreso-texto"
+                                  class="asist-doc-counter @(docsMarcados == totalDocs ? "is-ok" : "is-warn")">
+                                @docsMarcados/@totalDocs
+                            </span>
+                            <span id="asist-doc-estado-txt" class="asist-doc-head__txt">
+                                @(docsMarcados == totalDocs
+                                    ? "¡Documentación completa!"
+                                    : $"{totalDocs - docsMarcados} requisito(s) sin tildar")
+                            </span>
+                        </div>
+                        <div class="asist-doc-head__btns">
+                            <button type="button" data-checklist-accion="todos" class="asist-btn-sec asist-btn-sec--sm">
+                                Marcar todos
+                            </button>
+                            <button type="button" data-checklist-accion="ninguno" class="asist-btn-sec asist-btn-sec--sm">
+                                Desmarcar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div aria-hidden="true" class="asist-doc-barra">
+                        <div id="checklist-progreso-barra"
+                             class="asist-doc-barra__fill @(docsMarcados == totalDocs ? "is-ok" : "")"
+                             style="width: @pctDocs%"></div>
+                    </div>
+
+                    <div class="asist-doc-grupos">
+                        @foreach (var grupo in Model.GruposDocumentales)
+                        {
+                            var docsGrupo = Model.ChecklistDefinicion
+                                .Where(d => grupo.Tipos.Contains(d.Tipo))
+                                .ToList();
+                            var okGrupo = docsGrupo.Count(d => Model.DocumentosSeleccionados.Contains(d.Tipo));
+
+                            <fieldset class="asist-doc-grupo" data-doc-grupo="@grupo.Clave">
+                                <legend class="asist-doc-grupo__legend">
+                                    <span>@grupo.Nombre</span>
+                                    <span data-doc-grupo-cuenta="@grupo.Clave"
+                                          class="asist-doc-grupo__cuenta @(okGrupo == docsGrupo.Count ? "is-ok" : "is-warn")">
+                                        @okGrupo de @docsGrupo.Count
+                                    </span>
+                                </legend>
+
+                                @foreach (var doc in docsGrupo)
+                                {
+                                    var marcado = Model.DocumentosSeleccionados.Contains(doc.Tipo);
+                                    var nombreCorto = DetalleExpedienteUi.ObtenerNombreCorto(doc.Tipo);
+                                    <label class="asist-doc-fila @(marcado ? "is-checked" : "")">
+                                        <input type="checkbox"
+                                               name="DocumentosSeleccionados"
+                                               value="@doc.Tipo"
+                                               checked="@marcado"
+                                               data-doc-grupo-item="@grupo.Clave"
+                                               class="asist-doc-cb" />
+                                        <span aria-hidden="true" class="asist-doc-box">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M5 12l5 5 9-10" />
+                                            </svg>
+                                        </span>
+                                        <span class="asist-doc-inciso asist-mono">@doc.Inciso</span>
+                                        <span class="asist-doc-textos">
+                                            <span class="asist-doc-corto">@nombreCorto</span>
+                                            <span class="asist-doc-largo">@doc.Descripcion</span>
+                                        </span>
+                                    </label>
+                                }
+                            </fieldset>
+                        }
+                    </div>
+                </fieldset>
+
+                <!-- PASO 6: REVISIÓN -->
+                <fieldset class="asist-paso @(Model.PasoInicialConError == 5 ? "is-active" : "")"
+                          data-asist-paso="5"
+                          data-titulo="@pasosMeta[5].Titulo"
+                          data-ayuda="@pasosMeta[5].Ayuda">
+                    <legend class="asist-fieldset-legend">6. Revisión y envío</legend>
+
+                    <div id="asist-revision-grid" class="asist-rev-grid asist-solo-js">
+                        <section class="asist-rev-card" data-rev-card="0">
+                            <div class="asist-rev-card__head">
+                                <h3 class="asist-rev-card__title">
+                                    <span aria-hidden="true" class="asist-rev-dot" data-rev-dot="0">!</span>
+                                    Trámite
+                                </h3>
+                                <button type="button" data-asist-ir="0" aria-label="Editar Trámite" class="asist-btn-sec asist-btn-sec--xs">Editar</button>
+                            </div>
+                            <dl class="asist-rev-dl">
+                                <div><dt>Tipo</dt><dd data-rev="tipo">Nueva habilitación</dd></div>
+                                <div><dt>Expediente</dt><dd data-rev="exp" class="asist-mono">Falta</dd></div>
+                                <div><dt>Licencia</dt><dd data-rev="lic" class="asist-mono">Sin asignar</dd></div>
+                            </dl>
+                        </section>
+
+                        <section class="asist-rev-card" data-rev-card="1">
+                            <div class="asist-rev-card__head">
+                                <h3 class="asist-rev-card__title">
+                                    <span aria-hidden="true" class="asist-rev-dot" data-rev-dot="1">!</span>
+                                    Titular
+                                </h3>
+                                <button type="button" data-asist-ir="1" aria-label="Editar Titular" class="asist-btn-sec asist-btn-sec--xs">Editar</button>
+                            </div>
+                            <dl class="asist-rev-dl">
+                                <div><dt>Nombre</dt><dd data-rev="nombre">—</dd></div>
+                                <div><dt>Documento</dt><dd data-rev="doc" class="asist-mono">Falta</dd></div>
+                                <div><dt>Correo</dt><dd data-rev="correo">Falta</dd></div>
+                                <div><dt>Tipo</dt><dd data-rev="tipoPer">Persona física</dd></div>
+                            </dl>
+                        </section>
+
+                        <section class="asist-rev-card" data-rev-card="2">
+                            <div class="asist-rev-card__head">
+                                <h3 class="asist-rev-card__title">
+                                    <span aria-hidden="true" class="asist-rev-dot" data-rev-dot="2">!</span>
+                                    Unidad
+                                </h3>
+                                <button type="button" data-asist-ir="2" aria-label="Editar Unidad" class="asist-btn-sec asist-btn-sec--xs">Editar</button>
+                            </div>
+                            <dl class="asist-rev-dl">
+                                <div><dt>Dominio</dt><dd data-rev="dom" class="asist-mono">Falta</dd></div>
+                                <div><dt>Vehículo</dt><dd data-rev="marca">—</dd></div>
+                                <div><dt>Asientos</dt><dd data-rev="asientos">15</dd></div>
+                                <div><dt>Servicio</dt><dd data-rev="servicio">Comunal · Lanús</dd></div>
+                            </dl>
+                        </section>
+
+                        <section class="asist-rev-card" data-rev-card="3">
+                            <div class="asist-rev-card__head">
+                                <h3 class="asist-rev-card__title">
+                                    <span aria-hidden="true" class="asist-rev-dot is-ok" data-rev-dot="3">&#10003;</span>
+                                    Personal y colegios
+                                </h3>
+                                <button type="button" data-asist-ir="3" aria-label="Editar Personal y colegios" class="asist-btn-sec asist-btn-sec--xs">Editar</button>
+                            </div>
+                            <dl class="asist-rev-dl">
+                                <div><dt>Choferes</dt><dd data-rev="choferes">Sin asignar</dd></div>
+                                <div><dt>Celadores</dt><dd data-rev="celadores">Sin asignar</dd></div>
+                                <div><dt>Colegios</dt><dd data-rev="colegios">Sin asignar</dd></div>
+                            </dl>
+                        </section>
+
+                        <section class="asist-rev-card" data-rev-card="4">
+                            <div class="asist-rev-card__head">
+                                <h3 class="asist-rev-card__title">
+                                    <span aria-hidden="true" class="asist-rev-dot is-ok" data-rev-dot="4">&#10003;</span>
+                                    Documentación
+                                </h3>
+                                <button type="button" data-asist-ir="4" aria-label="Editar Documentación" class="asist-btn-sec asist-btn-sec--xs">Editar</button>
+                            </div>
+                            <dl class="asist-rev-dl">
+                                <div><dt>Presentados</dt><dd data-rev="docPresentados">@docsMarcados de @totalDocs</dd></div>
+                                <div><dt>Pendientes</dt><dd data-rev="docPendientes">@(docsMarcados == totalDocs ? "Ninguno" : $"{totalDocs - docsMarcados}")</dd></div>
+                            </dl>
+                        </section>
+                    </div>
+
+                    <label class="asist-switch-fallback">
+                        <input asp-for="PresentarInmediatamente" type="checkbox" class="asist-switch-nativo" />
+                        <span class="asist-switch-fallback__lbl">Presentar trámite directamente si la documentación está completa</span>
+                    </label>
+
+                    <button type="button"
+                            role="switch"
+                            aria-checked="@(Model.PresentarInmediatamente ? "true" : "false")"
+                            data-asist-switch-presentar
+                            class="asist-switch asist-solo-js">
+                        <span aria-hidden="true" class="asist-switch__track @(Model.PresentarInmediatamente ? "is-on" : "")">
+                            <span class="asist-switch__thumb"></span>
+                        </span>
+                        <span class="asist-switch__txt">
+                            <span class="asist-switch__t">Presentar el trámite al guardar</span>
+                            <span id="asist-switch-nota" class="asist-switch__s">
+                                @(Model.PresentarInmediatamente && docsMarcados == totalDocs
+                                    ? "Queda en estado Presentada y pasa a revisión."
+                                    : "Con documentación incompleta se guarda como borrador.")
+                            </span>
+                        </span>
+                    </button>
+                </fieldset>
+
+            </div>
+
+            <!-- Barra inferior de navegación -->
+            <div class="asist-nav">
+                <a asp-page="/Habilitaciones/Index" class="asist-cancel" data-asist-cancelar>Cancelar</a>
+                <button type="button" class="asist-btn-s asist-solo-js" data-asist-anterior hidden>&larr; Anterior</button>
+
+                <button type="button" class="asist-btn-p asist-solo-js" data-asist-siguiente>
+                    <span data-asist-sig-txt>Siguiente</span>
+                    <span aria-hidden="true" class="asist-flecha">&rarr;</span>
+                </button>
+
+                <button type="submit" class="asist-btn-submit" data-asist-submit>
+                    @(Model.PresentarInmediatamente && docsMarcados == totalDocs ? "Presentar solicitud" : "Guardar solicitud")
+                </button>
+            </div>
+        </div>
+
+        <!-- Columna derecha sticky carbón: Resumen en vivo -->
+        <aside aria-label="Resumen en vivo" class="asist-resumen">
+            <div class="asist-resumen__top">
+                <div aria-hidden="true" class="asist-anillo" id="asist-anillo">
+                    <span class="asist-anillo__centro" id="asist-anillo-pct">0%</span>
+                </div>
+                <div class="asist-resumen__head-txt">
+                    <span class="asist-resumen__kicker">Resumen del trámite</span>
+                    <span class="asist-resumen__sub">Se actualiza mientras cargás</span>
+                </div>
+            </div>
+
+            <dl class="asist-resumen__dl">
+                <div><dt>Tipo</dt><dd id="res-tipo">Nueva</dd></div>
+                <div><dt>Expediente</dt><dd id="res-exp" class="asist-mono is-muted">—</dd></div>
+                <div><dt>Titular</dt><dd id="res-titular" class="is-muted">—</dd></div>
+                <div><dt>Unidad</dt><dd id="res-unidad" class="asist-mono is-muted">—</dd></div>
+                <div><dt>Colegios</dt><dd id="res-colegios" class="is-muted">0</dd></div>
+                <div><dt>Documentación</dt><dd id="res-docs">@docsMarcados/@totalDocs</dd></div>
+            </dl>
+
+            <div class="asist-resumen__normas">
+                <div><span>Normativa</span><strong>Res. 122/2018</strong></div>
+                <div><span>Cupo persona física</span><strong>Máx. 2 unidades</strong></div>
+                <div><span>Antigüedad (ref.)</span><strong class="is-ok">16 / 22 años</strong></div>
+            </div>
+        </aside>
+    </form>
+</div>
+
+<!-- Modal: Nueva Persona -->
+<dialog id="modal-nueva-persona" class="asist-dialog">
+    <form hx-post="?handler=CrearPersonaModal"
+          hx-target="#resultado-persona"
+          hx-swap="innerHTML"
+          class="asist-dialog__form">
+        <div class="asist-dialog__head">
+            <h3>Registrar nueva persona en el padrón</h3>
+            <button type="button" data-cerrar-modal class="asist-dialog__close" aria-label="Cerrar">&#10005;</button>
+        </div>
+        <div class="asist-dialog__grid">
+            <div>
+                <label class="asist-label asist-label--sm">Primer nombre</label>
+                <input name="primerNombre" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Segundo nombre (opc.)</label>
+                <input name="segundoNombre" class="asist-input asist-input--sm" />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Apellido / Razón Social</label>
+                <input name="apellido" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">DNI</label>
+                <input name="dni" data-formato="dni" placeholder="35.230.531" class="asist-input asist-input--sm asist-input--mono" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">CUIT / CUIL</label>
+                <input name="cuitCuil" data-formato="cuit" placeholder="20-35230531-9" class="asist-input asist-input--sm asist-input--mono" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Tipo</label>
+                <select name="tipoTitular" class="asist-select asist-select--sm">
+                    <option value="PersonaFisica">Persona Física</option>
+                    <option value="PersonaJuridica">Persona Jurídica</option>
+                </select>
+            </div>
+            <div class="asist-dialog__col2">
+                <label class="asist-label asist-label--sm">Domicilio legal</label>
+                <input name="domicilioLegal" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Localidad</label>
+                <input name="localidad" value="Lanús" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Partido</label>
+                <input name="partido" value="Lanús" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Correo electrónico</label>
+                <input name="correoElectronico" type="email" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Teléfono</label>
+                <input name="telefono" class="asist-input asist-input--sm" />
+            </div>
+        </div>
+        <div class="asist-dialog__foot">
+            <button type="button" data-cerrar-modal class="asist-btn-sec asist-btn-sec--sm">Cancelar</button>
+            <button type="submit" data-cerrar-modal class="asist-btn-p asist-btn-p--sm">Guardar persona</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Modal: Nuevo Vehículo -->
+<dialog id="modal-nuevo-vehiculo" class="asist-dialog">
+    <form hx-post="?handler=CrearVehiculoModal"
+          hx-target="#VehiculoSeleccionadoId"
+          hx-swap="beforeend"
+          class="asist-dialog__form">
+        <div class="asist-dialog__head">
+            <h3>Registrar nueva unidad en la flota</h3>
+            <button type="button" data-cerrar-modal class="asist-dialog__close" aria-label="Cerrar">&#10005;</button>
+        </div>
+        <div class="asist-dialog__grid">
+            <div>
+                <label class="asist-label asist-label--sm">Dominio</label>
+                <input name="dominio" data-formato="dominio" placeholder="AA123BB" class="asist-input asist-input--sm asist-input--mono asist-upper" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Marca</label>
+                <input name="marca" placeholder="Mercedes-Benz" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Modelo</label>
+                <input name="modelo" placeholder="Sprinter 415" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Año inscripción</label>
+                <input name="anioInscripcion" type="number" value="@(DateTime.Today.Year - 3)" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Asientos</label>
+                <input name="capacidadAsientos" type="number" min="1" max="60" value="15" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Vencimiento VTV</label>
+                <input name="vencimientoVtv" type="date" value="@DateTime.Today.AddMonths(6).ToString("yyyy-MM-dd")" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">N° Chasis</label>
+                <input name="numeroChasis" class="asist-input asist-input--sm asist-input--mono" />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">N° Motor</label>
+                <input name="numeroMotor" class="asist-input asist-input--sm asist-input--mono" />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Aseguradora</label>
+                <input name="companiaSeguro" class="asist-input asist-input--sm" />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">N° Póliza</label>
+                <input name="numeroPoliza" class="asist-input asist-input--sm asist-input--mono" />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Vencimiento Póliza</label>
+                <input name="vencimientoPoliza" type="date" value="@DateTime.Today.AddMonths(6).ToString("yyyy-MM-dd")" class="asist-input asist-input--sm" required />
+            </div>
+            <div>
+                <label class="asist-label asist-label--sm">Venc. Desinfección</label>
+                <input name="vencimientoDesinfeccion" type="date" value="@DateTime.Today.AddMonths(3).ToString("yyyy-MM-dd")" class="asist-input asist-input--sm" required />
+            </div>
+        </div>
+        <div class="asist-dialog__foot">
+            <button type="button" data-cerrar-modal class="asist-btn-sec asist-btn-sec--sm">Cancelar</button>
+            <button type="submit" data-cerrar-modal class="asist-btn-p asist-btn-p--sm">Guardar vehículo</button>
+        </div>
+    </form>
+</dialog>

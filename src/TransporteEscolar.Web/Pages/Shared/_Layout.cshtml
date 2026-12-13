@@ -1,0 +1,77 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var cspNonce = Context.Items["CspNonce"] as string ?? string.Empty;
+    var antiforgeryToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var pantallaCompleta = ViewData["PantallaCompleta"] as bool? == true;
+    var bodyClass = pantallaCompleta
+        ? "min-h-full flex flex-col bg-[#F2F6F8] text-[#1B2328] font-sans antialiased overflow-hidden"
+        : "min-h-full flex flex-col bg-[#F2F6F8] text-[#1B2328] font-sans antialiased";
+    var mainClass = pantallaCompleta
+        ? "flex-1 w-full p-0 m-0 focus:outline-none"
+        : "flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-7 pb-14 focus:outline-none animate-fade-in";
+}
+<!DOCTYPE html>
+<html lang="es-AR" class="h-full bg-[#F2F6F8]">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="request-verification-token" content="@antiforgeryToken" />
+    <title>@ViewData["Title"] — Transporte Escolar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Sora:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+    <script nonce="@cspNonce" src="https://cdn.tailwindcss.com"></script>
+    <script src="~/js/tailwind-config.js" asp-append-version="true"></script>
+    <script nonce="@cspNonce" src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+    <link rel="stylesheet" href="~/css/header.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+    <script src="~/js/header.js" defer asp-append-version="true"></script>
+    <script src="~/js/app.js" defer asp-append-version="true"></script>
+</head>
+<body class="@bodyClass">
+    <a href="#contenido-principal"
+       class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-amber-300 focus:text-slate-950 focus:font-semibold focus:rounded focus:shadow-lg focus:outline focus:outline-2 focus:outline-slate-950">
+        Saltar al contenido
+    </a>
+
+    <vc:header />
+
+    <div id="estado-accesibilidad" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <main id="contenido-principal" tabindex="-1" class="@mainClass">
+        @RenderBody()
+    </main>
+
+    <div id="app-toast" role="status" aria-live="polite" aria-atomic="true" class="app-toast print:hidden" hidden>
+        <span aria-hidden="true" class="app-toast__dot"></span>
+        <span id="app-toast-text"></span>
+    </div>
+
+    @if (!pantallaCompleta)
+    {
+        <footer class="bg-[#2B3034] text-[#D5DCE0] border-t-4 border-[#009FE3] mt-auto print:hidden">
+            <div class="max-w-[1240px] mx-auto px-6 py-8 grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-8 text-[13px]">
+                <div class="space-y-1.5">
+                    <p class="font-display text-[15px] font-bold text-white">Lanús Gobierno · Movilidad y Transporte</p>
+                    <p>Dirección General de Movilidad y Transporte (Res. 122/2018)</p>
+                    <p>Accesibilidad WCAG 2.2 AA</p>
+                </div>
+                <div class="space-y-1.5">
+                    <p class="text-[12px] font-bold uppercase tracking-[0.1em] text-[#7FD3F7]">Gestión</p>
+                    <p><a asp-page="/Index" class="text-white hover:underline">Tablero de control</a></p>
+                    <p><a asp-page="/Habilitaciones/Index" class="text-white hover:underline">Listado de habilitaciones</a></p>
+                    <p><a asp-page="/Habilitaciones/Crear" class="text-white hover:underline">Nueva solicitud / Renovación</a></p>
+                </div>
+                <div class="space-y-1.5">
+                    <p class="text-[12px] font-bold uppercase tracking-[0.1em] text-[#7FD3F7]">Soporte</p>
+                    <p>Atención: 7:00 a 18:00 hs</p>
+                    <p><a href="/salud" class="text-white underline hover:text-[#7FD3F7]">Estado del servicio</a></p>
+                </div>
+            </div>
+        </footer>
+    }
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

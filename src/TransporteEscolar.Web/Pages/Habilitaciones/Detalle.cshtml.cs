@@ -1,0 +1,316 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using TransporteEscolar.Domain.Habilitaciones;
+using TransporteEscolar.Web.Models;
+using TransporteEscolar.Web.Services;
+
+namespace TransporteEscolar.Web.Pages.Habilitaciones;
+
+public sealed record DetalleDocFilaVm(
+    string ExpedienteId,
+    ItemDocumentalDto Item,
+    bool SoloPendientes);
+
+public sealed record DetalleDocOobVm(
+    DetalleModel Detalle,
+    DetalleDocFilaVm Fila,
+    GrupoDocumentalDto? Grupo);
+
+public sealed class DetalleModel(IHabilitacionesWebService servicio, IPadronService padron) : PageModel
+{
+    public HabilitacionDetalleDto Habilitacion { get; private set; } = default!;
+    public IReadOnlyList<PersonaPadronDto> PersonasDisponibles { get; private set; } = [];
+    public IReadOnlyList<ColegioPadronDto> ColegiosDisponibles { get; private set; } = [];
+
+    public string TabActiva { get; private set; } = "resumen";
+    public bool SoloPendientes { get; private set; }
+    public string BusquedaColegio { get; private set; } = string.Empty;
+    public string NivelColegio { get; private set; } = "Todos";
+
+    public IReadOnlyList<GrupoDocumentalDto> GruposDocumentales { get; private set; } = [];
+    public IReadOnlyList<(string Letra, string NombreCorto)> FaltantesResumen { get; private set; } = [];
+    public int CantidadPresentados { get; private set; }
+    public int CantidadPendientes { get; private set; }
+    public int PorcentajeChecklist { get; private set; }
+    public string TextoResumenChecklist { get; private set; } = string.Empty;
+
+    public PillEstadoDetalle PillEstado { get; private set; } = default!;
+    public StepperDetalleDto Stepper { get; private set; } = default!;
+    public IReadOnlyList<AccionDetalleUi> AccionesDisponibles { get; private set; } = [];
+    public bool RequiereAvisoPendientes { get; private set; }
+    public bool PuedeEmitirCredencial { get; private set; }
+    public DateTimeOffset FechaIngreso { get; private set; }
+
+    public IReadOnlyList<string> ConductoresActuales { get; private set; } = [];
+    public IReadOnlyList<string> CeladoresActuales { get; private set; } = [];
+    public IReadOnlyList<string> ColegiosActuales { get; private set; } = [];
+    public ColegiosBusquedaResultadoDto BusquedaColegiosResultado { get; private set; } = default!;
+
+    [TempData]
+    public string? MensajeEstado { get; set; }
+
+    public IActionResult OnGet(string id, string? tab = null, bool pend = false, string? q = null, string? nivel = null)
+    {
+        if (!CargarEstado(id, tab, pend, q, nivel))
+        {
+            return NotFound();
+        }
+
+        return Page();
+    }
+
+    public IActionResult OnGetTab(string id, string tab = "resumen", bool pend = false, string? q = null, string? nivel = null)
+    {
+        if (!CargarEstado(id, tab, pend, q, nivel))
+        {
+            return NotFound();
+        }
+
+        return Partial("_DetalleTabRespuesta", this);
+    }
+
+    public IActionResult OnGetBuscarColegios(string id, string? q = null, string? nivel = null, List<string>? colegios = null)
+    {
+        if (!CargarEstado(id, "des", false, q, nivel, colegios))
+        {
+            return NotFound();
+        }
+
+        return Partial("_DetalleColegiosResultados", this);
+    }
+
+    public IActionResult OnPostToggleDocumento(string id, TipoDocumento tipo, bool presentado, bool pend = false)
+    {
+        var usuario = User?.Identity?.Name ?? "operador.web";
+        var actualizado = servicio.ActualizarChecklist(id, tipo, !presentado, null, usuario);
+        if (!actualizado)
+        {
+            return NotFound();
+        }
+
+        if (!CargarEstado(id, "doc", pend, null, null))
+        {
+            return NotFound();
+        }
+
+        if (EsSolicitudHtmx())
+        {
+            var nombreCorto = DetalleExpedienteUi.ObtenerNombreCorto(tipo);
+            var estadoNuevo = !presentado ? "presentado" : "pendiente";
+            AgregarHeaderToast($"Inciso {DetalleExpedienteUi.ObtenerLetra(tipo)}) {nombreCorto}: marcado {estadoNuevo}.");
+
+            var docItem = Habilitacion.Checklist.First(d => d.Tipo == tipo);
+            var filaVm = new DetalleDocFilaVm(
+                id,
+                new ItemDocumentalDto(
+                    docItem.Tipo,
+                    DetalleExpedienteUi.ObtenerLetra(docItem.Tipo),
+                    nombreCorto,
+                    docItem.Descripcion,
+                    docItem.Presentado,
+                    docItem.Observacion),
+                pend);
+
+            var claveGrupo = DetalleExpedienteUi.ObtenerClaveGrupo(tipo);
+            var todosGrupos = DetalleExpedienteUi.ConstruirGruposDocumentales(
+                Habilitacion.Checklist,
+                false,
+                out _,
+                out _,
+                out _);
+            var grupoActual = todosGrupos.FirstOrDefault(g => g.Clave == claveGrupo);
+
+            return Partial("_DetalleDocOob", new DetalleDocOobVm(this, filaVm, grupoActual));
+        }
+
+        MensajeEstado = "Checklist documental actualizado.";
+        return RedirectToPage(new { id, tab = "doc", pend = pend ? (bool?)true : null });
+    }
+
+    public IActionResult OnPostMarcarTodoPresentado(string id, bool pend = false)
+    {
+        var usuario = User?.Identity?.Name ?? "operador.web";
+        if (servicio.ObtenerPorId(id) is null)
+        {
+            return NotFound();
+        }
+
+        var cantidad = servicio.MarcarTodosDocumentosPresentados(id, usuario);
+        if (!CargarEstado(id, "doc", pend, null, null))
+        {
+            return NotFound();
+        }
+
+        var msg = cantidad > 0
+            ? "Checklist completo."
+            : "Todos los requisitos ya estaban presentados.";
+
+        if (EsSolicitudHtmx())
+        {
+            AgregarHeaderToast(msg);
+            return Partial("_DetalleMarcarTodoOob", this);
+        }
+
+        MensajeEstado = msg;
+        return RedirectToPage(new { id, tab = "doc" });
+    }
+
+    public IActionResult OnPostAsignarVinculos(string id, List<string>? conductores, List<string>? celadores, List<string>? colegios)
+    {
+        if (servicio.ObtenerPorId(id) is null)
+        {
+            return NotFound();
+        }
+
+        var chLimpios = (conductores ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var ceLimpios = (celadores ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var coLimpios = (colegios ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        var chTexto = chLimpios.Count > 0 ? string.Join(" | ", chLimpios) : "Sin asignar";
+        var ceTexto = ceLimpios.Count > 0 ? string.Join(" | ", ceLimpios) : "Sin asignar";
+        var coTexto = coLimpios.Count > 0 ? string.Join(" | ", coLimpios) : "Sin asignar";
+
+        var usuario = User?.Identity?.Name ?? "operador.web";
+        servicio.ActualizarVinculos(id, chLimpios, ceLimpios, coLimpios, usuario);
+
+        if (TempData is not null)
+        {
+            TempData["Conductor_" + id] = chTexto;
+            TempData["Celador_" + id] = ceTexto;
+            TempData["Colegio_" + id] = coTexto;
+            TempData.Keep();
+        }
+
+        if (!CargarEstado(id, "des", false, null, null))
+        {
+            return NotFound();
+        }
+
+        if (EsSolicitudHtmx())
+        {
+            AgregarHeaderToast("Designación guardada.");
+            return Partial("_DetalleDesignacionOob", this);
+        }
+
+        MensajeEstado = $"Designación guardada: Choferes ({chTexto}), Celadores ({ceTexto}), Colegios ({coTexto}).";
+        return RedirectToPage(new { id, tab = "des" });
+    }
+
+    public IActionResult OnPostEjecutarAccion(string id, AccionHabilitacion accion, string? motivo)
+    {
+        var usuario = User?.Identity?.Name ?? "operador.web";
+        if (servicio.EjecutarAccion(id, accion, motivo, usuario))
+        {
+            var actualizado = servicio.ObtenerPorId(id);
+            var estadoNuevo = actualizado is null
+                ? string.Empty
+                : $" · el expediente pasó a «{DetalleExpedienteUi.ObtenerPillEstado(actualizado.Estado).Texto}».";
+            MensajeEstado = $"Acción ejecutada{estadoNuevo}";
+        }
+        else
+        {
+            MensajeEstado = "No se pudo ejecutar la transición solicitada para el estado actual.";
+        }
+
+        return RedirectToPage(new { id });
+    }
+
+    private bool CargarEstado(
+        string id,
+        string? tab,
+        bool pend,
+        string? q,
+        string? nivel,
+        List<string>? colegiosSeleccionadosOverride = null)
+    {
+        var item = servicio.ObtenerPorId(id);
+        if (item is null)
+        {
+            return false;
+        }
+
+        Habilitacion = item;
+        PersonasDisponibles = padron.ListarPersonas();
+        ColegiosDisponibles = padron.ListarColegios();
+
+        TabActiva = NormalizarTab(tab);
+        SoloPendientes = pend;
+        BusquedaColegio = q?.Trim() ?? string.Empty;
+        NivelColegio = string.IsNullOrWhiteSpace(nivel) ? "Todos" : nivel.Trim();
+
+        GruposDocumentales = DetalleExpedienteUi.ConstruirGruposDocumentales(
+            item.Checklist,
+            SoloPendientes,
+            out var presentados,
+            out var pendientes,
+            out var faltantes);
+
+        CantidadPresentados = presentados;
+        CantidadPendientes = pendientes;
+        var totalDocs = Math.Max(1, item.Checklist.Count);
+        PorcentajeChecklist = (int)Math.Round(presentados * 100.0 / totalDocs);
+        TextoResumenChecklist = pendientes == 0
+            ? "documentación completa"
+            : pendientes == 1
+                ? "falta 1 requisito"
+                : $"faltan {pendientes} requisitos";
+        FaltantesResumen = faltantes;
+
+        PillEstado = DetalleExpedienteUi.ObtenerPillEstado(item.Estado);
+        Stepper = DetalleExpedienteUi.ObtenerStepper(item.Estado);
+        AccionesDisponibles = DetalleExpedienteUi.ObtenerAcciones(item.Estado, pendientes);
+        RequiereAvisoPendientes = AccionesDisponibles.Any(a => a.Deshabilitada);
+        PuedeEmitirCredencial = item.Estado == EstadoHabilitacion.HABILITADA;
+        FechaIngreso = item.Auditoria.Count > 0 ? item.Auditoria[^1].Fecha : DateTimeOffset.UtcNow;
+
+        ConductoresActuales = ResolverVinculos(item.ConductoresAsignados, TempData?.Peek("Conductor_" + id) as string);
+        CeladoresActuales = ResolverVinculos(item.CeladoresAsignados, TempData?.Peek("Celador_" + id) as string);
+        ColegiosActuales = colegiosSeleccionadosOverride is not null
+            ? colegiosSeleccionadosOverride.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+            : ResolverVinculos(item.ColegiosAsignados, TempData?.Peek("Colegio_" + id) as string);
+
+        BusquedaColegiosResultado = DetalleExpedienteUi.FiltrarYDepurarColegios(
+            ColegiosDisponibles,
+            BusquedaColegio,
+            NivelColegio);
+
+        return true;
+    }
+
+    private static IReadOnlyList<string> ResolverVinculos(IReadOnlyList<string>? persistidos, string? tempDataTexto)
+    {
+        if (persistidos is { Count: > 0 })
+        {
+            return persistidos;
+        }
+
+        if (string.IsNullOrWhiteSpace(tempDataTexto) || tempDataTexto.Equals("Sin asignar", StringComparison.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        return tempDataTexto
+            .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static string NormalizarTab(string? tab) => tab?.Trim().ToLowerInvariant() switch
+    {
+        "doc" or "documentacion" => "doc",
+        "des" or "designacion" => "des",
+        "uni" or "unidades" => "uni",
+        "his" or "historial" => "his",
+        _ => "resumen"
+    };
+
+    private bool EsSolicitudHtmx() => Request?.Headers.ContainsKey("HX-Request") == true;
+
+    private void AgregarHeaderToast(string mensaje)
+    {
+        if (Response?.Headers is null) return;
+        var payload = JsonSerializer.Serialize(new { mostrarToast = new { mensaje } });
+        Response.Headers["HX-Trigger"] = payload;
+    }
+}

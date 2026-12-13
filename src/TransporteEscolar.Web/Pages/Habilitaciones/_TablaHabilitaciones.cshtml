@@ -1,0 +1,67 @@
+@model IReadOnlyList<HabilitacionResumenDto>
+
+@if (Model.Count == 0)
+{
+    <div class="bg-white border border-slate-300 rounded-lg p-8 text-center">
+        <p class="text-base font-semibold text-slate-900">No se encontraron habilitaciones</p>
+        <p class="text-sm text-slate-700 mt-1">Probá ajustando los filtros de búsqueda o iniciá una nueva solicitud.</p>
+    </div>
+}
+else
+{
+    <div class="overflow-x-auto bg-white border border-slate-300 rounded-lg shadow-sm">
+        <table class="min-w-full text-sm border-collapse">
+            <caption class="sr-only">Listado de solicitudes y habilitaciones de transporte escolar</caption>
+            <thead class="bg-slate-100 text-slate-900 border-b border-slate-300">
+                <tr>
+                    <th scope="col" class="text-left font-semibold px-4 py-3">N° Expediente</th>
+                    <th scope="col" class="text-left font-semibold px-4 py-3">Trámite</th>
+                    <th scope="col" class="text-left font-semibold px-4 py-3">Titular</th>
+                    <th scope="col" class="text-left font-semibold px-4 py-3">CUIT / CUIL</th>
+                    <th scope="col" class="text-left font-semibold px-4 py-3">Alcance</th>
+                    <th scope="col" class="text-center font-semibold px-4 py-3">Unidades</th>
+                    <th scope="col" class="text-left font-semibold px-4 py-3">Estado</th>
+                    <th scope="col" class="text-right font-semibold px-4 py-3">Acciones</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+                @foreach (var item in Model)
+                {
+                    var insignia = EstadoHabilitacionUi.ObtenerInsignia(item.Estado);
+                    var esRenovacion = item.TipoTramite == TipoTramite.Renovacion;
+                    <tr class="hover:bg-slate-50">
+                        <th scope="row" class="text-left font-bold font-mono text-slate-900 px-4 py-3 whitespace-nowrap">
+                            @item.NumeroExpediente
+                        </th>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold border @(esRenovacion ? "bg-purple-50 text-purple-900 border-purple-300" : "bg-sky-50 text-sky-900 border-sky-300")">
+                                @(esRenovacion ? "Renovación" : "Nueva")
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-slate-900">
+                            <span class="font-medium">@item.TitularNombre</span>
+                        </td>
+                        <td class="px-4 py-3 text-slate-700 whitespace-nowrap">@item.CuitCuil</td>
+                        <td class="px-4 py-3 text-slate-700 whitespace-nowrap">
+                            @(item.Alcance == AlcanceServicio.Comunal ? "Comunal" : "Intercomunal")
+                        </td>
+                        <td class="px-4 py-3 text-center text-slate-900">@item.CantidadUnidades</td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border @insignia.ClasesCss">
+                                <span aria-hidden="true">@insignia.Simbolo</span>
+                                <span>@insignia.Texto</span>
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <a asp-page="/Habilitaciones/Detalle"
+                               asp-route-id="@item.Id"
+                               class="inline-flex items-center px-3 py-1.5 rounded border border-blue-800 text-blue-900 font-semibold text-xs hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900">
+                                Ver detalle
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

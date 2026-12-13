@@ -1,0 +1,181 @@
+using System.Security.Cryptography;
+using Amazon;
+using Amazon.DynamoDBv2;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.Options;
+using TransporteEscolar.Domain.Habilitaciones;
+using TransporteEscolar.Web.Persistence;
+using TransporteEscolar.Web.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AuthorizeFolder("/");
+    options.Conventions.AllowAnonymousToPage("/Cuenta/Ingresar");
+    options.Conventions.AllowAnonymousToPage("/Cuenta/Denegado");
+    options.Conventions.AllowAnonymousToPage("/Verificar");
+});
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "RequestVerificationToken";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+});
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "TransporteEscolar.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.LoginPath = "/Cuenta/Ingresar";
+        options.AccessDeniedPath = "/Cuenta/Denegado";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+    });
+
+builder.Services.AddAuthorization();
+builder.Services.AddHttpClient();
+
+var tablaDynamo = builder.Configuration["DYNAMODB_TABLE"]?.Trim();
+var usaDynamo = !string.IsNullOrWhiteSpace(tablaDynamo);
+if (usaDynamo)
+{
+    var awsRegion = builder.Configuration["AWS_REGION"];
+    var regionEndpoint = !string.IsNullOrWhiteSpace(awsRegion)
+        ? RegionEndpoint.GetBySystemName(awsRegion)
+        : RegionEndpoint.USEast2;
+
+    builder.Services.AddSingleton<IAmazonDynamoDB>(_ => new AmazonDynamoDBClient(regionEndpoint));
+    builder.Services.AddSingleton<ITransporteDynamoStore>(sp =>
+        new DynamoDbStore(sp.GetRequiredService<IAmazonDynamoDB>(), tablaDynamo!));
+
+    builder.Services.AddDataProtection()
+        .SetApplicationName("TransporteEscolar");
+    builder.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(sp =>
+        new ConfigureOptions<KeyManagementOptions>(options =>
+        {
+            options.XmlRepository = new DynamoDbDataProtectionXmlRepository(
+                sp.GetRequiredService<ITransporteDynamoStore>());
+        }));
+
+    builder.Services.AddSingleton<IHabilitacionesWebService>(sp =>
+        new HabilitacionesWebService(sp.GetRequiredService<ITransporteDynamoStore>()));
+    builder.Services.AddSingleton<IUsuariosService>(sp =>
+        new UsuariosService(sp.GetRequiredService<ITransporteDynamoStore>()));
+    builder.Services.AddSingleton<IPadronService>(sp =>
+        new PadronService(sp.GetRequiredService<ITransporteDynamoStore>()));
+}
+else
+{
+    builder.Services.AddSingleton<IHabilitacionesWebService, HabilitacionesWebService>();
+    builder.Services.AddSingleton<IUsuariosService, UsuariosService>();
+    builder.Services.AddSingleton<IPadronService, PadronService>();
+}
+
+builder.Services.AddSingleton<IQrVerificacionService, QrVerificacionService>();
+
+var app = builder.Build();
+
+app.UseForwardedHeaders();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
+}
+
+var enLambda = !string.IsNullOrWhiteSpace(builder.Configuration["AWS_LAMBDA_FUNCTION_NAME"]);
+if (!enLambda)
+{
+    app.UseHttpsRedirection();
+}
+var contentTypeProvider = new FileExtensionContentTypeProvider();
+contentTypeProvider.Mappings[".geojson"] = "application/geo+json";
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = contentTypeProvider
+});
+
+// Cabeceras de seguridad y CSP estricta con nonce por solicitud (sin unsafe-inline)
+app.Use(async (context, next) =>
+{
+    var nonceBytes = RandomNumberGenerator.GetBytes(16);
+    var nonce = Convert.ToBase64String(nonceBytes);
+    context.Items["CspNonce"] = nonce;
+
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers["X-Frame-Options"] = "DENY";
+    headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
+    headers["Content-Security-Policy"] =
+        $"default-src 'self'; " +
+        $"script-src 'self' 'nonce-{nonce}' https://unpkg.com https://cdn.tailwindcss.com; " +
+        $"style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com https://fonts.googleapis.com; " +
+        $"img-src 'self' data: https://wms.ign.gob.ar https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://unpkg.com; " +
+        $"font-src 'self' https://fonts.gstatic.com; " +
+        $"connect-src 'self'; " +
+        $"frame-ancestors 'none'; " +
+        $"base-uri 'self'; " +
+        $"form-action 'self';";
+
+    await next();
+});
+
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapRazorPages();
+
+// Endpoints mínimos de API y salud
+app.MapGet("/salud", () => Results.Ok(new
+{
+    estado = "saludable",
+    servicio = "TransporteEscolar.Web",
+    persistencia = usaDynamo ? "DynamoDB" : "Memoria",
+    tabla = usaDynamo ? tablaDynamo : "local",
+    fechaUtc = DateTimeOffset.UtcNow
+}));
+
+app.MapGet("/api/v1/habilitaciones", (
+    IHabilitacionesWebService servicio,
+    [FromQuery] string? estado,
+    [FromQuery] string? q) =>
+{
+    EstadoHabilitacion? estadoFiltro = null;
+    if (!string.IsNullOrWhiteSpace(estado) &&
+        Enum.TryParse<EstadoHabilitacion>(estado, ignoreCase: true, out var parsed))
+    {
+        estadoFiltro = parsed;
+    }
+
+    var items = servicio.Listar(estadoFiltro, q);
+    return Results.Ok(items);
+});
+
+app.MapGet("/api/v1/habilitaciones/{id}", (
+    IHabilitacionesWebService servicio,
+    string id) =>
+{
+    var item = servicio.ObtenerPorId(id);
+    return item is null ? Results.NotFound(new { mensaje = "Habilitación no encontrada." }) : Results.Ok(item);
+});
+
+app.Run();

@@ -1,0 +1,31 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleModel
+@{
+    var seleccionados = new HashSet<string>(Model.ColegiosActuales, StringComparer.OrdinalIgnoreCase);
+    var res = Model.BusquedaColegiosResultado;
+}
+
+<ul id="lista-colegios" aria-label="Resultados" class="exp-col-lista">
+    @foreach (var c in res.Items)
+    {
+        var marcado = seleccionados.Contains(c.Nombre);
+        <li>
+            <label class="exp-col-option @(marcado ? "is-selected" : "")">
+                <input type="checkbox"
+                       name="colegios"
+                       value="@c.Nombre"
+                       form="form-designacion-vinculos"
+                       checked="@marcado"
+                       class="exp-col-check" />
+                <span aria-hidden="true" class="exp-col-option__box">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12l5 5 9-10" />
+                    </svg>
+                </span>
+                <span class="exp-col-option__nombre">@c.Nombre</span>
+                <span class="exp-col-option__nivel">@c.Nivel</span>
+            </label>
+        </li>
+    }
+</ul>
+
+<p class="exp-col-resumen" aria-live="polite">@res.ResumenTexto</p>

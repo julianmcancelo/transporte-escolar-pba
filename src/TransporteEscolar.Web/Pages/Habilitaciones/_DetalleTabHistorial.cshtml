@@ -1,0 +1,40 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleModel
+@{
+    var auditoria = Model.Habilitacion.Auditoria;
+}
+
+<section aria-label="Historial de auditoría" class="exp-card exp-his-card">
+    <div class="exp-his-head">
+        <h2 class="exp-his-head__titulo">Historial de auditoría</h2>
+        <span class="exp-his-head__count">@auditoria.Count @(auditoria.Count == 1 ? "movimiento" : "movimientos")</span>
+    </div>
+
+    <ol class="exp-timeline">
+        @for (var i = 0; i < auditoria.Count; i++)
+        {
+            var e = auditoria[i];
+            var esUltimo = i == auditoria.Count - 1;
+            var dotColor = DetalleExpedienteUi.ColorDotAuditoria(e.Accion);
+
+            <li class="exp-timeline__item">
+                <span aria-hidden="true" class="exp-timeline__rail">
+                    <span class="exp-timeline__dot" style="background: @dotColor;"></span>
+                    @if (!esUltimo)
+                    {
+                        <span class="exp-timeline__line"></span>
+                    }
+                </span>
+                <div class="exp-timeline__body">
+                    <div class="exp-timeline__main">
+                        <p class="exp-timeline__accion">@e.Accion</p>
+                        <p class="exp-timeline__detalle">@e.Detalle</p>
+                    </div>
+                    <p class="exp-timeline__meta exp-mono">
+                        @e.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")<br />
+                        @e.Usuario
+                    </p>
+                </div>
+            </li>
+        }
+    </ol>
+</section>

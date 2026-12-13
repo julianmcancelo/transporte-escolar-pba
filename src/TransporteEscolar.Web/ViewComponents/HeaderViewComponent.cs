@@ -1,0 +1,111 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
+using TransporteEscolar.Web.Services;
+
+namespace TransporteEscolar.Web.ViewComponents;
+
+public sealed record HeaderNavItem(
+    string Page,
+    string Label,
+    string IconKey,
+    bool IsActive,
+    bool IsPrimaryCta = false,
+    int? BadgeCount = null);
+
+public sealed record HeaderViewModel(
+    bool EstaAutenticado,
+    string NombreUsuario,
+    string EmailUsuario,
+    string RolUsuario,
+    string Iniciales,
+    bool EsAdministrador,
+    bool EstaEnIngresar,
+    IReadOnlyList<HeaderNavItem> Navegacion);
+
+/// <summary>
+/// Complemento independiente del encabezado institucional y navegación principal.
+/// Se invoca desde _Layout o cualquier vista mediante &lt;vc:header /&gt;.
+/// </summary>
+public sealed class HeaderViewComponent(IHabilitacionesWebService habilitacionesService) : ViewComponent
+{
+    public IViewComponentResult Invoke()
+    {
+        var rutaActual = HttpContext.Request.Path.Value ?? "/";
+
+        bool EsRuta(string prefijo) => prefijo == "/"
+            ? rutaActual == "/" || rutaActual.Equals("/Index", StringComparison.OrdinalIgnoreCase)
+            : rutaActual.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase);
+
+        var autenticado = UserClaimsPrincipal.Identity?.IsAuthenticated == true;
+        var nombre = UserClaimsPrincipal.FindFirstValue(ClaimTypes.Name)
+                     ?? UserClaimsPrincipal.Identity?.Name
+                     ?? "Usuario";
+        var email = UserClaimsPrincipal.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+        var rol = UserClaimsPrincipal.FindFirstValue(ClaimTypes.Role) ?? RolesSistema.Consulta;
+        var esAdmin = string.Equals(rol, RolesSistema.Administrador, StringComparison.Ordinal);
+        var estaEnIngresar = rutaActual.StartsWith("/Cuenta/Ingresar", StringComparison.OrdinalIgnoreCase);
+
+        IReadOnlyList<HeaderNavItem> navegacion = [];
+        if (autenticado)
+        {
+            var dashboard = habilitacionesService.ObtenerDashboard();
+            var pendientes = dashboard.EnTramite + dashboard.Observadas;
+
+            var items = new List<HeaderNavItem>
+            {
+                new("/Index", "Tablero", "tablero", EsRuta("/")),
+                new("/Habilitaciones/Index", "Habilitaciones", "habilitaciones",
+                    EsRuta("/Habilitaciones") && !EsRuta("/Habilitaciones/Crear"),
+                    BadgeCount: pendientes > 0 ? pendientes : null),
+                new("/Personas/Index", "Personas", "personas", EsRuta("/Personas")),
+                new("/Vehiculos/Index", "Vehículos", "vehiculos", EsRuta("/Vehiculos")),
+                new("/Colegios/Index", "Colegios", "colegios", EsRuta("/Colegios")),
+            };
+
+            if (esAdmin)
+            {
+                items.Add(new("/Usuarios/Index", "Usuarios", "usuarios", EsRuta("/Usuarios")));
+            }
+
+            items.Add(new("/Habilitaciones/Crear", "Nueva solicitud", "nueva",
+                EsRuta("/Habilitaciones/Crear"), IsPrimaryCta: true));
+
+            navegacion = items;
+        }
+
+        var modelo = new HeaderViewModel(
+            autenticado,
+            nombre,
+            email,
+            rol,
+            ObtenerIniciales(nombre),
+            esAdmin,
+            estaEnIngresar,
+            navegacion);
+
+        return View(modelo);
+    }
+
+    private static string ObtenerIniciales(string nombre)
+    {
+        var partes = nombre
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (partes.Length >= 2)
+        {
+            return string.Concat(char.ToUpperInvariant(partes[0][0]), char.ToUpperInvariant(partes[1][0]));
+        }
+
+        if (partes.Length == 1 && partes[0].Length >= 2)
+        {
+            return string.Concat(char.ToUpperInvariant(partes[0][0]), char.ToUpperInvariant(partes[0][1]));
+        }
+
+        if (partes.Length == 1 && partes[0].Length == 1)
+        {
+            return char.ToUpperInvariant(partes[0][0]).ToString();
+        }
+
+        return "US";
+    }
+}

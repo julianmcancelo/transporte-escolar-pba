@@ -1,0 +1,16 @@
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+WORKDIR /app
+
+COPY src/ ./src/
+RUN dotnet restore src/TransporteEscolar.Web/TransporteEscolar.Web.csproj
+RUN dotnet publish src/TransporteEscolar.Web/TransporteEscolar.Web.csproj -c Release -o /out --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
+WORKDIR /app
+
+COPY --from=build /out ./
+
+ENV ASPNETCORE_URLS=http://+:8080
+EXPOSE 8080
+
+ENTRYPOINT ["dotnet", "TransporteEscolar.Web.dll"]

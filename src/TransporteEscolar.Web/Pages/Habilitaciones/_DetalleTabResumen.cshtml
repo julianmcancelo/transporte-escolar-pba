@@ -1,0 +1,156 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleModel
+@{
+    var hab = Model.Habilitacion;
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+    var totalDocs = Math.Max(1, hab.Checklist.Count);
+    var docColor = Model.CantidadPendientes > 0 ? "#7A4200" : "#1E6B44";
+    var colTexto = Model.ColegiosActuales.Count == 0
+        ? "Sin asignar"
+        : Model.ColegiosActuales.Count == 1
+            ? "1 asignado"
+            : $"{Model.ColegiosActuales.Count} asignados";
+    var chTexto = Model.ConductoresActuales.Count == 0
+        ? "Sin asignar"
+        : Model.ConductoresActuales.Count == 1
+            ? Model.ConductoresActuales[0]
+            : $"{Model.ConductoresActuales.Count} asignados";
+    var ceTexto = Model.CeladoresActuales.Count == 0
+        ? "Sin asignar"
+        : Model.CeladoresActuales.Count == 1
+            ? Model.CeladoresActuales[0]
+            : $"{Model.CeladoresActuales.Count} asignados";
+    var ultima = hab.Auditoria.Count > 0 ? hab.Auditoria[0] : null;
+}
+
+<div class="exp-resumen-grid">
+    <!-- Documentación -->
+    <section aria-labelledby="r-doc" class="exp-subcard">
+        <h3 id="r-doc" class="exp-subcard__kicker">Documentación</h3>
+        <p class="exp-resumen-doc-stat">
+            <span class="exp-resumen-doc-stat__num">@Model.CantidadPresentados<span class="exp-resumen-doc-stat__den">/@totalDocs</span></span>
+            <span class="exp-resumen-doc-stat__txt" style="color: @docColor;">@Model.TextoResumenChecklist</span>
+        </p>
+        <div class="exp-barra" aria-hidden="true">
+            <div class="exp-barra__fill" style="width: @Model.PorcentajeChecklist%; background: #009FE3;"></div>
+        </div>
+        <ul class="exp-resumen-faltantes">
+            @foreach (var f in Model.FaltantesResumen)
+            {
+                <li class="exp-resumen-faltantes__item">
+                    <span class="exp-mono">@f.Letra)</span>
+                    <span>@f.NombreCorto</span>
+                </li>
+            }
+        </ul>
+        <a asp-page="/Habilitaciones/Detalle"
+           asp-route-id="@hab.Id"
+           asp-route-tab="doc"
+           hx-get="@Url.Page("/Habilitaciones/Detalle", "Tab", new { id = hab.Id, tab = "doc" })"
+           hx-target="#panel-exp"
+           hx-swap="innerHTML"
+           hx-push-url="@Url.Page("/Habilitaciones/Detalle", new { id = hab.Id, tab = "doc" })"
+           class="exp-btn-sm-link">
+            Ver checklist →
+        </a>
+    </section>
+
+    <!-- Designación -->
+    <section aria-labelledby="r-des" class="exp-subcard">
+        <h3 id="r-des" class="exp-subcard__kicker">Designación</h3>
+        <dl class="exp-resumen-dl">
+            <div class="exp-resumen-dl__row">
+                <dt>Choferes (D2)</dt>
+                <dd class="@(Model.ConductoresActuales.Count > 0 ? "is-ok" : "is-warn")">@chTexto</dd>
+            </div>
+            <div class="exp-resumen-dl__row">
+                <dt>Celadores</dt>
+                <dd class="@(Model.CeladoresActuales.Count > 0 ? "is-ok" : "is-warn")">@ceTexto</dd>
+            </div>
+            <div class="exp-resumen-dl__row">
+                <dt>Establecimientos</dt>
+                <dd class="@(Model.ColegiosActuales.Count > 0 ? "is-ok" : "is-warn")">@colTexto</dd>
+            </div>
+        </dl>
+        <a asp-page="/Habilitaciones/Detalle"
+           asp-route-id="@hab.Id"
+           asp-route-tab="des"
+           hx-get="@Url.Page("/Habilitaciones/Detalle", "Tab", new { id = hab.Id, tab = "des" })"
+           hx-target="#panel-exp"
+           hx-swap="innerHTML"
+           hx-push-url="@Url.Page("/Habilitaciones/Detalle", new { id = hab.Id, tab = "des" })"
+           class="exp-btn-sm-link">
+            Gestionar →
+        </a>
+    </section>
+
+    <!-- Unidad -->
+    <section aria-labelledby="r-uni" class="exp-subcard">
+        <h3 id="r-uni" class="exp-subcard__kicker">Unidad@(hab.Unidades.Count > 1 ? $" ({hab.Unidades.Count})" : "")</h3>
+        @if (hab.Unidades.Count > 0)
+        {
+            var u = hab.Unidades[0];
+            var patente = DetalleExpedienteUi.FormatearPatente(u.Dominio);
+            var vtvVenc = DetalleExpedienteUi.CalcularVencimiento("VTV", u.VencimientoVtv, hoy);
+            var segVenc = DetalleExpedienteUi.CalcularVencimiento("Seguro", u.VencimientoPoliza, hoy);
+            var estadoVenc = (vtvVenc.DiasRestantes < 0 || segVenc.DiasRestantes < 0)
+                ? "con vencimientos cumplidos"
+                : "VTV y seguro al día";
+
+            <div class="exp-patente exp-patente--sm exp-patente--@DetalleExpedienteUi.ModeloPatente(u.Dominio)" role="img" aria-label="Dominio @patente">
+                <div class="exp-patente__banda">@DetalleExpedienteUi.BandaPatente(u.Dominio)</div>
+                <div class="exp-patente__num">@patente</div>
+            </div>
+            <p class="exp-resumen-unidad-txt">
+                <strong>@u.MarcaModelo</strong><br />
+                <span>@u.AnioFabricacion · @u.CapacidadAsientos asientos · @estadoVenc</span>
+            </p>
+        }
+        else
+        {
+            <p class="exp-resumen-unidad-txt">
+                <span>Sin unidades afectadas al expediente.</span>
+            </p>
+        }
+        <a asp-page="/Habilitaciones/Detalle"
+           asp-route-id="@hab.Id"
+           asp-route-tab="uni"
+           hx-get="@Url.Page("/Habilitaciones/Detalle", "Tab", new { id = hab.Id, tab = "uni" })"
+           hx-target="#panel-exp"
+           hx-swap="innerHTML"
+           hx-push-url="@Url.Page("/Habilitaciones/Detalle", new { id = hab.Id, tab = "uni" })"
+           class="exp-btn-sm-link">
+            Ver unidad →
+        </a>
+    </section>
+
+    <!-- Último movimiento -->
+    <section aria-labelledby="r-his" class="exp-subcard">
+        <h3 id="r-his" class="exp-subcard__kicker">Último movimiento</h3>
+        @if (ultima is not null)
+        {
+            <div class="exp-resumen-mov">
+                <p class="exp-resumen-mov__accion">@ultima.Accion</p>
+                <p class="exp-resumen-mov__detalle">@ultima.Detalle</p>
+                <p class="exp-resumen-mov__meta exp-mono">
+                    @ultima.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @ultima.Usuario
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="exp-resumen-mov">
+                <p class="exp-resumen-mov__detalle">Sin movimientos registrados.</p>
+            </div>
+        }
+        <a asp-page="/Habilitaciones/Detalle"
+           asp-route-id="@hab.Id"
+           asp-route-tab="his"
+           hx-get="@Url.Page("/Habilitaciones/Detalle", "Tab", new { id = hab.Id, tab = "his" })"
+           hx-target="#panel-exp"
+           hx-swap="innerHTML"
+           hx-push-url="@Url.Page("/Habilitaciones/Detalle", new { id = hab.Id, tab = "his" })"
+           class="exp-btn-sm-link">
+            Ver historial →
+        </a>
+    </section>
+</div>

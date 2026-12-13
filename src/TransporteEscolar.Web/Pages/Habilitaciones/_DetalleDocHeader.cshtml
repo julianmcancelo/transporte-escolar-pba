@@ -1,0 +1,68 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleModel
+@{
+    var hab = Model.Habilitacion;
+    var esOob = ViewData["EsOob"] as bool? == true;
+    var totalDocs = Math.Max(1, hab.Checklist.Count);
+    var resumenBg = Model.CantidadPendientes > 0 ? "#FFF2DC" : "#E5F4EC";
+    var resumenFg = Model.CantidadPendientes > 0 ? "#7A4200" : "#1E6B44";
+    var urlTodos = Url.Page("/Habilitaciones/Detalle", new { id = hab.Id, tab = "doc" });
+    var urlTodosHtmx = Url.Page("/Habilitaciones/Detalle", "Tab", new { id = hab.Id, tab = "doc", pend = false });
+    var urlPend = Url.Page("/Habilitaciones/Detalle", new { id = hab.Id, tab = "doc", pend = true });
+    var urlPendHtmx = Url.Page("/Habilitaciones/Detalle", "Tab", new { id = hab.Id, tab = "doc", pend = true });
+}
+
+<div id="doc-resumen-header"
+     class="exp-doc-header"
+     hx-swap-oob="@(esOob ? "outerHTML" : null)">
+    <div class="exp-doc-header__top">
+        <div class="exp-doc-header__info">
+            <span aria-hidden="true" class="exp-doc-counter" style="background: @resumenBg; color: @resumenFg;">
+                @Model.CantidadPresentados/@totalDocs
+            </span>
+            <div class="exp-doc-header__titles">
+                <h2 class="exp-doc-header__h2">Checklist documental</h2>
+                <p class="exp-doc-header__sub">Anexo I, art. 4 · @Model.TextoResumenChecklist</p>
+            </div>
+        </div>
+
+        <div class="exp-doc-header__controls">
+            <div role="group" aria-label="Mostrar requisitos" class="exp-seg">
+                <a href="@urlTodos"
+                   aria-pressed="@(!Model.SoloPendientes ? "true" : "false")"
+                   hx-get="@urlTodosHtmx"
+                   hx-target="#panel-exp"
+                   hx-swap="innerHTML"
+                   hx-push-url="@urlTodos"
+                   class="exp-seg__btn @(!Model.SoloPendientes ? "is-active" : "")">
+                    Todos
+                </a>
+                <a href="@urlPend"
+                   aria-pressed="@(Model.SoloPendientes ? "true" : "false")"
+                   hx-get="@urlPendHtmx"
+                   hx-target="#panel-exp"
+                   hx-swap="innerHTML"
+                   hx-push-url="@urlPend"
+                   class="exp-seg__btn @(Model.SoloPendientes ? "is-active" : "")">
+                    Pendientes (@Model.CantidadPendientes)
+                </a>
+            </div>
+
+            <form method="post"
+                  asp-page-handler="MarcarTodoPresentado"
+                  asp-route-id="@hab.Id"
+                  hx-post="@Url.Page("/Habilitaciones/Detalle", "MarcarTodoPresentado", new { id = hab.Id, pend = Model.SoloPendientes })"
+                  hx-confirm="¿Confirmás marcar todos los requisitos pendientes como presentados?">
+                <input type="hidden" name="pend" value="@Model.SoloPendientes.ToString().ToLowerInvariant()" />
+                <button type="submit"
+                        disabled="@(Model.CantidadPendientes == 0)"
+                        class="exp-btn @(Model.CantidadPendientes == 0 ? "exp-btn--off" : "exp-btn--ghost")">
+                    Marcar todo presentado
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="exp-barra" aria-hidden="true">
+        <div class="exp-barra__fill" style="width: @Model.PorcentajeChecklist%; background: #009FE3;"></div>
+    </div>
+</div>

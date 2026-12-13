@@ -1,0 +1,52 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleModel
+@{
+    var hab = Model.Habilitacion;
+    var esOob = ViewData["EsOob"] as bool? == true;
+    var tabs = new[]
+    {
+        (Id: "resumen", Label: "Resumen", Badge: (string?)null, BgHex: "", FgHex: ""),
+        (Id: "doc", Label: "Documentación",
+            Badge: Model.CantidadPendientes > 0 ? Model.CantidadPendientes.ToString() : "✓",
+            BgHex: Model.CantidadPendientes > 0 ? "#FFF2DC" : "#E5F4EC",
+            FgHex: Model.CantidadPendientes > 0 ? "#7A4200" : "#1E6B44"),
+        (Id: "des", Label: "Designación",
+            Badge: Model.ColegiosActuales.Count.ToString(),
+            BgHex: "#EEF2F4", FgHex: "#41505A"),
+        (Id: "uni", Label: "Unidades",
+            Badge: hab.Unidades.Count.ToString(),
+            BgHex: "#EEF2F4", FgHex: "#41505A"),
+        (Id: "his", Label: "Historial",
+            Badge: hab.Auditoria.Count.ToString(),
+            BgHex: "#EEF2F4", FgHex: "#41505A")
+    };
+}
+
+<div id="detalle-tablist"
+     role="tablist"
+     aria-label="Secciones del expediente"
+     class="exp-tablist"
+     hx-swap-oob="@(esOob ? "outerHTML" : null)">
+    @foreach (var t in tabs)
+    {
+        var activo = Model.TabActiva == t.Id;
+        var urlTab = Url.Page("/Habilitaciones/Detalle", "Tab", new { id = hab.Id, tab = t.Id });
+        var urlVisible = Url.Page("/Habilitaciones/Detalle", new { id = hab.Id, tab = t.Id });
+        <a id="tab-@t.Id"
+           href="@urlVisible"
+           role="tab"
+           aria-selected="@(activo ? "true" : "false")"
+           aria-controls="panel-exp"
+           tabindex="@(activo ? "0" : "-1")"
+           hx-get="@urlTab"
+           hx-target="#panel-exp"
+           hx-swap="innerHTML"
+           hx-push-url="@urlVisible"
+           class="exp-tab @(activo ? "is-active" : "")">
+            <span>@t.Label</span>
+            @if (t.Badge is not null)
+            {
+                <span class="exp-tab__badge" style="background: @t.BgHex; color: @t.FgHex;">@t.Badge</span>
+            }
+        </a>
+    }
+</div>

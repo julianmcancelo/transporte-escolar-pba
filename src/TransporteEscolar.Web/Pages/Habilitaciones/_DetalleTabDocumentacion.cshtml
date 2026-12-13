@@ -1,0 +1,42 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleModel
+@using TransporteEscolar.Web.Pages.Habilitaciones
+@{
+    var hab = Model.Habilitacion;
+}
+
+<section aria-label="Checklist documental" class="exp-card exp-doc-section">
+    <partial name="_DetalleDocHeader" model="Model" />
+
+    <p id="doc-sin-pendientes"
+       class="exp-doc-completo"
+       hidden="@(!(Model.SoloPendientes && Model.CantidadPendientes == 0))">
+        No queda ningún requisito pendiente.
+    </p>
+
+    <div class="exp-doc-grupos">
+        @foreach (var g in Model.GruposDocumentales)
+        {
+            var completoGrupo = g.PresentadosGrupo == g.TotalGrupo;
+            <div class="exp-doc-grupo">
+                <div class="exp-doc-grupo__head">
+                    <h3 class="exp-doc-grupo__titulo">@g.Nombre</h3>
+                    <span id="doc-grupo-cuenta-@g.Clave"
+                          class="exp-doc-grupo__cuenta @(completoGrupo ? "is-ok" : "is-pending")">
+                        @g.PresentadosGrupo de @g.TotalGrupo
+                    </span>
+                </div>
+
+                <ul class="exp-doc-lista">
+                    @foreach (var d in g.Items)
+                    {
+                        <partial name="_DetalleDocFila" model="new DetalleDocFilaVm(hab.Id, d, Model.SoloPendientes)" />
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+
+    <p class="exp-doc-footnote">
+        Tocá un requisito para marcarlo presentado o pendiente. Cada cambio queda en el historial.
+    </p>
+</section>

@@ -1,0 +1,356 @@
+@page "{id}"
+@model TransporteEscolar.Web.Pages.Habilitaciones.CredencialModel
+@{
+    var h = Model.Habilitacion;
+    var ev = Model.Evaluacion;
+    ViewData["Title"] = $"Credencial {h.NumeroExpediente}";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/credencial.css" asp-append-version="true" />
+}
+
+<div class="cred-pagina" data-cred-pagina>
+    @if (!string.IsNullOrWhiteSpace(Model.MensajeEstado))
+    {
+        <div id="credencial-toast-inicial" data-toast-inicial="@Model.MensajeEstado" hidden></div>
+        <noscript>
+            <div role="status" class="cred-noscript-status np">
+                @Model.MensajeEstado
+            </div>
+        </noscript>
+    }
+
+    <!-- Barra superior -->
+    <div class="cred-topbar np">
+        <div class="cred-topbar__titulos">
+            <a asp-page="/Habilitaciones/Detalle" asp-route-id="@h.Id" class="cred-back-link">
+                &larr; Volver al expediente <span class="cred-mono">@h.NumeroExpediente</span>
+            </a>
+            <h1 class="cred-topbar__h1">Credencial de transporte escolar</h1>
+        </div>
+
+        <div class="cred-topbar__controles">
+            <div role="group" aria-label="Cara de la credencial" class="cred-seg cred-solo-js">
+                <button type="button"
+                        class="cred-seg__btn is-active"
+                        data-cred-cara="frente"
+                        aria-pressed="true">
+                    Frente
+                </button>
+                <button type="button"
+                        class="cred-seg__btn"
+                        data-cred-cara="dorso"
+                        aria-pressed="false">
+                    Dorso
+                </button>
+            </div>
+
+            <form method="post"
+                  asp-page-handler="RegistrarImpresion"
+                  asp-route-id="@h.Id"
+                  data-cred-print-form
+                  data-es-valida="@(ev.EsValida ? "true" : "false")">
+                <button type="submit" class="cred-btn-print">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 9V3h10v6" />
+                        <rect x="3" y="9" width="18" height="8" rx="2" />
+                        <path d="M7 14h10v7H7z" />
+                    </svg>
+                    <span>@ev.BotonImprimirTexto</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="cred-layout">
+        <!-- Columna de la tarjeta CR80 -->
+        <div class="cred-col-tarjeta">
+            <div class="cred-escena" data-cred-escena>
+                <div class="cred-tarjeta" data-cred-tarjeta>
+                    <!-- FRENTE -->
+                    <section aria-label="Frente de la credencial" class="cred-cara cred-cara--frente" data-cred-frente>
+                        <div class="cred-head">
+                            <span aria-hidden="true" class="cred-head__logo">
+                                <svg width="60%" height="60%" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M4 9l8 8 8-8" />
+                                    <path d="M8 5l4 4 4-4" />
+                                </svg>
+                            </span>
+                            <div class="cred-head__titulos">
+                                <span class="cred-head__org">Lanús Gobierno · Dirección General de Movilidad y Transporte</span>
+                                <span class="cred-head__titulo">Credencial de Transporte Escolar</span>
+                            </div>
+                            <div class="cred-head__exp">
+                                <span class="cred-head__exp-lbl">Expediente</span>
+                                <span class="cred-head__exp-num cred-mono">@h.NumeroExpediente</span>
+                            </div>
+                        </div>
+
+                        <div aria-hidden="true" class="cred-stripe">
+                            <span class="cred-stripe__celeste"></span>
+                            <span class="cred-stripe__blanco"></span>
+                            <span class="cred-stripe__celeste"></span>
+                        </div>
+
+                        <div class="cred-frente-body">
+                            <div data-picture-slot class="cred-foto">Foto del titular</div>
+
+                            <div class="cred-frente-datos">
+                                <div class="cred-titular-bloque">
+                                    <span class="cred-kicker">Titular habilitado</span>
+                                    <span class="cred-titular-nombre">@h.TitularNombre</span>
+                                    <span class="cred-titular-cuit cred-mono">CUIT @h.CuitCuil</span>
+                                    <span class="cred-titular-dom">@h.DomicilioLegal</span>
+                                </div>
+
+                                @if (ev.UnidadPrincipal is { } unidad)
+                                {
+                                    <div class="cred-unidad-row">
+                                        <div role="img" aria-label="Dominio @ev.PatentePrincipal" class="cred-patente cred-patente--@DetalleExpedienteUi.ModeloPatente(unidad.Dominio)">
+                                            <div class="cred-patente__banda">@DetalleExpedienteUi.BandaPatente(unidad.Dominio)</div>
+                                            <div class="cred-patente__num cred-mono">@ev.PatentePrincipal</div>
+                                        </div>
+                                        <div class="cred-unidad-info">
+                                            <span class="cred-unidad-modelo">@unidad.MarcaModelo</span>
+                                            <span class="cred-unidad-meta">
+                                                @unidad.AnioFabricacion · @unidad.CapacidadAsientos asientos · VTV @unidad.VencimientoVtv.ToString("dd/MM/yyyy")
+                                            </span>
+                                            @if (ev.UnidadesAdicionales > 0)
+                                            {
+                                                <span class="cred-unidad-extra">+ @ev.UnidadesAdicionales unidad(es) más en legajo</span>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <p class="cred-vacio">Sin unidad registrada</p>
+                                }
+                            </div>
+
+                            <div class="cred-qr-col">
+                                <a asp-page="/Verificar"
+                                   asp-route-codigo="@ev.CodigoVerificacion"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="cred-qr-box"
+                                   title="Abrir verificación pública @ev.CodigoVerificacion">
+                                    @Html.Raw(Model.QrSvg)
+                                </a>
+                                <span class="cred-qr-code cred-mono">@ev.CodigoVerificacion</span>
+                            </div>
+                        </div>
+
+                        <dl class="cred-meta-grid">
+                            <div class="cred-meta-item">
+                                <dt>N° licencia (art. 10)</dt>
+                                <dd class="cred-mono @(ev.TieneLicencia ? "is-ok-dark" : "is-warn")">@ev.NumeroLicenciaTexto</dd>
+                            </div>
+                            <div class="cred-meta-item">
+                                <dt>Estado</dt>
+                                <dd style="color: @ev.EstadoColorHex">@ev.EstadoTexto</dd>
+                            </div>
+                            <div class="cred-meta-item">
+                                <dt>Alcance</dt>
+                                <dd>@ev.AlcanceTexto</dd>
+                            </div>
+                            <div class="cred-meta-item">
+                                <dt>Vigencia</dt>
+                                <dd>@ev.VigenciaTexto</dd>
+                            </div>
+                        </dl>
+
+                        <div class="cred-foot">
+                            <span>Exhibir en lugar visible de la unidad</span>
+                            <span class="cred-mono">VERIF: @ev.CodigoVerificacion</span>
+                        </div>
+
+                        @if (ev.MostrarMarcaDeAgua)
+                        {
+                            <div aria-hidden="true" class="cred-watermark">VISTA PREVIA · SIN VALIDEZ</div>
+                        }
+                    </section>
+
+                    <!-- DORSO -->
+                    <section aria-label="Dorso de la credencial" class="cred-cara cred-cara--dorso" data-cred-dorso>
+                        <div class="cred-head cred-head--dorso">
+                            <span class="cred-head__dorso-titulo">Autorizaciones del servicio</span>
+                            <span class="cred-head__dorso-sub cred-mono">@h.NumeroExpediente · @ev.PatentePrincipal</span>
+                        </div>
+
+                        <div aria-hidden="true" class="cred-stripe">
+                            <span class="cred-stripe__celeste"></span>
+                            <span class="cred-stripe__blanco"></span>
+                            <span class="cred-stripe__celeste"></span>
+                        </div>
+
+                        <div class="cred-dorso-body">
+                            <div class="cred-dorso-col">
+                                <div class="cred-dorso-bloque">
+                                    <span class="cred-kicker">Choferes autorizados (D2)</span>
+                                    @if (ev.Conductores.Count == 0)
+                                    {
+                                        <span class="cred-vacio">Sin designar</span>
+                                    }
+                                    else
+                                    {
+                                        <ul class="cred-nomina-list">
+                                            @foreach (var item in ev.Conductores.Take(3))
+                                            {
+                                                <li>@item</li>
+                                            }
+                                            @if (ev.Conductores.Count > 3)
+                                            {
+                                                <li class="cred-nomina-mas">+ @(ev.Conductores.Count - 3) más en legajo</li>
+                                            }
+                                        </ul>
+                                    }
+                                </div>
+
+                                <div class="cred-dorso-bloque">
+                                    <span class="cred-kicker">Celadores / acompañantes</span>
+                                    @if (ev.Celadores.Count == 0)
+                                    {
+                                        <span class="cred-vacio">Sin designar</span>
+                                    }
+                                    else
+                                    {
+                                        <ul class="cred-nomina-list">
+                                            @foreach (var item in ev.Celadores.Take(3))
+                                            {
+                                                <li>@item</li>
+                                            }
+                                            @if (ev.Celadores.Count > 3)
+                                            {
+                                                <li class="cred-nomina-mas">+ @(ev.Celadores.Count - 3) más en legajo</li>
+                                            }
+                                        </ul>
+                                    }
+                                </div>
+
+                                <div class="cred-dorso-bloque">
+                                    <span class="cred-kicker">Establecimientos</span>
+                                    @if (ev.Colegios.Count == 0)
+                                    {
+                                        <span class="cred-vacio">Sin designar</span>
+                                    }
+                                    else
+                                    {
+                                        <ul class="cred-nomina-list">
+                                            @foreach (var item in ev.Colegios.Take(3))
+                                            {
+                                                <li>@item</li>
+                                            }
+                                            @if (ev.Colegios.Count > 3)
+                                            {
+                                                <li class="cred-nomina-mas">+ @(ev.Colegios.Count - 3) más en legajo</li>
+                                            }
+                                        </ul>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="cred-dorso-col cred-dorso-col--der">
+                                <div class="cred-dorso-bloque">
+                                    <span class="cred-kicker">Condiciones de uso</span>
+                                    <ul class="cred-condiciones">
+                                        <li>Exhibir en lugar visible dentro de la unidad.</li>
+                                        <li>Válida solo con VTV y seguro vigentes.</li>
+                                        <li>Personal y establecimientos: solo los consignados.</li>
+                                        <li>Verificable con el código QR del frente.</li>
+                                    </ul>
+                                </div>
+
+                                <div class="cred-firma">
+                                    <div aria-hidden="true" class="cred-firma__linea"></div>
+                                    <span class="cred-firma__titulo">Firma y sello</span>
+                                    <span class="cred-firma__org">Dirección General de Movilidad y Transporte</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="cred-foot cred-foot--dorso">
+                            <span>Emitida: @ev.FechaEmisionTexto</span>
+                            <span class="cred-mono">VERIF: @ev.CodigoVerificacion</span>
+                        </div>
+
+                        @if (ev.MostrarMarcaDeAgua)
+                        {
+                            <div aria-hidden="true" class="cred-watermark">VISTA PREVIA · SIN VALIDEZ</div>
+                        }
+                    </section>
+                </div>
+            </div>
+
+            <button type="button" class="cred-flip-btn np cred-solo-js" data-cred-girar>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" />
+                    <path d="M21 3v5h-5" />
+                    <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" />
+                    <path d="M3 21v-5h5" />
+                </svg>
+                <span data-cred-girar-texto>Ver dorso</span>
+            </button>
+        </div>
+
+        <!-- Panel lateral -->
+        <aside class="cred-sidebar np">
+            <section aria-labelledby="t-emision" class="cred-panel-card">
+                <div class="cred-panel-card__head">
+                    <h2 id="t-emision" class="cred-panel-card__title">Requisitos para emitir</h2>
+                    <p class="cred-panel-card__resumen @(ev.RequisitosFaltantes == 0 ? "is-ok" : "is-warn")">
+                        @ev.PanelResumenTexto
+                    </p>
+                </div>
+
+                <ul class="cred-req-list">
+                    @foreach (var req in ev.Requisitos)
+                    {
+                        <li class="cred-req-item">
+                            @if (req.Cumplido)
+                            {
+                                <span aria-hidden="true" class="cred-req-icon cred-req-icon--ok">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M5 12l5 5 9-10" />
+                                    </svg>
+                                </span>
+                            }
+                            else
+                            {
+                                <span aria-hidden="true" class="cred-req-icon cred-req-icon--warn"></span>
+                            }
+                            <span class="cred-req-nombre">
+                                @req.Nombre
+                                <span class="sr-only">@(req.Cumplido ? ": cumplido" : ": falta")</span>
+                            </span>
+                            <span class="cred-req-det @(req.Cumplido ? "is-ok" : "is-warn")">@req.Detalle</span>
+                        </li>
+                    }
+                </ul>
+
+                <a asp-page="/Habilitaciones/Detalle"
+                   asp-route-id="@h.Id"
+                   asp-route-tab="@ev.TabCompletarExpediente"
+                   class="cred-panel-btn">
+                    Completar en el expediente &rarr;
+                </a>
+            </section>
+
+            <section aria-labelledby="t-imp" class="cred-panel-card">
+                <h2 id="t-imp" class="cred-panel-card__title">Impresión</h2>
+                <p class="cred-panel-card__texto">
+                    Se imprimen frente y dorso, uno debajo del otro, a 16 cm de ancho, listos para recortar y plastificar.
+                    Mientras no esté habilitada, sale con la marca «Vista previa · sin validez».
+                </p>
+                <a asp-page="/Verificar"
+                   asp-route-codigo="@ev.CodigoVerificacion"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="cred-verify-link">
+                    Verificar código públicamente &rarr;
+                </a>
+            </section>
+        </aside>
+    </div>
+</div>

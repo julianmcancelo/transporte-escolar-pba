@@ -1,0 +1,50 @@
+@page "{id}"
+@model TransporteEscolar.Web.Pages.Habilitaciones.ConfirmacionModel
+@{
+    var hab = Model.Habilitacion;
+    ViewData["Title"] = $"Confirmación {hab.NumeroExpediente}";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crear-solicitud.css" asp-append-version="true" />
+}
+
+<div class="asist-pagina">
+    <div class="asist-header">
+        <div class="asist-header__info">
+            <nav aria-label="Ruta" class="asist-breadcrumb">
+                <a asp-page="/Habilitaciones/Index" class="asist-breadcrumb__link">Habilitaciones</a>
+                <span aria-hidden="true">/</span>
+                <a asp-page="/Habilitaciones/Crear" class="asist-breadcrumb__link">Nueva solicitud</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">Confirmación</span>
+            </nav>
+            <h1 class="asist-header__h1">Asistente de habilitación</h1>
+        </div>
+        <span class="asist-badge-ok">Trámite registrado</span>
+    </div>
+
+    <section aria-labelledby="titulo-ok" class="asist-exito asist-sube">
+        <svg aria-hidden="true" width="96" height="96" viewBox="0 0 96 96" class="asist-pop">
+            <circle cx="48" cy="48" r="44" fill="#E5F4EC" />
+            <circle cx="48" cy="48" r="44" fill="none" stroke="#1E7A4C" stroke-width="4" stroke-dasharray="277" stroke-dashoffset="277" class="asist-dibuja" />
+            <path d="M30 50l12 12 24-26" fill="none" stroke="#1E7A4C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60" class="asist-dibuja2" />
+        </svg>
+
+        <h2 id="titulo-ok" class="asist-exito__titulo">@Model.Titulo</h2>
+        <p class="asist-exito__texto">@Model.Texto</p>
+
+        <span class="asist-exito__exp asist-mono">@hab.NumeroExpediente</span>
+
+        <div class="asist-exito__acciones">
+            <a asp-page="/Habilitaciones/Detalle"
+               asp-route-id="@hab.Id"
+               class="asist-btn-p">
+                Ver expediente
+            </a>
+            <a asp-page="/Habilitaciones/Crear" class="asist-btn-s">
+                Cargar otra solicitud
+            </a>
+        </div>
+    </section>
+</div>

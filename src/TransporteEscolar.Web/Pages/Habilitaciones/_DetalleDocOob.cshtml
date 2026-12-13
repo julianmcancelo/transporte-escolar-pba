@@ -1,0 +1,28 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleDocOobVm
+@{
+    ViewData["EsOob"] = true;
+}
+
+<partial name="_DetalleDocFila" model="Model.Fila" />
+
+<partial name="_DetalleDocHeader" model="Model.Detalle" view-data="ViewData" />
+
+@if (Model.Grupo is { } g)
+{
+    var completoGrupo = g.PresentadosGrupo == g.TotalGrupo;
+    <span id="doc-grupo-cuenta-@g.Clave"
+          hx-swap-oob="outerHTML"
+          class="exp-doc-grupo__cuenta @(completoGrupo ? "is-ok" : "is-pending")">
+        @g.PresentadosGrupo de @g.TotalGrupo
+    </span>
+}
+
+<p id="doc-sin-pendientes"
+   hx-swap-oob="outerHTML"
+   class="exp-doc-completo"
+   hidden="@(!(Model.Detalle.SoloPendientes && Model.Detalle.CantidadPendientes == 0))">
+    No queda ningún requisito pendiente.
+</p>
+
+<partial name="_DetalleTabsNav" model="Model.Detalle" view-data="ViewData" />
+<partial name="_DetalleProximoPaso" model="Model.Detalle" view-data="ViewData" />

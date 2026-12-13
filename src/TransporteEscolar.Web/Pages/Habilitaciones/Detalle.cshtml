@@ -1,0 +1,197 @@
+@page "{id}"
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleModel
+@{
+    var hab = Model.Habilitacion;
+    var pill = Model.PillEstado;
+    var stepper = Model.Stepper;
+    ViewData["Title"] = $"Expediente {hab.NumeroExpediente}";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/detalle.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script src="~/js/detalle.js" defer asp-append-version="true"></script>
+}
+
+<div class="exp-pagina">
+    @if (!string.IsNullOrWhiteSpace(Model.MensajeEstado))
+    {
+        <div id="detalle-toast-inicial" data-toast-inicial="@Model.MensajeEstado" hidden></div>
+        <noscript>
+            <div role="status" class="exp-noscript-status">
+                @Model.MensajeEstado
+            </div>
+        </noscript>
+    }
+
+    <!-- Breadcrumb -->
+    <nav aria-label="Ruta" class="exp-breadcrumb">
+        <a asp-page="/Habilitaciones/Index" class="exp-breadcrumb__link">Habilitaciones</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" class="exp-mono">@hab.NumeroExpediente</span>
+    </nav>
+
+    <!-- Tarjeta Hero + Stepper -->
+    <section aria-labelledby="titulo-exp" class="exp-card exp-hero">
+        <div class="exp-hero__top">
+            <div class="exp-hero__info">
+                <div class="exp-hero__tags">
+                    <span class="exp-tag exp-tag--tipo">
+                        @(hab.TipoTramite == TipoTramite.Renovacion ? "Renovación" : "Nueva habilitación")
+                    </span>
+                    <span class="exp-tag exp-tag--servicio">
+                        Transporte escolar
+                    </span>
+                </div>
+
+                <h1 id="titulo-exp" class="exp-hero__numero exp-mono">@hab.NumeroExpediente</h1>
+                <p class="exp-hero__titular">@hab.TitularNombre</p>
+
+                <dl class="exp-hero__dl">
+                    <div class="exp-hero__dl-item">
+                        <dt>CUIT/CUIL</dt>
+                        <dd class="exp-mono">@hab.CuitCuil</dd>
+                    </div>
+                    <div class="exp-hero__dl-item">
+                        <dt>Servicio</dt>
+                        <dd>@(hab.Alcance == AlcanceServicio.Comunal ? "Comunal" : "Intercomunal")</dd>
+                    </div>
+                    <div class="exp-hero__dl-item">
+                        <dt>Localidad</dt>
+                        <dd>@(!string.IsNullOrWhiteSpace(hab.Partido) ? hab.Partido : "Jurisdicción provincial")</dd>
+                    </div>
+                    <div class="exp-hero__dl-item">
+                        <dt>Ingreso</dt>
+                        <dd>@Model.FechaIngreso.ToLocalTime().ToString("dd/MM/yyyy") · Ventanilla digital</dd>
+                    </div>
+                    @if (hab.VencimientoHabilitacion is { } vto)
+                    {
+                        <div class="exp-hero__dl-item">
+                            <dt>Vigencia</dt>
+                            <dd>Hasta @vto.ToString("dd/MM/yyyy")</dd>
+                        </div>
+                    }
+                </dl>
+            </div>
+
+            <div class="exp-hero__estado-col">
+                <span role="status"
+                      class="exp-estado-pill"
+                      style="background: @pill.BgHex; color: @pill.FgHex; border-color: @pill.BdHex;">
+                    <span aria-hidden="true" class="exp-estado-pill__dot" style="background: @pill.DotHex;"></span>
+                    <span>@pill.Texto</span>
+                </span>
+
+                @if (Model.PuedeEmitirCredencial)
+                {
+                    <a asp-page="/Habilitaciones/Credencial"
+                       asp-route-id="@hab.Id"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="exp-btn exp-btn--dark">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <circle cx="9" cy="12" r="2.5" />
+                            <path d="M14 10h4M14 14h3" />
+                        </svg>
+                        <span>Emitir credencial</span>
+                    </a>
+                    <span class="exp-hero__cred-nota">Lista para imprimir</span>
+                }
+                else
+                {
+                    <button type="button" disabled class="exp-btn exp-btn--off">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <circle cx="9" cy="12" r="2.5" />
+                            <path d="M14 10h4M14 14h3" />
+                        </svg>
+                        <span>Emitir credencial</span>
+                    </button>
+                    <span class="exp-hero__cred-nota">Disponible al otorgar la habilitación</span>
+                }
+            </div>
+        </div>
+
+        @if (stepper.EnFlujo)
+        {
+            <ol aria-label="Etapas del trámite" class="exp-stepper">
+                @foreach (var s in stepper.Pasos)
+                {
+                    <li class="exp-stepper__paso">
+                        @if (s.Estado == EstadoPasoStepper.Hecho)
+                        {
+                            <span aria-hidden="true" class="exp-step-badge is-hecho">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M5 12l5 5 9-10" />
+                                </svg>
+                            </span>
+                        }
+                        else if (s.Estado == EstadoPasoStepper.Actual)
+                        {
+                            <span aria-hidden="true" class="exp-step-badge is-actual">@s.Numero</span>
+                        }
+                        else if (s.Estado == EstadoPasoStepper.ActualAlerta)
+                        {
+                            <span aria-hidden="true" class="exp-step-badge is-alerta">@s.Numero</span>
+                        }
+                        else
+                        {
+                            <span aria-hidden="true" class="exp-step-badge is-pendiente">@s.Numero</span>
+                        }
+
+                        <span class="exp-stepper__texto">
+                            <span class="exp-stepper__nombre">@s.Nombre</span>
+                            <span class="exp-stepper__sub">@s.Subtitulo</span>
+                        </span>
+
+                        @if (!s.EsUltimo)
+                        {
+                            <span aria-hidden="true" class="exp-stepper__conector"></span>
+                        }
+                    </li>
+                }
+            </ol>
+        }
+        else
+        {
+            <div class="exp-stepper-cerrado">
+                @stepper.MensajeCierre
+            </div>
+        }
+    </section>
+
+    <!-- Próximo paso -->
+    <partial name="_DetalleProximoPaso" model="Model" />
+
+    <!-- Solapas y contenido -->
+    <div class="exp-tabs-wrap">
+        <partial name="_DetalleTabsNav" model="Model" />
+
+        <div role="tabpanel"
+             id="panel-exp"
+             aria-labelledby="tab-@Model.TabActiva"
+             class="exp-tabpanel">
+            @switch (Model.TabActiva)
+            {
+                case "doc":
+                    <partial name="_DetalleTabDocumentacion" model="Model" />
+                    break;
+                case "des":
+                    <partial name="_DetalleTabDesignacion" model="Model" />
+                    break;
+                case "uni":
+                    <partial name="_DetalleTabUnidades" model="Model" />
+                    break;
+                case "his":
+                    <partial name="_DetalleTabHistorial" model="Model" />
+                    break;
+                default:
+                    <partial name="_DetalleTabResumen" model="Model" />
+                    break;
+            }
+        </div>
+    </div>
+</div>

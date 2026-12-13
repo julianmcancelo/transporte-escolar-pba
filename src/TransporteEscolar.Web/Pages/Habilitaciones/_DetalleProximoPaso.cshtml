@@ -1,0 +1,80 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleModel
+@{
+    var hab = Model.Habilitacion;
+    var esOob = ViewData["EsOob"] as bool? == true;
+}
+
+<section id="bloque-proximo-paso"
+         aria-labelledby="titulo-acciones"
+         class="exp-card exp-proximo"
+         hx-swap-oob="@(esOob ? "outerHTML" : null)">
+    <form method="post"
+          asp-page-handler="EjecutarAccion"
+          asp-route-id="@hab.Id"
+          class="exp-proximo__form">
+        <div class="exp-proximo__campo">
+            <div class="exp-proximo__head">
+                <h2 id="titulo-acciones" class="exp-heading-sin-borde exp-proximo__titulo">Próximo paso</h2>
+                <label for="motivo-accion" class="exp-proximo__label">Observación o motivo (opcional)</label>
+            </div>
+            <input id="motivo-accion"
+                   name="motivo"
+                   type="text"
+                   data-no-uppercase="true"
+                   placeholder="Ej.: Documentación verificada conforme Anexo I"
+                   class="exp-no-default-input exp-input" />
+        </div>
+
+        <div class="exp-proximo__acciones">
+            @if (Model.AccionesDisponibles.Count > 0)
+            {
+                @foreach (var accion in Model.AccionesDisponibles)
+                {
+                    var claseBtn = accion.Deshabilitada
+                        ? "exp-btn exp-btn--off"
+                        : accion.Variante switch
+                        {
+                            "primary" => "exp-btn exp-btn--primary",
+                            "warn" => "exp-btn exp-btn--warn",
+                            "dark" => "exp-btn exp-btn--dark",
+                            _ => "exp-btn exp-btn--ghost"
+                        };
+
+                    <button type="submit"
+                            name="accion"
+                            value="@accion.Accion"
+                            disabled="@accion.Deshabilitada"
+                            class="@claseBtn">
+                        @accion.Etiqueta
+                    </button>
+                }
+            }
+            else
+            {
+                <p class="exp-proximo__terminal">
+                    Estado terminal: no hay transiciones disponibles.
+                </p>
+            }
+        </div>
+    </form>
+
+    @if (Model.RequiereAvisoPendientes)
+    {
+        <div class="exp-aviso-pendientes" role="alert">
+            <span class="exp-aviso-pendientes__texto">
+                Para completar la etapa @Model.TextoResumenChecklist del checklist.
+            </span>
+            <a asp-page="/Habilitaciones/Detalle"
+               asp-route-id="@hab.Id"
+               asp-route-tab="doc"
+               asp-route-pend="true"
+               hx-get="@Url.Page("/Habilitaciones/Detalle", "Tab", new { id = hab.Id, tab = "doc", pend = true })"
+               hx-target="#panel-exp"
+               hx-swap="innerHTML"
+               hx-push-url="@Url.Page("/Habilitaciones/Detalle", new { id = hab.Id, tab = "doc", pend = true })"
+               class="exp-btn-sm-warn">
+                Ver pendientes
+            </a>
+        </div>
+    }
+</section>

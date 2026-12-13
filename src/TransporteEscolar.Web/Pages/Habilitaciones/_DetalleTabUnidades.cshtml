@@ -1,0 +1,78 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleModel
+@{
+    var hab = Model.Habilitacion;
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+    var anioActual = DateTime.Today.Year;
+}
+
+<div class="exp-uni-grid">
+    @foreach (var u in hab.Unidades)
+    {
+        var patente = DetalleExpedienteUi.FormatearPatente(u.Dominio);
+        var antiguedad = Math.Max(0, anioActual - u.AnioFabricacion);
+        var vtv = DetalleExpedienteUi.CalcularVencimiento("VTV", u.VencimientoVtv, hoy);
+        var seguro = DetalleExpedienteUi.CalcularVencimiento("Seguro", u.VencimientoPoliza, hoy);
+        var estaApta = u.Apta && vtv.DiasRestantes >= 0 && seguro.DiasRestantes >= 0;
+
+        <section aria-label="Unidad @patente" class="exp-card exp-uni-card">
+            <div class="exp-uni-card__patente-col">
+                <div class="exp-patente exp-patente--lg exp-patente--@DetalleExpedienteUi.ModeloPatente(u.Dominio)" role="img" aria-label="Dominio @patente">
+                    <div class="exp-patente__banda">@DetalleExpedienteUi.BandaPatente(u.Dominio)</div>
+                    <div class="exp-patente__num">@patente</div>
+                </div>
+                <span class="exp-uni-estado @(estaApta ? "is-ok" : "is-warn")">
+                    @(estaApta ? "Apta para el servicio" : "Revisar vencimientos")
+                </span>
+            </div>
+
+            <div class="exp-uni-card__datos-col">
+                <h2 class="exp-uni-card__titulo">@u.MarcaModelo</h2>
+
+                <dl class="exp-uni-dl">
+                    <div>
+                        <dt>Modelo</dt>
+                        <dd>@u.AnioFabricacion</dd>
+                    </div>
+                    <div>
+                        <dt>Asientos</dt>
+                        <dd>@u.CapacidadAsientos</dd>
+                    </div>
+                    <div>
+                        <dt>Antigüedad</dt>
+                        <dd>@antiguedad @(antiguedad == 1 ? "año" : "años")</dd>
+                    </div>
+                </dl>
+
+                <div class="exp-vencs">
+                    @foreach (var v in new[] { vtv, seguro })
+                    {
+                        var textoDias = v.DiasRestantes < 0
+                            ? $"Vencido hace {Math.Abs(v.DiasRestantes)} días"
+                            : $"{v.DiasRestantes} días";
+                        var anchoBarra = v.Nivel == "danger" ? 100 : v.PorcentajeBarra;
+
+                        <div class="exp-venc">
+                            <div class="exp-venc__head">
+                                <span class="exp-venc__nombre">@v.Nombre</span>
+                                <span>
+                                    <strong>@v.Fecha.ToString("dd/MM/yyyy")</strong>
+                                    <span class="exp-venc__dias is-@v.Nivel">· @textoDias</span>
+                                </span>
+                            </div>
+                            <div class="exp-barra" aria-hidden="true">
+                                <div class="exp-barra__fill is-@v.Nivel" style="width: @anchoBarra%;"></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    <a asp-page="/Vehiculos/Index" class="exp-add-unidad-card">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+        </svg>
+        <span>Agregar unidad</span>
+    </a>
+</div>

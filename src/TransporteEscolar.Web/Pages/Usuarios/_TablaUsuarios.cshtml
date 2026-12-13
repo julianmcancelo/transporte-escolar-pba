@@ -1,0 +1,94 @@
+@using TransporteEscolar.Web.Services
+@model TransporteEscolar.Web.Pages.Usuarios.IndexModel
+
+<div id="usuarios-contenedor" class="space-y-4">
+    @if (!string.IsNullOrEmpty(Model.MensajeExito))
+    {
+        <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+            @Model.MensajeExito
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.MensajeError))
+    {
+        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            @Model.MensajeError
+        </div>
+    }
+
+    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <tr>
+                    <th class="px-4 py-3">Nombre</th>
+                    <th class="px-4 py-3">Correo electrónico</th>
+                    <th class="px-4 py-3">Rol</th>
+                    <th class="px-4 py-3">Estado</th>
+                    <th class="px-4 py-3 text-right">Acciones</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+                @foreach (var u in Model.Usuarios)
+                {
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-medium text-slate-900">@u.Nombre</td>
+                        <td class="px-4 py-3 text-slate-600">@u.Email</td>
+                        <td class="px-4 py-3">
+                            <form method="post"
+                                  asp-page-handler="CambiarRol"
+                                  hx-post="?handler=CambiarRol"
+                                  hx-target="#usuarios-contenedor"
+                                  hx-swap="outerHTML"
+                                  class="inline-flex items-center gap-2">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <select name="rol"
+                                        aria-label="Rol de @u.Email"
+                                        class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-blue-600 focus:outline-none">
+                                    @foreach (var rol in RolesSistema.Todos)
+                                    {
+                                        <option value="@rol" selected="@(u.Rol == rol)">@rol</option>
+                                    }
+                                </select>
+                                <button type="submit"
+                                        class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                                    Guardar
+                                </button>
+                            </form>
+                        </td>
+                        <td class="px-4 py-3">
+                            @if (u.Activo)
+                            {
+                                <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                                    Activo
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="inline-flex items-center rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                                    Inactivo
+                                </span>
+                            }
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <form method="post"
+                                  asp-page-handler="CambiarEstado"
+                                  hx-post="?handler=CambiarEstado"
+                                  hx-target="#usuarios-contenedor"
+                                  hx-swap="outerHTML"
+                                  class="inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <input type="hidden" name="activo" value="@(!u.Activo ? "true" : "false")" />
+                                <button type="submit"
+                                        class="rounded-md px-3 py-1 text-xs font-semibold @(u.Activo ? "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100" : "border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100")">
+                                    @(u.Activo ? "Desactivar" : "Activar")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

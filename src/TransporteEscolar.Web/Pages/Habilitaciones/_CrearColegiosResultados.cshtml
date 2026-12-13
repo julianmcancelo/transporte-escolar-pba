@@ -1,0 +1,40 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.CrearModel
+@{
+    var seleccionados = new HashSet<string>(Model.ColegiosSeleccionados, StringComparer.OrdinalIgnoreCase);
+    var res = Model.BusquedaColegiosResultado;
+}
+
+@if (Model.ColegiosDisponibles.Count == 0)
+{
+    <div class="asist-col-vacio">
+        <p class="asist-col-vacio__txt">Todavía no hay establecimientos en el padrón de colegios.</p>
+        <a asp-page="/Colegios/Index" class="asist-btn-sec asist-btn-sec--sm">Importar en Colegios &rarr;</a>
+    </div>
+}
+else
+{
+    <ul id="crear-lista-colegios" aria-label="Resultados" class="asist-col-lista">
+        @foreach (var c in res.Items)
+        {
+            var marcado = seleccionados.Contains(c.Nombre);
+            <li>
+                <label class="asist-col-option @(marcado ? "is-selected" : "")">
+                    <input type="checkbox"
+                           name="ColegiosSeleccionados"
+                           value="@c.Nombre"
+                           checked="@marcado"
+                           data-crear-colegio-cb
+                           class="asist-col-check" />
+                    <span aria-hidden="true" class="asist-col-option__box">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12l5 5 9-10" />
+                        </svg>
+                    </span>
+                    <span class="asist-col-option__nombre">@c.Nombre</span>
+                    <span class="asist-col-option__nivel">@c.Nivel</span>
+                </label>
+            </li>
+        }
+    </ul>
+    <p class="asist-col-resumen" aria-live="polite">@res.ResumenTexto</p>
+}

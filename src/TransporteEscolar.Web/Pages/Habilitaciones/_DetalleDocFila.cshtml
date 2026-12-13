@@ -1,0 +1,53 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleDocFilaVm
+@{
+    var d = Model.Item;
+    var estadoTxt = d.Presentado ? "Presentado" : "Pendiente";
+    var ariaTxt = $"Inciso {d.Letra}: {d.DescripcionCompleta}. {estadoTxt}. Cambiar estado";
+}
+
+<li id="doc-fila-@d.Tipo">
+    <form method="post"
+          asp-page-handler="ToggleDocumento"
+          asp-route-id="@Model.ExpedienteId"
+          hx-post="@Url.Page("/Habilitaciones/Detalle", "ToggleDocumento", new { id = Model.ExpedienteId, pend = Model.SoloPendientes })"
+          hx-target="closest li"
+          hx-swap="outerHTML">
+        <input type="hidden" name="tipo" value="@d.Tipo" />
+        <input type="hidden" name="presentado" value="@d.Presentado.ToString().ToLowerInvariant()" />
+        <input type="hidden" name="pend" value="@Model.SoloPendientes.ToString().ToLowerInvariant()" />
+
+        <button type="submit"
+                aria-pressed="@(d.Presentado ? "true" : "false")"
+                aria-label="@ariaTxt"
+                class="exp-doc-item @(d.Presentado ? "is-ok" : "is-pending")">
+            @if (d.Presentado)
+            {
+                <span aria-hidden="true" class="exp-doc-check is-ok">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12l5 5 9-10" />
+                    </svg>
+                </span>
+            }
+            else
+            {
+                <span aria-hidden="true" class="exp-doc-check is-pending"></span>
+            }
+
+            <span class="exp-doc-letra exp-mono">@d.Letra)</span>
+
+            <span class="exp-doc-texto">
+                <span class="exp-doc-nombre">@d.NombreCorto</span>
+                <span class="exp-doc-desc">@d.DescripcionCompleta</span>
+                @if (!string.IsNullOrWhiteSpace(d.Observacion))
+                {
+                    <span class="exp-doc-obs">Observación: @d.Observacion</span>
+                }
+            </span>
+
+            @if (!d.Presentado)
+            {
+                <span class="exp-doc-falta">Falta</span>
+            }
+        </button>
+    </form>
+</li>

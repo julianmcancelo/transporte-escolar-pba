@@ -1,0 +1,216 @@
+@model TransporteEscolar.Web.Pages.Habilitaciones.DetalleModel
+@{
+    var hab = Model.Habilitacion;
+    var chSel = new HashSet<string>(Model.ConductoresActuales, StringComparer.OrdinalIgnoreCase);
+    var ceSel = new HashSet<string>(Model.CeladoresActuales, StringComparer.OrdinalIgnoreCase);
+    var visibles = new HashSet<string>(Model.BusquedaColegiosResultado.Items.Select(x => x.Nombre), StringComparer.OrdinalIgnoreCase);
+    var selOcultos = Model.ColegiosActuales.Where(c => !visibles.Contains(c)).ToList();
+    var selCount = Model.ColegiosActuales.Count;
+    var selTxt = selCount == 0
+        ? "Sin asignar"
+        : selCount == 1
+            ? "1 asignado"
+            : $"{selCount} asignados";
+}
+
+<div class="exp-des-grid">
+    <!-- Columna izquierda: Personal + chips asignados + guardar -->
+    <section aria-labelledby="d-per" class="exp-card exp-des-izq">
+        <form id="form-designacion-vinculos"
+              method="post"
+              asp-page-handler="AsignarVinculos"
+              asp-route-id="@hab.Id"
+              hx-post="@Url.Page("/Habilitaciones/Detalle", "AsignarVinculos", new { id = hab.Id })"
+              hx-target="#panel-exp"
+              hx-swap="innerHTML"
+              class="exp-des-form">
+
+            <div class="exp-des-section-head">
+                <h2 id="d-per" class="exp-heading-sin-borde exp-des-h2">Personal</h2>
+                @if (Model.PersonasDisponibles.Count > 0)
+                {
+                    <a asp-page="/Personas/Index" class="exp-btn-sm-link">+ Cargar</a>
+                }
+            </div>
+
+            @if (Model.PersonasDisponibles.Count == 0)
+            {
+                <ul class="exp-personal-vacio">
+                    <li class="exp-personal-vacio__item">
+                        <div class="exp-personal-vacio__meta">
+                            <span class="exp-personal-vacio__rol">Choferes (D2)</span>
+                            <span class="exp-personal-vacio__estado">
+                                @(Model.ConductoresActuales.Count > 0 ? string.Join(", ", Model.ConductoresActuales) : "Sin asignar")
+                            </span>
+                        </div>
+                        <a asp-page="/Personas/Index" class="exp-btn-sm-link">+ Cargar</a>
+                    </li>
+                    <li class="exp-personal-vacio__item">
+                        <div class="exp-personal-vacio__meta">
+                            <span class="exp-personal-vacio__rol">Celadores / acompañantes</span>
+                            <span class="exp-personal-vacio__estado">
+                                @(Model.CeladoresActuales.Count > 0 ? string.Join(", ", Model.CeladoresActuales) : "Sin asignar")
+                            </span>
+                        </div>
+                        <a asp-page="/Personas/Index" class="exp-btn-sm-link">+ Cargar</a>
+                    </li>
+                </ul>
+
+                @foreach (var c in Model.ConductoresActuales)
+                {
+                    <input type="hidden" name="conductores" value="@c" />
+                }
+                @foreach (var ce in Model.CeladoresActuales)
+                {
+                    <input type="hidden" name="celadores" value="@ce" />
+                }
+            }
+            else
+            {
+                <div class="exp-personal-grupos">
+                    <fieldset class="exp-personal-fieldset">
+                        <legend class="exp-personal-legend">Choferes (D2)</legend>
+                        <ul class="exp-personal-checks">
+                            @foreach (var p in Model.PersonasDisponibles)
+                            {
+                                var valor = $"{p.NombreCompleto} ({p.Dni})";
+                                var marcado = chSel.Contains(valor);
+                                <li>
+                                    <label class="exp-persona-check @(marcado ? "is-selected" : "")">
+                                        <input type="checkbox"
+                                               name="conductores"
+                                               value="@valor"
+                                               checked="@marcado" />
+                                        <span>@p.NombreCompleto <span class="exp-mono text-[12px] text-[#55616A]">(@p.Dni)</span></span>
+                                    </label>
+                                </li>
+                            }
+                        </ul>
+                    </fieldset>
+
+                    <fieldset class="exp-personal-fieldset">
+                        <legend class="exp-personal-legend">Celadores / acompañantes</legend>
+                        <ul class="exp-personal-checks">
+                            @foreach (var p in Model.PersonasDisponibles)
+                            {
+                                var valor = $"{p.NombreCompleto} ({p.Dni})";
+                                var marcado = ceSel.Contains(valor);
+                                <li>
+                                    <label class="exp-persona-check @(marcado ? "is-selected" : "")">
+                                        <input type="checkbox"
+                                               name="celadores"
+                                               value="@valor"
+                                               checked="@marcado" />
+                                        <span>@p.NombreCompleto <span class="exp-mono text-[12px] text-[#55616A]">(@p.Dni)</span></span>
+                                    </label>
+                                </li>
+                            }
+                        </ul>
+                    </fieldset>
+                </div>
+            }
+
+            <div class="exp-des-colegios">
+                <div class="exp-des-colegios__head">
+                    <h3 class="exp-des-colegios__h3">Establecimientos asignados</h3>
+                    <span id="contador-colegios-sel"
+                          class="exp-des-colegios__count @(selCount > 0 ? "is-ok" : "is-warn")">
+                        @selTxt
+                    </span>
+                </div>
+
+                <ul id="chips-colegios"
+                    aria-label="Establecimientos seleccionados"
+                    class="exp-chips-lista"
+                    hidden="@(selCount == 0)">
+                    @foreach (var col in Model.ColegiosActuales)
+                    {
+                        <li>
+                            <button type="button"
+                                    data-quitar-colegio="@col"
+                                    aria-label="Quitar @col"
+                                    class="exp-chip">
+                                <span>@col</span>
+                                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+                                    <path d="M6 6l12 12M18 6L6 18" />
+                                </svg>
+                            </button>
+                        </li>
+                    }
+                </ul>
+
+                <p id="msg-sin-colegios"
+                   class="exp-des-colegios__empty"
+                   hidden="@(selCount > 0)">
+                    Elegí los colegios en el buscador.
+                </p>
+
+                <div id="inputs-colegios-seleccionados">
+                    @foreach (var col in selOcultos)
+                    {
+                        <input type="hidden" name="colegios" value="@col" />
+                    }
+                </div>
+            </div>
+
+            <div class="exp-des-submit">
+                <button type="submit" class="exp-btn exp-btn--primary">
+                    Guardar designación
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Columna derecha: Buscador de establecimientos -->
+    <section aria-labelledby="d-col" class="exp-card exp-des-der">
+        <div class="exp-des-section-head">
+            <h2 id="d-col" class="exp-des-h2">Buscar establecimientos</h2>
+            <a asp-page="/Colegios/Index" class="exp-des-link-mapa">Ver mapa de colegios</a>
+        </div>
+
+        <div class="exp-col-busqueda">
+            <div class="exp-col-busqueda__campo">
+                <label for="buscar-col" class="sr-only">Buscar establecimiento</label>
+                <svg aria-hidden="true" class="exp-col-busqueda__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#55616A" stroke-width="2.2" stroke-linecap="round">
+                    <circle cx="11" cy="11" r="6.5" />
+                    <path d="M20 20l-4-4" />
+                </svg>
+                <input id="buscar-col"
+                       name="q"
+                       type="search"
+                       value="@Model.BusquedaColegio"
+                       data-no-uppercase="true"
+                       placeholder="Nombre o número (ej.: 914, Durham)…"
+                       autocomplete="off"
+                       hx-get="@Url.Page("/Habilitaciones/Detalle", "BuscarColegios", new { id = hab.Id })"
+                       hx-trigger="input changed delay:250ms, search"
+                       hx-target="#resultados-colegios"
+                       hx-swap="innerHTML"
+                       hx-include="#nivel-col, #inputs-colegios-seleccionados input[name='colegios'], #lista-colegios input[name='colegios']:checked"
+                       class="exp-no-default-input exp-search-input" />
+            </div>
+
+            <div>
+                <label for="nivel-col" class="sr-only">Filtrar por nivel educativo</label>
+                <select id="nivel-col"
+                        name="nivel"
+                        hx-get="@Url.Page("/Habilitaciones/Detalle", "BuscarColegios", new { id = hab.Id })"
+                        hx-trigger="change"
+                        hx-target="#resultados-colegios"
+                        hx-swap="innerHTML"
+                        hx-include="#buscar-col, #inputs-colegios-seleccionados input[name='colegios'], #lista-colegios input[name='colegios']:checked"
+                        class="exp-no-default-input exp-select">
+                    <option value="Todos" selected="@(Model.NivelColegio == "Todos")">Todos los niveles</option>
+                    <option value="Inicial" selected="@(Model.NivelColegio == "Inicial")">Inicial</option>
+                    <option value="Primario" selected="@(Model.NivelColegio == "Primario")">Primario</option>
+                    <option value="Secundario" selected="@(Model.NivelColegio == "Secundario")">Secundario</option>
+                    <option value="Especial" selected="@(Model.NivelColegio == "Especial")">Especial</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="resultados-colegios">
+            <partial name="_DetalleColegiosResultados" model="Model" />
+        </div>
+    </section>
+</div>

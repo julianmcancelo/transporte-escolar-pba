@@ -1,0 +1,54 @@
+@using System.Text.Json
+@using TransporteEscolar.Domain.Habilitaciones
+@model TransporteEscolar.Web.Pages.Habilitaciones.PersonaEncontradaViewModel
+
+@if (!Model.Encontrada)
+{
+    <div class="asist-persona-nueva asist-sube">
+        <span aria-hidden="true" class="asist-persona-nueva__plus">&#65291;</span>
+        <span class="asist-persona-nueva__txt">
+            No está en el padrón. Completá los datos y la damos de alta en Personas al guardar.
+        </span>
+        <button type="button"
+                data-abrir-modal="modal-nueva-persona"
+                class="asist-btn-sec asist-btn-sec--sm">
+            + Registrar en modal
+        </button>
+    </div>
+}
+else
+{
+    var vehiculosJson = JsonSerializer.Serialize(Model.VehiculosTitular ?? []);
+    var cupoTxt = Model.CupoMaximo is null
+        ? $"{Model.UnidadesHabilitadas} unidad(es) habilitada(s)"
+        : Model.TieneCupoDisponible
+            ? $"Cupo {Model.UnidadesHabilitadas}/{Model.CupoMaximo}"
+            : $"Sin cupo ({Model.UnidadesHabilitadas}/{Model.CupoMaximo})";
+
+    var detallePartes = new List<string>();
+    if (!string.IsNullOrWhiteSpace(Model.DomicilioLegal)) detallePartes.Add(Model.DomicilioLegal);
+    if (!string.IsNullOrWhiteSpace(Model.TramiteExistente)) detallePartes.Add($"ya tiene el trámite {Model.TramiteExistente}");
+    else detallePartes.Add(cupoTxt);
+
+    <div class="asist-persona-ok asist-sube">
+        <span aria-hidden="true" class="asist-persona-ok__avatar asist-pop">
+            @(string.IsNullOrWhiteSpace(Model.Iniciales) ? "TI" : Model.Iniciales)
+        </span>
+        <div class="asist-persona-ok__info">
+            <span class="asist-persona-ok__kicker">Está en el padrón</span>
+            <span class="asist-persona-ok__nombre">@Model.Nombre</span>
+            <span class="asist-persona-ok__detalle">@string.Join(" · ", detallePartes)</span>
+        </div>
+        <button type="button"
+                class="asist-persona-ok__btn"
+                data-usar-persona
+                data-nombre="@Model.Nombre"
+                data-domicilio="@Model.DomicilioLegal"
+                data-correo="@Model.CorreoElectronico"
+                data-tipo-titular="@Model.TipoTitular"
+                data-partido="@Model.Partido"
+                data-vehiculos-json="@vehiculosJson">
+            Usar estos datos
+        </button>
+    </div>
+}

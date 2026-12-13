@@ -1,0 +1,894 @@
+/* Estilos de la Credencial CR80 (/Habilitaciones/Credencial/{id}) */
+
+.cred-pagina {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    color: #1B2328;
+}
+
+.cred-mono {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.cred-pagina a:focus-visible,
+.cred-pagina button:focus-visible,
+.cred-pagina input:focus-visible {
+    outline: 3px solid #009FE3;
+    outline-offset: 2px;
+}
+
+.cred-noscript-status {
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #E3F3FB;
+    border: 1px solid #7CC8EE;
+    color: #00507A;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Degradación sin JS: ocultar controles exclusivos de giro 3D */
+.cred-solo-js {
+    display: none;
+}
+
+.cred-pagina.is-interactive .cred-solo-js {
+    display: flex;
+}
+
+/* Barra superior */
+.cred-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cred-topbar__titulos {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cred-back-link {
+    font-size: 14px;
+    font-weight: 600;
+    color: #00699C;
+    text-decoration: none;
+}
+
+.cred-back-link:hover {
+    color: #004A70;
+    text-decoration: underline;
+}
+
+.cred-topbar__h1 {
+    margin: 0;
+    font-family: Sora, Figtree, system-ui, sans-serif;
+    font-size: clamp(22px, 3vw, 26px);
+    font-weight: 700;
+    color: #1B2328;
+    line-height: 1.2;
+}
+
+.cred-topbar__controles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.cred-seg {
+    padding: 3px;
+    border-radius: 10px;
+    background: #E6ECEF;
+    gap: 2px;
+}
+
+.cred-seg__btn {
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 0;
+    background: transparent;
+    color: #41505A;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cred-seg__btn.is-active,
+.cred-seg__btn[aria-pressed="true"] {
+    background: #FFFFFF;
+    color: #1B2328;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.cred-btn-print {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 10px;
+    border: 1px solid #00699C;
+    background: #00699C;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cred-btn-print:hover {
+    background: #004A70;
+    border-color: #004A70;
+}
+
+/* Layout principal */
+.cred-layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.cred-col-tarjeta {
+    flex: 999 1 560px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.cred-escena {
+    width: 100%;
+    max-width: 760px;
+    container-type: inline-size;
+}
+
+.cred-escena.is-interactive {
+    perspective: 2000px;
+}
+
+/* Sin JS: ambas caras apiladas verticalmente */
+.cred-tarjeta {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.cred-escena.is-interactive .cred-tarjeta {
+    display: block;
+    aspect-ratio: 1.586 / 1;
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transform: rotateY(0deg);
+    cursor: pointer;
+}
+
+.cred-escena.is-interactive .cred-tarjeta.is-dorso {
+    transform: rotateY(180deg);
+}
+
+.cred-cara {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.586 / 1;
+    border-radius: 3.2cqw;
+    overflow: hidden;
+    background: #FFFFFF;
+    border: 1px solid #C5D0D6;
+    box-shadow: 0 2cqw 5cqw rgba(27, 35, 40, 0.18);
+    display: flex;
+    flex-direction: column;
+    color: #1B2328;
+}
+
+.cred-escena.is-interactive .cred-cara {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.cred-escena.is-interactive .cred-cara--frente {
+    transform: rotateY(0deg);
+}
+
+.cred-escena.is-interactive .cred-cara--dorso {
+    transform: rotateY(180deg);
+}
+
+/* Cabecera y franja de la tarjeta en cqw */
+.cred-head {
+    background: #2B3034;
+    padding: 2.4cqw 3.2cqw;
+    display: flex;
+    align-items: center;
+    gap: 2.2cqw;
+}
+
+.cred-head--dorso {
+    padding: 1.8cqw 3.2cqw;
+    justify-content: space-between;
+    gap: 2cqw;
+}
+
+.cred-head__logo {
+    width: 7.4cqw;
+    height: 7.4cqw;
+    flex: none;
+    border-radius: 1.6cqw;
+    background: #009FE3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cred-head__titulos {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4cqw;
+}
+
+.cred-head__org {
+    font-size: 1.45cqw;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #7FD3F7;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cred-head__titulo {
+    font-family: Sora, Figtree, system-ui, sans-serif;
+    font-size: 3.1cqw;
+    font-weight: 700;
+    color: #FFFFFF;
+    line-height: 1.1;
+}
+
+.cred-head__exp {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.3cqw;
+    flex: none;
+}
+
+.cred-head__exp-lbl {
+    font-size: 1.3cqw;
+    font-weight: 600;
+    color: #B9C3C9;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.cred-head__exp-num {
+    font-size: 2.3cqw;
+    font-weight: 600;
+    color: #FFFFFF;
+}
+
+.cred-head__dorso-titulo {
+    font-family: Sora, Figtree, system-ui, sans-serif;
+    font-size: 2.2cqw;
+    font-weight: 700;
+    color: #FFFFFF;
+}
+
+.cred-head__dorso-sub {
+    font-size: 1.7cqw;
+    font-weight: 600;
+    color: #7FD3F7;
+}
+
+.cred-stripe {
+    height: 0.7cqw;
+    display: flex;
+    flex: none;
+}
+
+.cred-stripe__celeste {
+    flex: 3;
+    background: #009FE3;
+}
+
+.cred-stripe__blanco {
+    flex: 1;
+    background: #FFFFFF;
+}
+
+/* Cuerpo del frente */
+.cred-frente-body {
+    flex: 1;
+    min-height: 0;
+    padding: 2.8cqw 3.2cqw 0;
+    display: flex;
+    gap: 3cqw;
+}
+
+.cred-foto {
+    width: 15cqw;
+    aspect-ratio: 3 / 4;
+    align-self: flex-start;
+    flex: none;
+    border-radius: 1.4cqw;
+    background: #E6ECEF;
+    border: 1px dashed #B7C4CB;
+    color: #41505A;
+    font-size: 1.5cqw;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 1cqw;
+    box-sizing: border-box;
+}
+
+.cred-frente-datos {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.6cqw;
+}
+
+.cred-titular-bloque {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45cqw;
+}
+
+.cred-kicker {
+    font-size: 1.35cqw;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #55616A;
+}
+
+.cred-titular-nombre {
+    font-family: Sora, Figtree, system-ui, sans-serif;
+    font-size: 3.3cqw;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #1B2328;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cred-titular-cuit {
+    font-size: 1.85cqw;
+    font-weight: 500;
+    color: #1B2328;
+}
+
+.cred-titular-dom {
+    font-size: 1.75cqw;
+    color: #41505A;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cred-unidad-row {
+    display: flex;
+    align-items: center;
+    gap: 1.8cqw;
+}
+
+.cred-patente {
+    width: 19cqw;
+    flex: none;
+    border: 0.3cqw solid #1B2328;
+    border-radius: 0.8cqw;
+    overflow: hidden;
+    background: #FFFFFF;
+}
+
+.cred-patente__banda {
+    background: #003F9E;
+    color: #FFFFFF;
+    font-size: 0.85cqw;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-align: center;
+    padding: 0.3cqw 0;
+}
+
+.cred-patente__num {
+    font-size: 2.85cqw;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-align: center;
+    padding: 0.3cqw 0 0.5cqw;
+    color: #1B2328;
+}
+
+.cred-unidad-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25cqw;
+    min-width: 0;
+}
+
+.cred-unidad-modelo {
+    font-size: 1.95cqw;
+    font-weight: 700;
+    color: #1B2328;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cred-unidad-meta {
+    font-size: 1.55cqw;
+    color: #41505A;
+}
+
+.cred-unidad-extra {
+    font-size: 1.35cqw;
+    font-weight: 600;
+    color: #00699C;
+}
+
+/* QR */
+.cred-qr-col {
+    width: 15cqw;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7cqw;
+}
+
+.cred-qr-box {
+    display: block;
+    width: 15cqw;
+    aspect-ratio: 1;
+    padding: 0.5cqw;
+    box-sizing: border-box;
+    background: #FFFFFF;
+    border: 1px solid #DCE3E8;
+    border-radius: 1cqw;
+    text-decoration: none;
+}
+
+.cred-qr__svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.cred-qr-code {
+    font-size: 1.25cqw;
+    font-weight: 600;
+    color: #41505A;
+}
+
+/* Metadatos inferiores */
+.cred-meta-grid {
+    margin: 2.2cqw 3.2cqw 0;
+    padding: 1.7cqw 2.2cqw;
+    border-radius: 1.6cqw;
+    background: #F2F6F8;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2cqw;
+}
+
+.cred-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35cqw;
+    min-width: 0;
+}
+
+.cred-meta-item dt {
+    font-size: 1.2cqw;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #55616A;
+}
+
+.cred-meta-item dd {
+    margin: 0;
+    font-size: 1.85cqw;
+    font-weight: 700;
+    color: #1B2328;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cred-meta-item dd.is-ok-dark {
+    color: #1B2328;
+}
+
+.cred-meta-item dd.is-warn {
+    color: #7A4200;
+}
+
+/* Pie de tarjeta */
+.cred-foot {
+    margin-top: auto;
+    padding: 1.3cqw 3.2cqw;
+    display: flex;
+    justify-content: space-between;
+    gap: 2cqw;
+    font-size: 1.3cqw;
+    color: #55616A;
+}
+
+.cred-foot--dorso {
+    background: #F2F6F8;
+}
+
+/* Marca de agua */
+.cred-watermark {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    top: 46%;
+    transform: rotate(-14deg);
+    background: rgba(255, 242, 220, 0.92);
+    border-top: 0.3cqw solid #C27A12;
+    border-bottom: 0.3cqw solid #C27A12;
+    color: #7A4200;
+    text-align: center;
+    padding: 1.2cqw 0;
+    font-family: Sora, Figtree, system-ui, sans-serif;
+    font-size: 3cqw;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    pointer-events: none;
+}
+
+/* Cuerpo del dorso */
+.cred-dorso-body {
+    flex: 1;
+    min-height: 0;
+    padding: 2.4cqw 3.2cqw;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.6cqw;
+}
+
+.cred-dorso-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.7cqw;
+    min-width: 0;
+}
+
+.cred-dorso-bloque {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6cqw;
+}
+
+.cred-vacio {
+    display: inline-block;
+    align-self: flex-start;
+    font-size: 1.75cqw;
+    font-weight: 600;
+    color: #7A4200;
+    padding: 0.8cqw 1.3cqw;
+    border: 1px dashed #F0C27A;
+    border-radius: 1cqw;
+    background: #FFF8EC;
+}
+
+.cred-nomina-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35cqw;
+    font-size: 1.65cqw;
+    font-weight: 600;
+    color: #1B2328;
+}
+
+.cred-nomina-list li {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cred-nomina-mas {
+    font-size: 1.45cqw;
+    font-weight: 700;
+    color: #00699C;
+}
+
+.cred-condiciones {
+    margin: 0;
+    padding-left: 2.4cqw;
+    font-size: 1.65cqw;
+    line-height: 1.45;
+    color: #41505A;
+}
+
+.cred-firma {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5cqw;
+}
+
+.cred-firma__linea {
+    width: 80%;
+    height: 5.5cqw;
+    border-bottom: 1px solid #1B2328;
+}
+
+.cred-firma__titulo {
+    font-size: 1.4cqw;
+    font-weight: 700;
+    text-align: center;
+    color: #1B2328;
+}
+
+.cred-firma__org {
+    font-size: 1.25cqw;
+    color: #55616A;
+    text-align: center;
+}
+
+/* Botón píldora debajo de la tarjeta */
+.cred-flip-btn {
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid #A9B6BE;
+    background: #FFFFFF;
+    color: #2B3034;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cred-flip-btn:hover {
+    background: #F2F6F8;
+    border-color: #7B8890;
+}
+
+/* Panel lateral */
+.cred-sidebar {
+    flex: 1 1 300px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cred-panel-card {
+    background: #FFFFFF;
+    border: 1px solid #DCE3E8;
+    border-radius: 18px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.cred-panel-card__head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cred-panel-card__title {
+    margin: 0;
+    font-family: Sora, Figtree, system-ui, sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: #1B2328;
+}
+
+.cred-panel-card__resumen {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.cred-panel-card__resumen.is-ok,
+.cred-req-det.is-ok {
+    color: #1E6B44;
+}
+
+.cred-panel-card__resumen.is-warn,
+.cred-req-det.is-warn {
+    color: #7A4200;
+}
+
+.cred-req-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cred-req-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+}
+
+.cred-req-icon {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    box-sizing: border-box;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cred-req-icon--ok {
+    background: #1E7A4C;
+    color: #FFFFFF;
+}
+
+.cred-req-icon--warn {
+    border: 2px dashed #C27A12;
+}
+
+.cred-req-nombre {
+    flex: 1;
+    font-weight: 600;
+    color: #1B2328;
+}
+
+.cred-req-det {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.cred-panel-btn {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid #A9B6BE;
+    background: #FFFFFF;
+    color: #00699C;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.cred-panel-btn:hover {
+    background: #F2F6F8;
+    color: #004A70;
+}
+
+.cred-panel-card__texto {
+    margin: 0;
+    font-size: 14px;
+    color: #41505A;
+    line-height: 1.45;
+}
+
+.cred-verify-link {
+    align-self: flex-start;
+    font-size: 13px;
+    font-weight: 700;
+    color: #00699C;
+    text-decoration: none;
+}
+
+.cred-verify-link:hover {
+    color: #004A70;
+    text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cred-escena.is-interactive .cred-tarjeta {
+        transition: none;
+    }
+}
+
+@media print {
+    .site-header,
+    footer,
+    .np,
+    .app-toast {
+        display: none !important;
+    }
+
+    html,
+    body {
+        background: #FFFFFF !important;
+    }
+
+    main {
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    .cred-col-tarjeta {
+        display: block !important;
+        width: 100% !important;
+    }
+
+    .cred-escena,
+    .cred-escena.is-interactive {
+        width: 160mm !important;
+        max-width: none !important;
+        perspective: none !important;
+        margin: 0 auto !important;
+    }
+
+    .cred-tarjeta,
+    .cred-escena.is-interactive .cred-tarjeta,
+    .cred-escena.is-interactive .cred-tarjeta.is-dorso {
+        display: block !important;
+        transform: none !important;
+        aspect-ratio: auto !important;
+        transition: none !important;
+    }
+
+    .cred-cara,
+    .cred-escena.is-interactive .cred-cara,
+    .cred-escena.is-interactive .cred-cara--frente,
+    .cred-escena.is-interactive .cred-cara--dorso {
+        position: relative !important;
+        inset: auto !important;
+        transform: none !important;
+        aspect-ratio: 1.586 / 1 !important;
+        margin-bottom: 8mm !important;
+        box-shadow: none !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+}
+
+/* Patente modelo viejo (hasta 2015) */
+.cred-patente--vieja .cred-patente__banda {
+    background: #FFFFFF;
+    color: #1B2328;
+    border-bottom: 0.15cqw solid #1B2328;
+    letter-spacing: 0.3em;
+}
+
+.cred-patente--vieja .cred-patente__num {
+    letter-spacing: 0.1em;
+}
+
+.cred-patente--mercosur {
+    box-shadow: inset 0 -0.35cqw 0 #75AADB;
+}

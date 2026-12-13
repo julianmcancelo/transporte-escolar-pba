@@ -1,0 +1,438 @@
+@page
+@model TransporteEscolar.Web.Pages.Colegios.IndexModel
+@using System.Globalization
+@using System.Text.Json
+@using TransporteEscolar.Web.Services
+@{
+    ViewData["Title"] = "Colegios y Geolocalización";
+    ViewData["PantallaCompleta"] = true;
+    var cspNonce = HttpContext.Items["CspNonce"] as string ?? string.Empty;
+    var colegiosJson = JsonSerializer.Serialize(Model.Colegios);
+    var esAdmin = User.IsInRole(RolesSistema.Administrador);
+    var tabInicial = esAdmin && Model.MostrarFormularioNuevo ? "nuevo" : "listado";
+}
+@functions {
+    private static string ClaseDotNivel(string? nivel)
+    {
+        var n = (nivel ?? string.Empty).ToUpperInvariant();
+        if (n.Contains("INICIAL")) return "colegios-dot--inicial";
+        if (n.Contains("SECUNDARIO")) return "colegios-dot--secundario";
+        if (n.Contains("ESPECIAL")) return "colegios-dot--especial";
+        return "colegios-dot--primario";
+    }
+
+    private static string ClaseBadgeGestion(string? gestion)
+    {
+        var g = (gestion ?? string.Empty).ToUpperInvariant();
+        if (g.Contains("PRIVAD")) return "colegio-badge--privada";
+        if (g.Contains("MUNICIPAL")) return "colegio-badge--municipal";
+        return "colegio-badge--estatal";
+    }
+}
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="~/css/colegios.css" asp-append-version="true" />
+<script nonce="@cspNonce" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="~/js/colegios.js" defer asp-append-version="true"></script>
+
+<div class="colegios-workspace" id="colegios-workspace" data-tab-inicial="@tabInicial">
+    <!-- Sidebar izquierdo -->
+    <aside id="colegios-sidebar" class="colegios-sidebar" aria-label="Padrón de colegios de Lanús">
+        <div class="colegios-sidebar__header">
+            <div class="colegios-sidebar__head-row">
+                <div>
+                    <h1 class="colegios-sidebar__title">Colegios de Lanús</h1>
+                    <p class="colegios-sidebar__count" data-contador-colegios aria-live="polite">
+                        Mostrando @Model.Colegios.Count de @Model.Colegios.Count
+                    </p>
+                </div>
+                @if (esAdmin)
+                {
+                    <form method="post" asp-page-handler="ImportarLanus">
+                        <button type="submit" class="colegios-import-btn">
+                            Importar Georef
+                        </button>
+                    </form>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.MensajeExito))
+            {
+                <div role="status" class="colegios-alert colegios-alert--ok">@Model.MensajeExito</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.MensajeError))
+            {
+                <div role="alert" class="colegios-alert colegios-alert--error">@Model.MensajeError</div>
+            }
+
+            <div class="colegios-tabs" role="tablist" aria-label="Opciones del panel de colegios">
+                <button type="button"
+                        id="tab-listado"
+                        role="tab"
+                        aria-selected="@(tabInicial == "listado" ? "true" : "false")"
+                        tabindex="@(tabInicial == "listado" ? "0" : "-1")"
+                        class="colegios-tab">
+                    Listado
+                </button>
+                @if (esAdmin)
+                {
+                    <button type="button"
+                            id="tab-nuevo"
+                            role="tab"
+                            aria-selected="@(tabInicial == "nuevo" ? "true" : "false")"
+                            tabindex="@(tabInicial == "nuevo" ? "0" : "-1")"
+                            class="colegios-tab">
+                        + Nuevo colegio
+                    </button>
+                }
+            </div>
+        </div>
+
+        <!-- Panel Listado -->
+        <div id="panel-listado"
+             role="tabpanel"
+             aria-labelledby="tab-listado"
+             class="colegios-panel"
+             hidden="@(tabInicial == "nuevo")">
+            <div class="colegios-filtros">
+                <search class="colegios-search-wrap">
+                    <label for="filtro-mapa-colegios" class="colegios-sr-only">
+                        Buscar por nombre, dirección, localidad o CUE
+                    </label>
+                    <input type="search"
+                           id="filtro-mapa-colegios"
+                           class="colegios-search-input"
+                           placeholder="Buscar por nombre, dirección, localidad o CUE"
+                           autocomplete="off"
+                           spellcheck="false" />
+                </search>
+
+                <div class="colegios-chips" role="group" aria-label="Filtrar por nivel educativo">
+                    <button type="button" class="colegios-chip is-active" data-nivel="" aria-pressed="true">
+                        <span>Todos</span>
+                        <span class="colegios-chip__count">@Model.Colegios.Count</span>
+                    </button>
+                    <button type="button" class="colegios-chip" data-nivel="Inicial" aria-pressed="false">
+                        <span class="colegios-dot colegios-dot--inicial" aria-hidden="true"></span>
+                        <span>Inicial</span>
+                        <span class="colegios-chip__count">@Model.CantidadInicial</span>
+                    </button>
+                    <button type="button" class="colegios-chip" data-nivel="Primario" aria-pressed="false">
+                        <span class="colegios-dot colegios-dot--primario" aria-hidden="true"></span>
+                        <span>Primario</span>
+                        <span class="colegios-chip__count">@Model.CantidadPrimario</span>
+                    </button>
+                    <button type="button" class="colegios-chip" data-nivel="Secundario" aria-pressed="false">
+                        <span class="colegios-dot colegios-dot--secundario" aria-hidden="true"></span>
+                        <span>Secundario</span>
+                        <span class="colegios-chip__count">@Model.CantidadSecundario</span>
+                    </button>
+                    <button type="button" class="colegios-chip" data-nivel="Especial" aria-pressed="false">
+                        <span class="colegios-dot colegios-dot--especial" aria-hidden="true"></span>
+                        <span>Especial</span>
+                        <span class="colegios-chip__count">@Model.CantidadEspecial</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="colegios-lista-wrap">
+                <ul id="lista-colegios-sidebar" class="colegios-lista">
+                    @foreach (var c in Model.Colegios)
+                    {
+                        <li class="colegios-lista__item" data-cue="@c.Cue">
+                            <button type="button"
+                                    class="colegio-card"
+                                    data-cue="@c.Cue"
+                                    data-lat="@c.Latitud.ToString(CultureInfo.InvariantCulture)"
+                                    data-lng="@c.Longitud.ToString(CultureInfo.InvariantCulture)"
+                                    data-nivel="@c.Nivel">
+                                <div class="colegio-card__top">
+                                    <span class="colegios-dot @ClaseDotNivel(c.Nivel)" aria-hidden="true"></span>
+                                    <span class="colegio-card__nombre">@c.Nombre</span>
+                                </div>
+                                <p class="colegio-card__ubicacion">@(string.IsNullOrWhiteSpace(c.Localidad) ? c.Direccion : $"{c.Direccion} · {c.Localidad}")</p>
+                                <div class="colegio-card__meta">
+                                    <span class="colegio-card__cue">CUE @c.Cue</span>
+                                    <span class="colegio-badge @ClaseBadgeGestion(c.Gestion)">@c.Gestion</span>
+                                </div>
+                            </button>
+                        </li>
+                    }
+                </ul>
+
+                <div id="estado-vacio-colegios" class="colegios-empty" hidden="@(Model.Colegios.Count > 0)">
+                    <p class="colegios-empty__title" id="estado-vacio-titulo">
+                        @(Model.Colegios.Count == 0 ? "Todavía no hay colegios cargados." : "No encontramos colegios con ese filtro.")
+                    </p>
+                    <p class="colegios-empty__desc" id="estado-vacio-desc">
+                        @(Model.Colegios.Count == 0
+                            ? "Importá el padrón de Lanús desde Georef o cargá un establecimiento manualmente."
+                            : "Probá con otro nombre, dirección, localidad o nivel educativo.")
+                    </p>
+                    <button type="button" id="btn-limpiar-filtros" class="colegios-empty__btn">
+                        Limpiar filtros
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Nuevo Colegio -->
+        @if (esAdmin)
+        {
+            <div id="panel-nuevo"
+                 role="tabpanel"
+                 aria-labelledby="tab-nuevo"
+                 class="colegios-panel"
+                 hidden="@(tabInicial == "listado")">
+                <form method="post" asp-page-handler="Crear" class="colegios-form" aria-labelledby="tab-nuevo">
+                    <p class="colegios-form__hint" id="nuevo-colegio-hint">
+                        Hacé clic en el mapa para fijar las coordenadas o mové el marcador temporal.
+                    </p>
+                    <p id="estado-jurisdiccion-nuevo" class="colegios-jurisdiccion" aria-live="polite" hidden></p>
+
+                    <div asp-validation-summary="ModelOnly" class="colegios-form__summary" role="alert"></div>
+
+                    <div class="colegios-field">
+                        <label asp-for="Alta.Cue">CUE</label>
+                        <input asp-for="Alta.Cue" type="text" inputmode="numeric" class="colegios-mono" placeholder="060012300" required />
+                        <span asp-validation-for="Alta.Cue" class="colegios-field-error"></span>
+                    </div>
+
+                    <div class="colegios-field">
+                        <label asp-for="Alta.Nombre">Nombre del establecimiento</label>
+                        <input asp-for="Alta.Nombre" type="text" placeholder="Ej. Escuela Primaria N° 1" required />
+                        <span asp-validation-for="Alta.Nombre" class="colegios-field-error"></span>
+                    </div>
+
+                    <div class="colegios-field-grid">
+                        <div class="colegios-field">
+                            <label asp-for="Alta.Nivel">Nivel</label>
+                            <select asp-for="Alta.Nivel">
+                                <option value="Inicial">Inicial</option>
+                                <option value="Primario">Primario</option>
+                                <option value="Secundario">Secundario</option>
+                                <option value="Especial">Especial</option>
+                            </select>
+                        </div>
+                        <div class="colegios-field">
+                            <label asp-for="Alta.Gestion">Gestión</label>
+                            <select asp-for="Alta.Gestion">
+                                <option value="Estatal">Estatal</option>
+                                <option value="Privada">Privada</option>
+                                <option value="Municipal">Municipal</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="colegios-field">
+                        <label asp-for="Alta.Turno">Turno</label>
+                        <select asp-for="Alta.Turno">
+                            <option value="">Sin especificar</option>
+                            <option value="Mañana">Mañana</option>
+                            <option value="Tarde">Tarde</option>
+                            <option value="Mañana y tarde">Mañana y tarde</option>
+                            <option value="Doble jornada">Doble jornada</option>
+                            <option value="Vespertino">Vespertino</option>
+                            <option value="Noche">Noche</option>
+                        </select>
+                    </div>
+
+                    <div class="colegios-field">
+                        <label asp-for="Alta.Direccion">Dirección</label>
+                        <input asp-for="Alta.Direccion" type="text" placeholder="Ej. Av. Hipólito Yrigoyen 3863" required />
+                        <span asp-validation-for="Alta.Direccion" class="colegios-field-error"></span>
+                    </div>
+
+                    <div class="colegios-field-grid">
+                        <div class="colegios-field">
+                            <label asp-for="Alta.Localidad">Localidad</label>
+                            <input asp-for="Alta.Localidad" type="text" list="localidades-lanus" />
+                            <datalist id="localidades-lanus">
+                                <option value="Lanús Oeste"></option>
+                                <option value="Lanús Este"></option>
+                                <option value="Remedios de Escalada"></option>
+                                <option value="Valentín Alsina"></option>
+                                <option value="Gerli"></option>
+                                <option value="Monte Chingolo"></option>
+                            </datalist>
+                        </div>
+                        <div class="colegios-field">
+                            <label asp-for="Alta.Telefono">Teléfono</label>
+                            <input asp-for="Alta.Telefono" type="tel" autocomplete="tel" placeholder="11 4241-0000" />
+                        </div>
+                    </div>
+
+                    <div class="colegios-field-grid">
+                        <div class="colegios-field">
+                            <label asp-for="Alta.Latitud">Latitud</label>
+                            <input asp-for="Alta.Latitud"
+                                   id="input-latitud"
+                                   type="text"
+                                   inputmode="decimal"
+                                   value="@Model.Alta.Latitud.ToString("0.######", CultureInfo.InvariantCulture)"
+                                   aria-describedby="nuevo-colegio-hint"
+                                   class="colegios-mono"
+                                   required />
+                            <span asp-validation-for="Alta.Latitud" class="colegios-field-error"></span>
+                        </div>
+                        <div class="colegios-field">
+                            <label asp-for="Alta.Longitud">Longitud</label>
+                            <input asp-for="Alta.Longitud"
+                                   id="input-longitud"
+                                   type="text"
+                                   inputmode="decimal"
+                                   value="@Model.Alta.Longitud.ToString("0.######", CultureInfo.InvariantCulture)"
+                                   aria-describedby="nuevo-colegio-hint"
+                                   class="colegios-mono"
+                                   required />
+                            <span asp-validation-for="Alta.Longitud" class="colegios-field-error"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="colegios-submit-btn">
+                        Guardar colegio
+                    </button>
+                </form>
+            </div>
+        }
+    </aside>
+
+    <!-- Mapa a la derecha (100% full-bleed) -->
+    <div class="colegios-mapa-wrap">
+        <div id="mapa-colegios"
+             class="colegios-mapa"
+             role="region"
+             aria-label="Mapa de establecimientos educativos"></div>
+
+        <!-- Barra de herramientas flotante -->
+        <div class="colegios-toolbar" role="toolbar" aria-label="Controles del mapa">
+            <button type="button"
+                    class="colegios-tool-btn"
+                    data-toggle-panel
+                    aria-expanded="true"
+                    aria-controls="colegios-sidebar">
+                Ocultar panel
+            </button>
+            <button type="button" class="colegios-tool-btn" data-ajustar-vista>
+                Ajustar vista
+            </button>
+            <button type="button" class="colegios-tool-btn" data-toggle-limites aria-pressed="true">
+                <span>Límite Lanús</span>
+                <span class="colegios-tool-btn__pill" data-limites-estado>Activo</span>
+            </button>
+            <div class="colegios-seg" role="group" aria-label="Vista territorial">
+                <button type="button" class="colegios-seg__btn" data-vista-territorial="localidades" aria-pressed="false">Localidades</button>
+                <button type="button" class="colegios-seg__btn is-active" data-vista-territorial="barrios" aria-pressed="true">Barrios (41)</button>
+                <button type="button" class="colegios-seg__btn" data-vista-territorial="ambos" aria-pressed="false">Ambos</button>
+                <button type="button" class="colegios-seg__btn" data-vista-territorial="ninguno" aria-pressed="false">Sin división</button>
+            </div>
+            <button type="button" class="colegios-tool-btn" data-toggle-renabap aria-pressed="false">
+                <span>RENABAP (26)</span>
+                <span class="colegios-tool-btn__pill" data-renabap-estado>Oculto</span>
+            </button>
+            <div class="colegios-seg" role="group" aria-label="Mapa base">
+                <button type="button" class="colegios-seg__btn is-active" data-mapa-base="ign-gris" aria-pressed="true">IGN Gris</button>
+                <button type="button" class="colegios-seg__btn" data-mapa-base="osm" aria-pressed="false">OSM</button>
+                <button type="button" class="colegios-seg__btn" data-mapa-base="satelite" aria-pressed="false">Satélite</button>
+            </div>
+            <button type="button" class="colegios-tool-btn" data-fullscreen-mapa aria-pressed="false">
+                Pantalla completa
+            </button>
+        </div>
+
+        <!-- Leyenda flotante compacta arriba a la derecha -->
+        <div class="colegios-leyenda" role="group" aria-label="Filtrar por nivel desde la leyenda">
+            <p class="colegios-leyenda__titulo">Nivel</p>
+            <button type="button" class="colegios-leyenda__btn" data-leyenda-nivel="Inicial" aria-pressed="false">
+                <span class="colegios-dot colegios-dot--inicial" aria-hidden="true"></span>
+                <span>Inicial</span>
+            </button>
+            <button type="button" class="colegios-leyenda__btn" data-leyenda-nivel="Primario" aria-pressed="false">
+                <span class="colegios-dot colegios-dot--primario" aria-hidden="true"></span>
+                <span>Primario</span>
+            </button>
+            <button type="button" class="colegios-leyenda__btn" data-leyenda-nivel="Secundario" aria-pressed="false">
+                <span class="colegios-dot colegios-dot--secundario" aria-hidden="true"></span>
+                <span>Secundario</span>
+            </button>
+            <button type="button" class="colegios-leyenda__btn" data-leyenda-nivel="Especial" aria-pressed="false">
+                <span class="colegios-dot colegios-dot--especial" aria-hidden="true"></span>
+                <span>Especial</span>
+            </button>
+
+            <div class="colegios-leyenda__divider" role="separator"></div>
+            <p class="colegios-leyenda__subtitle">Jurisdicción</p>
+            <div class="colegios-leyenda__meta">
+                <span class="colegios-swatch colegios-swatch--partido" aria-hidden="true"></span>
+                <span>Partido de Lanús (168)</span>
+            </div>
+            <div class="colegios-leyenda__meta">
+                <span class="colegios-swatch colegios-swatch--localidad" aria-hidden="true"></span>
+                <span>Localidades (6)</span>
+            </div>
+            <div class="colegios-leyenda__meta">
+                <span class="colegios-swatch colegios-swatch--barrio-trad" aria-hidden="true"></span>
+                <span>Barrios (41)</span>
+            </div>
+            <div class="colegios-leyenda__meta">
+                <span class="colegios-swatch colegios-swatch--barrio-pop" aria-hidden="true"></span>
+                <span>RENABAP (26)</span>
+            </div>
+        </div>
+
+        <!-- Ficha flotante de detalle del establecimiento -->
+        <section id="ficha-colegio" class="colegios-ficha" hidden aria-labelledby="ficha-nombre">
+            <div class="colegios-ficha__head">
+                <div class="colegios-ficha__badges">
+                    <span class="colegios-ficha__nivel-pill">
+                        <span id="ficha-nivel-dot" class="colegios-dot" aria-hidden="true"></span>
+                        <span id="ficha-nivel"></span>
+                    </span>
+                    <span id="ficha-gestion" class="colegio-badge colegio-badge--estatal"></span>
+                    <span id="ficha-turno" class="colegios-ficha__turno-pill" hidden></span>
+                    <span id="ficha-jurisdiccion" class="colegios-ficha__juris-pill" hidden></span>
+                </div>
+                <button type="button" id="ficha-cerrar" class="colegios-ficha__close" aria-label="Cerrar ficha de detalle">
+                    Cerrar
+                </button>
+            </div>
+
+            <h2 id="ficha-nombre" class="colegios-ficha__title"></h2>
+
+            <dl class="colegios-ficha__dl">
+                <dt>CUE</dt>
+                <dd id="ficha-cue" class="colegios-ficha__mono"></dd>
+
+                <dt>Dirección</dt>
+                <dd id="ficha-direccion"></dd>
+
+                <dt>Localidad / Partido</dt>
+                <dd id="ficha-localidad"></dd>
+
+                <dt>Barrio / Zona</dt>
+                <dd id="ficha-barrio">No informado</dd>
+
+                <dt>Teléfono</dt>
+                <dd id="ficha-telefono"></dd>
+
+                <dt>Coordenadas</dt>
+                <dd id="ficha-coordenadas" class="colegios-ficha__mono"></dd>
+            </dl>
+
+            <div class="colegios-ficha__actions">
+                <a id="ficha-gmaps"
+                   class="colegios-ficha__link"
+                   href="https://www.google.com/maps"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Abrir en Google Maps
+                </a>
+                <button type="button" id="ficha-copiar-coords" class="colegios-ficha__copy">
+                    Copiar coordenadas
+                </button>
+            </div>
+        </section>
+    </div>
+</div>
+
+<script type="application/json" id="colegios-data">@Html.Raw(colegiosJson)</script>

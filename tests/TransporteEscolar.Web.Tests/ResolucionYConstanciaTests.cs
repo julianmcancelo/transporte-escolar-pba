@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.Extensions.Configuration;
 using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -77,5 +78,57 @@ public sealed class ResolucionYConstanciaTests
         Assert.IsType<PageResult>(modelPropio.OnGet("hab-0001", emitida: true));
         Assert.True(modelPropio.RecienEmitida);
         Assert.Contains("<svg", modelPropio.QrSvg);
+    }
+
+    [Fact]
+    public void NotificacionResend_EnviaCorreoConBearerYAdjuntoPdf()
+    {
+        var service = new HabilitacionesWebService();
+        var hab = service.ObtenerPorId("hab-0001")!;
+
+        string? authHeader = null;
+        string? bodyEnviado = null;
+        using var httpClient = new HttpClient(new StubHttpHandler((req) =>
+        {
+            authHeader = req.Headers.Authorization?.ToString();
+            bodyEnviado = req.Content?.ReadAsStringAsync().GetAwaiter().GetResult();
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"id\":\"email_123\"}")
+            };
+        }));
+
+        var config = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RESEND_API_KEY"] = "re_test_key_123",
+                ["RESEND_FROM"] = "Transporte Escolar <onboarding@resend.dev>"
+            })
+            .Build();
+
+        var notif = new NotificacionResolucionService(config, new StubHttpClientFactory(httpClient));
+        var pdfBytes = System.Text.Encoding.ASCII.GetBytes("%PDF-1.4\nprueba");
+        var res = notif.EnviarResolucion(hab, "https://ejemplo.test/Verificar/HAB-0001-2026", pdfBytes, "resolucion.pdf");
+
+        Assert.True(res.EnviadoPorCorreo);
+        Assert.Equal("Resend API + Portal", res.Canal);
+        Assert.Equal("Bearer re_test_key_123", authHeader);
+        Assert.NotNull(bodyEnviado);
+        Assert.Contains("resolucion.pdf", bodyEnviado);
+        Assert.Contains(Convert.ToBase64String(pdfBytes), bodyEnviado);
+    }
+
+    private sealed class StubHttpClientFactory(HttpClient client) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => client;
+    }
+
+    private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
+    {
+        protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            responder(request);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(responder(request));
     }
 }

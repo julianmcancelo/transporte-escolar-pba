@@ -4,7 +4,9 @@ param(
     [string]$Region = "us-east-2",
     [string]$FunctionName = "transporte-escolar-web",
     [string]$TableName = "TransporteEscolar",
-    [string]$RoleName = "transporte-escolar-lambda-role"
+    [string]$RoleName = "transporte-escolar-lambda-role",
+    [string]$ResendApiKey = "",
+    [string]$ResendFrom = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -248,16 +250,59 @@ try {
         Write-Host "   Generada nueva JWT_SIGNING_KEY (64 caracteres hex) para Lambda."
     }
 
-    $envJson = @{
-        Variables = @{
-            ASPNETCORE_ENVIRONMENT = "Production"
-            DYNAMODB_TABLE = $TableName
-            DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "1"
-            DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY = "false"
-            TZ = "America/Argentina/Buenos_Aires"
-            JWT_SIGNING_KEY = $jwtSigningKey
-            RESOLUCIONES_S3_BUCKET = $resolucionesBucket
+    $resendKeyFinal = $ResendApiKey.Trim()
+    if ([string]::IsNullOrWhiteSpace($resendKeyFinal)) {
+        $existingResend = Invoke-AwsRaw -Arguments @(
+            "lambda", "get-function-configuration",
+            "--function-name", $FunctionName,
+            "--region", $Region,
+            "--profile", $Profile,
+            "--query", "Environment.Variables.RESEND_API_KEY",
+            "--output", "text"
+        )
+        if ($existingResend.ExitCode -eq 0) {
+            $cand = $existingResend.Output.Trim()
+            if (-not [string]::IsNullOrWhiteSpace($cand) -and $cand -ne "None") {
+                $resendKeyFinal = $cand
+                Write-Host "   Reutilizando RESEND_API_KEY existente en Lambda."
+            }
         }
+    }
+
+    $resendFromFinal = $ResendFrom.Trim()
+    if ([string]::IsNullOrWhiteSpace($resendFromFinal)) {
+        $existingFrom = Invoke-AwsRaw -Arguments @(
+            "lambda", "get-function-configuration",
+            "--function-name", $FunctionName,
+            "--region", $Region,
+            "--profile", $Profile,
+            "--query", "Environment.Variables.RESEND_FROM",
+            "--output", "text"
+        )
+        if ($existingFrom.ExitCode -eq 0) {
+            $candFrom = $existingFrom.Output.Trim()
+            if (-not [string]::IsNullOrWhiteSpace($candFrom) -and $candFrom -ne "None") {
+                $resendFromFinal = $candFrom
+            }
+        }
+    }
+
+    $envVars = @{
+        ASPNETCORE_ENVIRONMENT = "Production"
+        DYNAMODB_TABLE = $TableName
+        DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "1"
+        DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY = "false"
+        TZ = "America/Argentina/Buenos_Aires"
+        JWT_SIGNING_KEY = $jwtSigningKey
+        RESOLUCIONES_S3_BUCKET = $resolucionesBucket
+    }
+    if (-not [string]::IsNullOrWhiteSpace($resendKeyFinal)) {
+        $envVars["RESEND_API_KEY"] = $resendKeyFinal
+        $envVars["RESEND_FROM"] = if ([string]::IsNullOrWhiteSpace($resendFromFinal)) { "Transporte Escolar <onboarding@resend.dev>" } else { $resendFromFinal }
+    }
+
+    $envJson = @{
+        Variables = $envVars
     } | ConvertTo-Json -Depth 5
     [System.IO.File]::WriteAllText($envPath, $envJson, [System.Text.UTF8Encoding]::new($false))
 

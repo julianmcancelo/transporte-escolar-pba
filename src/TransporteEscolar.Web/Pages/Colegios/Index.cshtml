@@ -2,13 +2,15 @@
 @model TransporteEscolar.Web.Pages.Colegios.IndexModel
 @using System.Globalization
 @using System.Text.Json
+@using TransporteEscolar.Web.Pages.Habilitaciones
 @using TransporteEscolar.Web.Services
 @{
     ViewData["Title"] = "Colegios y Geolocalización";
     ViewData["PantallaCompleta"] = true;
     var cspNonce = HttpContext.Items["CspNonce"] as string ?? string.Empty;
     var colegiosJson = JsonSerializer.Serialize(Model.Colegios);
-    var esAdmin = User.IsInRole(RolesSistema.Administrador);
+    var esSuperAdmin = Model.EsSuperAdmin;
+    var esAdmin = Model.PuedeEditar;
     var tabInicial = esAdmin && Model.MostrarFormularioNuevo ? "nuevo" : "listado";
 }
 @functions {
@@ -41,20 +43,67 @@
         <div class="colegios-sidebar__header">
             <div class="colegios-sidebar__head-row">
                 <div>
-                    <h1 class="colegios-sidebar__title">Colegios de Lanús</h1>
+                    <h1 class="colegios-sidebar__title">Colegios · @Model.PartidoActivoTexto</h1>
                     <p class="colegios-sidebar__count" data-contador-colegios aria-live="polite">
                         Mostrando @Model.Colegios.Count de @Model.Colegios.Count
                     </p>
                 </div>
-                @if (esAdmin)
-                {
-                    <form method="post" asp-page-handler="ImportarLanus">
-                        <button type="submit" class="colegios-import-btn">
-                            Importar Georef
+            </div>
+
+            @if (esSuperAdmin)
+            {
+                <form method="get" class="mt-2 flex items-center gap-2">
+                    <label for="filtro-partido-colegios" class="sr-only">Filtrar por partido</label>
+                    <select id="filtro-partido-colegios"
+                            name="PartidoFiltro"
+                            class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800">
+                        <option value="__TODOS__" selected="@(string.Equals(Model.PartidoFiltro, "__TODOS__", StringComparison.Ordinal))">Todos los partidos</option>
+                        @foreach (var p in CrearModel.PartidosPba)
+                        {
+                            <option value="@p" selected="@(string.Equals(Model.PartidoActivoTexto, p, StringComparison.OrdinalIgnoreCase))">@p</option>
+                        }
+                    </select>
+                    <button type="submit" class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                        Ver
+                    </button>
+                </form>
+
+                <details class="mt-2 rounded-xl border border-sky-200 bg-sky-50/70 p-2.5 text-xs">
+                    <summary class="cursor-pointer font-bold text-sky-900 select-none">
+                        Importar desde API Georef (SuperAdmin)
+                    </summary>
+                    <form method="post" asp-page-handler="ImportarLanus" class="mt-2.5 space-y-2">
+                        <input type="hidden" name="PartidoFiltro" value="@Model.PartidoFiltro" />
+                        <label class="flex items-center gap-2 font-semibold text-slate-800">
+                            <input type="checkbox" name="ImportarTodos" value="true" class="rounded border-slate-300" />
+                            <span>Importar todos los partidos AMBA/PBA listados</span>
+                        </label>
+                        <div class="grid grid-cols-2 gap-1 max-h-32 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2">
+                            @foreach (var p in TransporteEscolar.Web.Pages.Colegios.IndexModel.PartidosGeorefRapidos)
+                            {
+                                <label class="flex items-center gap-1.5 text-[11px] text-slate-700">
+                                    <input type="checkbox"
+                                           name="PartidosImportar"
+                                           value="@p"
+                                           checked="@(string.Equals(Model.PartidoActivoTexto, p, StringComparison.OrdinalIgnoreCase))"
+                                           class="rounded border-slate-300" />
+                                    <span class="truncate">@p</span>
+                                </label>
+                            }
+                        </div>
+                        <select name="PartidoExtraImportar" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                            <option value="">+ Sumar otro partido de PBA…</option>
+                            @foreach (var p in CrearModel.PartidosPba)
+                            {
+                                <option value="@p">@p</option>
+                            }
+                        </select>
+                        <button type="submit" class="colegios-import-btn w-full justify-center">
+                            Importar seleccionados
                         </button>
                     </form>
-                }
-            </div>
+                </details>
+            }
 
             @if (!string.IsNullOrWhiteSpace(Model.MensajeExito))
             {

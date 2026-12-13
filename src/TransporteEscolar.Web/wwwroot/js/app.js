@@ -363,6 +363,70 @@ document.addEventListener("DOMContentLoaded", function () {
         var domVehInput = document.getElementById("DominioVehiculo");
         var anioVehInput = document.getElementById("AnioFabricacion");
         var marcaVehInput = document.getElementById("MarcaModeloVehiculo");
+        var marcaSelect = document.getElementById("veh-marca-select");
+        var modeloSelect = document.getElementById("veh-modelo-select");
+        var catalogoVehiculos = null;
+        if (marcaSelect && marcaSelect.dataset.catalogoVehiculos) {
+            try {
+                catalogoVehiculos = JSON.parse(marcaSelect.dataset.catalogoVehiculos);
+            } catch (_) {
+                catalogoVehiculos = null;
+            }
+        }
+
+        function poblarModelosDeMarca(marca) {
+            if (!modeloSelect) return;
+            modeloSelect.innerHTML = "";
+            if (!marca || marca === "__OTRA__" || !catalogoVehiculos || !catalogoVehiculos[marca]) {
+                var optVacio = document.createElement("option");
+                optVacio.value = "";
+                optVacio.textContent = marca === "__OTRA__" ? "Escribí abajo marca y modelo" : "Elegí primero la marca…";
+                modeloSelect.appendChild(optVacio);
+                modeloSelect.disabled = true;
+                return;
+            }
+            var optIni = document.createElement("option");
+            optIni.value = "";
+            optIni.textContent = "Elegí un modelo…";
+            modeloSelect.appendChild(optIni);
+            catalogoVehiculos[marca].forEach(function (mod) {
+                var opt = document.createElement("option");
+                opt.value = mod;
+                opt.textContent = mod;
+                modeloSelect.appendChild(opt);
+            });
+            var optOtro = document.createElement("option");
+            optOtro.value = "__OTRO__";
+            optOtro.textContent = "Otro modelo…";
+            modeloSelect.appendChild(optOtro);
+            modeloSelect.disabled = false;
+        }
+
+        if (marcaSelect) {
+            marcaSelect.addEventListener("change", function () {
+                var m = marcaSelect.value;
+                poblarModelosDeMarca(m);
+                if (m && m !== "__OTRA__" && marcaVehInput) {
+                    marcaVehInput.value = m.toUpperCase();
+                    actualizarTodoUi();
+                } else if (m === "__OTRA__" && marcaVehInput) {
+                    marcaVehInput.focus();
+                }
+            });
+        }
+
+        if (modeloSelect) {
+            modeloSelect.addEventListener("change", function () {
+                var m = marcaSelect ? marcaSelect.value : "";
+                var mod = modeloSelect.value;
+                if (m && m !== "__OTRA__" && mod && mod !== "__OTRO__" && marcaVehInput) {
+                    marcaVehInput.value = (m + " " + mod).toUpperCase();
+                    actualizarTodoUi();
+                } else if (mod === "__OTRO__" && marcaVehInput) {
+                    marcaVehInput.focus();
+                }
+            });
+        }
         var asientosInput = document.getElementById("CapacidadAsientos");
         var btnMenosAsientos = document.getElementById("btn-menos-asientos");
         var btnMasAsientos = document.getElementById("btn-mas-asientos");

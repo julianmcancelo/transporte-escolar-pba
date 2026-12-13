@@ -436,10 +436,31 @@
                                        class="asist-input" />
                             </div>
 
+                            <div class="asist-campo">
+                                <label for="veh-marca-select" class="asist-label">Marca</label>
+                                <select id="veh-marca-select"
+                                        class="asist-select"
+                                        data-catalogo-vehiculos='@System.Text.Json.JsonSerializer.Serialize(CatalogoVehiculos.ModelosPorMarca)'>
+                                    <option value="">Elegí una marca…</option>
+                                    @foreach (var marca in CatalogoVehiculos.Marcas)
+                                    {
+                                        <option value="@marca">@marca</option>
+                                    }
+                                    <option value="__OTRA__">Otra marca…</option>
+                                </select>
+                            </div>
+
+                            <div class="asist-campo">
+                                <label for="veh-modelo-select" class="asist-label">Modelo</label>
+                                <select id="veh-modelo-select" class="asist-select" disabled>
+                                    <option value="">Elegí primero la marca…</option>
+                                </select>
+                            </div>
+
                             <div class="asist-campo asist-campo--full">
-                                <label asp-for="MarcaModeloVehiculo" class="asist-label">Marca y modelo</label>
+                                <label asp-for="MarcaModeloVehiculo" class="asist-label">Marca y modelo (detalle / versión)</label>
                                 <input asp-for="MarcaModeloVehiculo"
-                                       placeholder="Ej.: Mercedes-Benz Sprinter 415"
+                                       placeholder="Se completa al elegir marca y modelo (podés ajustar versión)"
                                        class="asist-input" />
                             </div>
 

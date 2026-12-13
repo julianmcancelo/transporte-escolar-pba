@@ -23,12 +23,35 @@ public sealed class IndexModel : PageModel
         _httpClientFactory = httpClientFactory;
     }
 
+    public static readonly string[] PartidosGeorefRapidos =
+    [
+        "Lanús", "Avellaneda", "Lomas de Zamora", "Quilmes", "La Plata",
+        "Almirante Brown", "Berazategui", "Esteban Echeverría", "Ezeiza",
+        "Florencio Varela", "La Matanza", "Morón", "San Isidro", "San Martín",
+        "Tigre", "Tres de Febrero", "Vicente López"
+    ];
+
     public IReadOnlyList<ColegioPadronDto> Colegios { get; private set; } = [];
     public int CantidadInicial { get; private set; }
     public int CantidadPrimario { get; private set; }
     public int CantidadSecundario { get; private set; }
     public int CantidadEspecial { get; private set; }
     public bool MostrarFormularioNuevo { get; private set; }
+    public bool EsSuperAdmin { get; private set; }
+    public bool PuedeEditar { get; private set; }
+    public string? PartidoActivoTexto { get; private set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? PartidoFiltro { get; set; }
+
+    [BindProperty]
+    public List<string> PartidosImportar { get; set; } = [];
+
+    [BindProperty]
+    public string? PartidoExtraImportar { get; set; }
+
+    [BindProperty]
+    public bool ImportarTodos { get; set; }
 
     [BindProperty]
     public AltaColegioInput Alta { get; set; } = new();
@@ -90,23 +113,49 @@ public sealed class IndexModel : PageModel
 
     public async Task<IActionResult> OnPostImportarLanusAsync(CancellationToken ct)
     {
-        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronEditar)) return Forbid();
+        var ctx = ServicioAutorizacion.ObtenerContexto(User);
+        if (!ctx.EsSuperAdmin) return Forbid();
+
+        var objetivos = new List<string>();
+        if (ImportarTodos)
+        {
+            objetivos.AddRange(PartidosGeorefRapidos);
+        }
+        else
+        {
+            if (PartidosImportar is { Count: > 0 })
+            {
+                objetivos.AddRange(PartidosImportar.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()));
+            }
+            if (!string.IsNullOrWhiteSpace(PartidoExtraImportar))
+            {
+                objetivos.Add(PartidoExtraImportar.Trim());
+            }
+            if (objetivos.Count == 0)
+            {
+                var activo = ServicioAutorizacion.ObtenerPartidoEfectivo(User, PartidoFiltro);
+                objetivos.Add(string.IsNullOrWhiteSpace(activo) ? "Lanús" : activo);
+            }
+        }
+
+        objetivos = objetivos.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         try
         {
             var cliente = _httpClientFactory.CreateClient();
-            cliente.Timeout = TimeSpan.FromSeconds(15);
-            var url = "https://apis.datos.gob.ar/georef/api/v2.0/establecimientos-educativos?provincia=Buenos%20Aires&departamento=Lan%C3%BAs&max=500";
-            using var resp = await cliente.GetAsync(url, ct);
-            resp.EnsureSuccessStatusCode();
-
-            using var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            cliente.Timeout = TimeSpan.FromSeconds(25);
             var existentes = _padron.ListarColegios().Select(c => c.Cue).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var importados = 0;
+            var nuevosTotales = new List<CrearColegioPadronInput>();
 
-            if (doc.RootElement.TryGetProperty("establecimientos_educativos", out var lista))
+            foreach (var partido in objetivos)
             {
-                var nuevos = new List<CrearColegioPadronInput>();
+                var url = $"https://apis.datos.gob.ar/georef/api/v2.0/establecimientos-educativos?provincia=Buenos%20Aires&departamento={Uri.EscapeDataString(partido)}&max=500";
+                using var resp = await cliente.GetAsync(url, ct);
+                if (!resp.IsSuccessStatusCode) continue;
+
+                using var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+                if (!doc.RootElement.TryGetProperty("establecimientos_educativos", out var lista)) continue;
+
                 foreach (var item in lista.EnumerateArray())
                 {
                     var cue = item.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? "" : "";
@@ -120,38 +169,46 @@ public sealed class IndexModel : PageModel
                         if (cen.TryGetProperty("lon", out var lonEl) && lonEl.ValueKind == JsonValueKind.Number) lon = lonEl.GetDouble();
                     }
 
-                    var direccion = item.TryGetProperty("domicilio", out var domEl) ? domEl.GetString() ?? "Lanús" : "Lanús";
-                    if (string.IsNullOrWhiteSpace(direccion)) direccion = "Lanús";
+                    var direccion = item.TryGetProperty("domicilio", out var domEl) ? domEl.GetString() ?? partido : partido;
+                    if (string.IsNullOrWhiteSpace(direccion)) direccion = partido;
 
                     var localidad = item.TryGetProperty("localidad", out var locEl) && locEl.TryGetProperty("nombre", out var locNom)
-                        ? locNom.GetString() ?? "Lanús"
-                        : "Lanús";
-                    if (string.IsNullOrWhiteSpace(localidad)) localidad = "Lanús";
+                        ? locNom.GetString() ?? partido
+                        : partido;
+                    if (string.IsNullOrWhiteSpace(localidad)) localidad = partido;
 
                     var nivel = InferirNivel(nombre);
                     var gestion = InferirGestion(nombre);
-                    nuevos.Add(new CrearColegioPadronInput(
-                        cue, nombre, nivel, direccion, localidad, "Lanús", null, lat, lon, gestion));
+                    nuevosTotales.Add(new CrearColegioPadronInput(
+                        cue, nombre, nivel, direccion, localidad, partido, null, lat, lon, gestion));
                     existentes.Add(cue);
                 }
-
-                importados = _padron.CrearColegiosEnLote(nuevos);
             }
 
-            MensajeExito = $"Se importaron {importados} establecimientos educativos reales de Lanús desde API Georef.";
+            var importados = _padron.CrearColegiosEnLote(nuevosTotales);
+            var resumenPartidos = objetivos.Count == 1 ? objetivos[0] : $"{objetivos.Count} partidos";
+            MensajeExito = $"Se importaron {importados} establecimientos reales de {resumenPartidos} desde API Georef.";
         }
         catch (Exception ex)
         {
             MensajeError = $"No se pudo conectar con API Georef: {ex.Message}";
         }
 
-        return RedirectToPage();
+        return RedirectToPage(new { PartidoFiltro });
     }
 
     private void CargarColegios()
     {
-        var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
-        Colegios = _padron.ListarColegios(partido: partidoEfectivo);
+        var ctx = ServicioAutorizacion.ObtenerContexto(User);
+        EsSuperAdmin = ctx.EsSuperAdmin;
+        PuedeEditar = ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronEditar);
+
+        var filtro = string.Equals(PartidoFiltro, "__TODOS__", StringComparison.Ordinal)
+            ? null
+            : ServicioAutorizacion.ObtenerPartidoEfectivo(User, PartidoFiltro);
+
+        PartidoActivoTexto = string.IsNullOrWhiteSpace(filtro) ? "Provincia de Buenos Aires" : filtro;
+        Colegios = _padron.ListarColegios(partido: filtro);
         CantidadInicial = Colegios.Count(c => c.Nivel.Contains("Inicial", StringComparison.OrdinalIgnoreCase));
         CantidadPrimario = Colegios.Count(c => c.Nivel.Contains("Primario", StringComparison.OrdinalIgnoreCase));
         CantidadSecundario = Colegios.Count(c => c.Nivel.Contains("Secundario", StringComparison.OrdinalIgnoreCase));

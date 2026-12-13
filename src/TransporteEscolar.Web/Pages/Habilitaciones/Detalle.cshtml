@@ -98,6 +98,9 @@
                         </svg>
                         <span>Emitir credencial</span>
                     </a>
+                    <a asp-page="/Habilitaciones/Constancia" asp-route-id="@hab.Id" class="exp-btn exp-btn--sec mt-1.5">
+                        <span>Constancia imprimible + QR</span>
+                    </a>
                     <span class="exp-hero__cred-nota">Lista para imprimir</span>
                 }
                 else
@@ -164,6 +167,69 @@
     </section>
 
     <!-- Próximo paso -->
+    @if (hab.Estado == EstadoHabilitacion.DICTAMEN_FAVORABLE)
+    {
+        <section class="exp-card p-5 space-y-4 border-l-4 border-[#009FE3]" aria-label="Emitir resolución y finalizar trámite">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-[#00699C]">Cierre del trámite · Dictamen favorable</p>
+                <h2 class="font-display text-lg font-bold text-[#1B2328]">Emitir resolución y dejar vigente</h2>
+                <p class="text-sm text-[#41505A]">Al emitir la resolución, el trámite finaliza automáticamente en estado <strong>Habilitada (vigente)</strong> y genera la constancia imprimible con código QR.</p>
+            </div>
+            <form method="post" asp-page-handler="EmitirResolucion" asp-route-id="@hab.Id" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                <div>
+                    <label for="numeroResolucion" class="block text-xs font-bold uppercase text-[#41505A] mb-1">N° de Resolución (opcional)</label>
+                    <input id="numeroResolucion" name="numeroResolucion" type="text" placeholder="Ej. RES-122/2026" class="w-full min-h-[42px] px-3 rounded-lg border border-[#C5D0D6] font-mono text-sm" />
+                </div>
+                <div>
+                    <label for="archivoPdfEmitir" class="block text-xs font-bold uppercase text-[#41505A] mb-1">PDF de Resolución (máx. 10 MB)</label>
+                    <input id="archivoPdfEmitir" name="archivoPdf" type="file" accept="application/pdf,.pdf" class="w-full text-xs text-[#41505A]" />
+                </div>
+                <div>
+                    <button type="submit" class="w-full min-h-[42px] px-4 rounded-lg bg-[#1E7A4C] hover:bg-[#165c39] text-white text-sm font-bold">
+                        Emitir resolución y habilitar
+                    </button>
+                </div>
+            </form>
+        </section>
+    }
+    else if (hab.Estado == EstadoHabilitacion.HABILITADA)
+    {
+        <section class="exp-card p-5 space-y-3 border-l-4 border-[#1E7A4C]" aria-label="Resolución oficial PDF y envío">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#1E6B44]">Trámite finalizado y vigente</p>
+                    <h2 class="font-display text-base font-bold text-[#1B2328]">
+                        Resolución @(hab.NumeroResolucion ?? hab.NumeroExpediente)
+                        @if (!string.IsNullOrWhiteSpace(hab.ResolucionPdfNombre))
+                        {
+                            <span class="font-mono text-xs font-medium text-[#41505A]">· @hab.ResolucionPdfNombre</span>
+                        }
+                    </h2>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    @if (!string.IsNullOrWhiteSpace(hab.ResolucionPdfClave))
+                    {
+                        <a asp-page-handler="DescargarResolucion" asp-route-id="@hab.Id" class="px-3.5 py-2 rounded-lg border border-[#C5D0D6] bg-white text-xs font-bold text-[#1B2328] hover:bg-[#F2F6F8]">
+                            Descargar PDF
+                        </a>
+                    }
+                    <form method="post" asp-page-handler="EnviarResolucion" asp-route-id="@hab.Id" class="inline">
+                        <button type="submit" class="px-3.5 py-2 rounded-lg bg-[#00699C] hover:bg-[#004A70] text-white text-xs font-bold">
+                            Enviar resolución al contribuyente
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <form method="post" asp-page-handler="SubirResolucionPdf" asp-route-id="@hab.Id" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3 pt-2 border-t border-[#E5ECF0]">
+                <input name="numeroResolucion" type="text" value="@hab.NumeroResolucion" placeholder="N° Resolución (ej. RES-122/2026)" class="min-h-[38px] px-3 rounded-lg border border-[#C5D0D6] font-mono text-xs" />
+                <input name="archivoPdf" type="file" accept="application/pdf,.pdf" required class="text-xs text-[#41505A]" />
+                <button type="submit" class="px-3.5 py-2 rounded-lg border border-[#00699C] text-[#00699C] text-xs font-bold hover:bg-[#E3F3FB]">
+                    @(string.IsNullOrWhiteSpace(hab.ResolucionPdfClave) ? "Subir PDF de resolución" : "Reemplazar PDF")
+                </button>
+            </form>
+        </section>
+    }
+
     <partial name="_DetalleProximoPaso" model="Model" />
 
     <!-- Solapas y contenido -->

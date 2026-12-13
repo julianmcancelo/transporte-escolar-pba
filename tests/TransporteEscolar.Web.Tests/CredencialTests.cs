@@ -163,7 +163,6 @@ public sealed class CredencialTests
         Assert.True(servicio.EjecutarAccion("hab-0004", AccionHabilitacion.TomarRevision, null, "tester"));
         Assert.True(servicio.EjecutarAccion("hab-0004", AccionHabilitacion.DictamenFavorable, null, "tester"));
         Assert.True(servicio.EjecutarAccion("hab-0004", AccionHabilitacion.EmitirResolucion, null, "tester"));
-        Assert.True(servicio.EjecutarAccion("hab-0004", AccionHabilitacion.Notificar, null, "tester"));
 
         var habilitada = servicio.ObtenerPorId("hab-0004")!;
         Assert.Equal(EstadoHabilitacion.HABILITADA, habilitada.Estado);

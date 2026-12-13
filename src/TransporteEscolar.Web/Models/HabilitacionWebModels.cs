@@ -60,7 +60,12 @@ public sealed record HabilitacionDetalleDto(
     IReadOnlyList<string>? CeladoresAsignados = null,
     IReadOnlyList<string>? ColegiosAsignados = null,
     string? NumeroLicencia = null,
-    DateTimeOffset? FechaEmisionCredencial = null);
+    DateTimeOffset? FechaEmisionCredencial = null,
+    string? NumeroResolucion = null,
+    string? ResolucionPdfClave = null,
+    string? ResolucionPdfNombre = null,
+    string? ResolucionPdfSha256 = null,
+    DateTimeOffset? ResolucionEnviadaEn = null);
 
 public sealed record DashboardResumenDto(
     int TotalHabilitaciones,

@@ -1,8 +1,10 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using TransporteEscolar.Domain.Habilitaciones;
 using TransporteEscolar.Web.Models;
+using TransporteEscolar.Web.Persistence;
 using TransporteEscolar.Web.Security;
 using TransporteEscolar.Web.Services;
 
@@ -18,7 +20,11 @@ public sealed record DetalleDocOobVm(
     DetalleDocFilaVm Fila,
     GrupoDocumentalDto? Grupo);
 
-public sealed class DetalleModel(IHabilitacionesWebService servicio, IPadronService padron) : PageModel
+public sealed class DetalleModel(
+    IHabilitacionesWebService servicio,
+    IPadronService padron,
+    IAlmacenamientoResoluciones? almacenamiento = null,
+    INotificacionResolucionService? notificacion = null) : PageModel
 {
     public HabilitacionDetalleDto Habilitacion { get; private set; } = default!;
     public IReadOnlyList<PersonaPadronDto> PersonasDisponibles { get; private set; } = [];
@@ -350,5 +356,136 @@ public sealed class DetalleModel(IHabilitacionesWebService servicio, IPadronServ
         if (Response?.Headers is null) return;
         var payload = JsonSerializer.Serialize(new { mostrarToast = new { mensaje } });
         Response.Headers["HX-Trigger"] = payload;
+    }
+
+    public IActionResult OnPostEmitirResolucion(string id, string? numeroResolucion, string? motivo, IFormFile? archivoPdf)
+    {
+        var ctx = ServicioAutorizacion.ObtenerContexto(User);
+        if (ctx.EsContribuyente || !ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesRevisar))
+            return Forbid();
+
+        var hab = servicio.ObtenerPorId(id);
+        if (hab is null) return NotFound();
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab)) return Forbid();
+
+        string? pdfClave = null, pdfNombre = null, pdfSha = null;
+        if (archivoPdf is { Length: > 0 })
+        {
+            if (almacenamiento is null)
+            {
+                TempData["MensajeError"] = "El almacenamiento de resoluciones no está configurado.";
+                return RedirectToPage(new { id });
+            }
+
+            try
+            {
+                using var ms = new MemoryStream();
+                archivoPdf.CopyTo(ms);
+                var guardado = almacenamiento.GuardarPdf(id, archivoPdf.FileName, ms.ToArray());
+                pdfClave = guardado.Clave;
+                pdfNombre = guardado.NombreArchivo;
+                pdfSha = guardado.HashSha256;
+            }
+            catch (Exception ex)
+            {
+                TempData["MensajeError"] = ex.Message;
+                return RedirectToPage(new { id });
+            }
+        }
+
+        var usuario = User.Identity?.Name ?? "operador";
+        if (!servicio.EmitirResolucionConPdf(id, numeroResolucion, pdfClave, pdfNombre, pdfSha, motivo, usuario))
+        {
+            TempData["MensajeError"] = "No se pudo emitir la resolución en el estado actual.";
+            return RedirectToPage(new { id });
+        }
+
+        return RedirectToPage("/Habilitaciones/Constancia", new { id, emitida = true });
+    }
+
+    public IActionResult OnPostSubirResolucionPdf(string id, string? numeroResolucion, IFormFile? archivoPdf)
+    {
+        var ctx = ServicioAutorizacion.ObtenerContexto(User);
+        if (ctx.EsContribuyente || !ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesRevisar))
+            return Forbid();
+
+        var hab = servicio.ObtenerPorId(id);
+        if (hab is null) return NotFound();
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab)) return Forbid();
+
+        if (archivoPdf is null || archivoPdf.Length == 0)
+        {
+            TempData["MensajeError"] = "Seleccioná un archivo PDF de resolución para subir.";
+            return RedirectToPage(new { id });
+        }
+
+        if (almacenamiento is null)
+        {
+            TempData["MensajeError"] = "El almacenamiento de resoluciones no está configurado.";
+            return RedirectToPage(new { id });
+        }
+
+        try
+        {
+            using var ms = new MemoryStream();
+            archivoPdf.CopyTo(ms);
+            var guardado = almacenamiento.GuardarPdf(id, archivoPdf.FileName, ms.ToArray());
+            var usuario = User.Identity?.Name ?? "operador";
+            servicio.AdjuntarResolucionPdf(id, numeroResolucion, guardado.Clave, guardado.NombreArchivo, guardado.HashSha256, usuario);
+            TempData["Mensaje"] = $"PDF '{guardado.NombreArchivo}' cargado correctamente.";
+        }
+        catch (Exception ex)
+        {
+            TempData["MensajeError"] = ex.Message;
+        }
+
+        return RedirectToPage(new { id });
+    }
+
+    public IActionResult OnGetDescargarResolucion(string id)
+    {
+        var hab = servicio.ObtenerPorId(id);
+        if (hab is null) return NotFound();
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab)) return Forbid();
+
+        if (string.IsNullOrWhiteSpace(hab.ResolucionPdfClave) || almacenamiento is null)
+            return NotFound("No hay un PDF de resolución cargado para este expediente.");
+
+        var bytes = almacenamiento.ObtenerPdf(hab.ResolucionPdfClave);
+        if (bytes is null) return NotFound("No se encontró el archivo PDF en el almacenamiento.");
+
+        var nombre = string.IsNullOrWhiteSpace(hab.ResolucionPdfNombre) ? $"resolucion-{hab.Id}.pdf" : hab.ResolucionPdfNombre;
+        return File(bytes, "application/pdf", nombre);
+    }
+
+    public IActionResult OnPostEnviarResolucion(string id)
+    {
+        var ctx = ServicioAutorizacion.ObtenerContexto(User);
+        if (ctx.EsContribuyente || !ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesRevisar))
+            return Forbid();
+
+        var hab = servicio.ObtenerPorId(id);
+        if (hab is null) return NotFound();
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab)) return Forbid();
+
+        byte[]? pdfBytes = null;
+        if (!string.IsNullOrWhiteSpace(hab.ResolucionPdfClave) && almacenamiento is not null)
+        {
+            pdfBytes = almacenamiento.ObtenerPdf(hab.ResolucionPdfClave);
+        }
+
+        var eval = CredencialHabilitacionUi.Evaluar(hab);
+        var scheme = string.IsNullOrWhiteSpace(Request?.Scheme) ? "https" : Request.Scheme;
+        var host = Request?.Host.HasValue == true ? Request.Host.Value : "transporte.lanus.gob.ar";
+        var urlVerif = $"{scheme}://{host}/Verificar/{eval.CodigoVerificacion}";
+
+        var res = notificacion is not null
+            ? notificacion.EnviarResolucion(hab, urlVerif, pdfBytes, hab.ResolucionPdfNombre)
+            : new ResultadoEnvioResolucion(false, "Portal /MiHabilitacion", $"Resolución disponible en /MiHabilitacion para {hab.CorreoElectronico}.");
+
+        var usuario = User.Identity?.Name ?? "operador";
+        servicio.RegistrarEnvioResolucion(id, hab.CorreoElectronico, res.Canal, usuario);
+        TempData["Mensaje"] = res.Mensaje;
+        return RedirectToPage(new { id });
     }
 }

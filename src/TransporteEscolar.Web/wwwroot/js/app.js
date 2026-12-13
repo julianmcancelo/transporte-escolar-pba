@@ -1383,6 +1383,12 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    document.querySelectorAll("[data-print-page]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            window.print();
+        });
+    });
+
     inicializarAsistenteSolicitud();
     inicializarLogin();
 });

@@ -121,7 +121,16 @@ $zipMb = [math]::Round($zipBytes / 1MB, 2)
 Write-Host "   Paquete ZIP generado: $zipMb MB ($zipPath)"
 
 $accountId = (Invoke-AwsChecked -Arguments @("sts", "get-caller-identity", "--profile", $Profile, "--query", "Account", "--output", "text") -Contexto "sts get-caller-identity").Trim()
+$resolucionesBucket = "transporte-escolar-resoluciones-$accountId-$Region"
 Write-Host "3/6 Verificando recursos Always Free en $Region (proyecto $accountId)..." -ForegroundColor Cyan
+
+# Bucket S3 privado para PDFs de resoluciones (Block Public Access + SSE-S3)
+$s3Check = Invoke-AwsRaw -Arguments @("s3api", "head-bucket", "--bucket", $resolucionesBucket, "--region", $Region, "--profile", $Profile)
+if ($s3Check.ExitCode -ne 0) {
+    Write-Host "   Creando bucket S3 privado '$resolucionesBucket' en $Region..."
+    Invoke-AwsChecked -Arguments @("s3api", "create-bucket", "--bucket", $resolucionesBucket, "--region", $Region, "--create-bucket-configuration", "LocationConstraint=$Region", "--profile", $Profile) -Contexto "s3 create-bucket resoluciones" | Out-Null
+    Invoke-AwsChecked -Arguments @("s3api", "put-public-access-block", "--bucket", $resolucionesBucket, "--public-access-block-configuration", "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true", "--region", $Region, "--profile", $Profile) -Contexto "s3 block public access" | Out-Null
+}
 
 # Tabla DynamoDB (Standard, Provisioned 20 RCU / 20 WCU, dentro de los 25 RCU/WCU Always Free)
 $tblCheck = Invoke-AwsRaw -Arguments @("dynamodb", "describe-table", "--table-name", $TableName, "--region", $Region, "--profile", $Profile)
@@ -196,6 +205,15 @@ try {
                     "logs:PutLogEvents"
                 )
                 Resource = "arn:aws:logs:${Region}:${accountId}:log-group:${logGroupName}:*"
+            },
+            @{
+                Sid = "S3ResolucionesPdf"
+                Effect = "Allow"
+                Action = @(
+                    "s3:GetObject",
+                    "s3:PutObject"
+                )
+                Resource = "arn:aws:s3:::${resolucionesBucket}/resoluciones/*"
             }
         )
     } | ConvertTo-Json -Depth 5
@@ -238,6 +256,7 @@ try {
             DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY = "false"
             TZ = "America/Argentina/Buenos_Aires"
             JWT_SIGNING_KEY = $jwtSigningKey
+            RESOLUCIONES_S3_BUCKET = $resolucionesBucket
         }
     } | ConvertTo-Json -Depth 5
     [System.IO.File]::WriteAllText($envPath, $envJson, [System.Text.UTF8Encoding]::new($false))

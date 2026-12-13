@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using Amazon;
 using Amazon.DynamoDBv2;
+using Amazon.S3;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
@@ -109,6 +110,24 @@ else
 }
 
 builder.Services.AddSingleton<IQrVerificacionService, QrVerificacionService>();
+builder.Services.AddSingleton<INotificacionResolucionService, NotificacionResolucionService>();
+
+var bucketResoluciones = builder.Configuration["RESOLUCIONES_S3_BUCKET"]?.Trim();
+if (!string.IsNullOrWhiteSpace(bucketResoluciones))
+{
+    var awsRegionS3 = builder.Configuration["AWS_REGION"];
+    var regionS3 = !string.IsNullOrWhiteSpace(awsRegionS3)
+        ? RegionEndpoint.GetBySystemName(awsRegionS3)
+        : RegionEndpoint.USEast2;
+    builder.Services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(regionS3));
+    builder.Services.AddSingleton<IAlmacenamientoResoluciones>(sp =>
+        new S3AlmacenamientoResoluciones(sp.GetRequiredService<IAmazonS3>(), bucketResoluciones));
+}
+else
+{
+    var carpetaLocal = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "resoluciones");
+    builder.Services.AddSingleton<IAlmacenamientoResoluciones>(_ => new LocalAlmacenamientoResoluciones(carpetaLocal));
+}
 
 var app = builder.Build();
 

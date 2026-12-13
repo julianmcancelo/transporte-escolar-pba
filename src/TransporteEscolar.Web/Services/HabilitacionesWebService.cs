@@ -19,6 +19,9 @@ public interface IHabilitacionesWebService
     int MarcarTodosDocumentosPresentados(string id, string usuario);
     bool ActualizarVinculos(string id, IReadOnlyList<string> conductores, IReadOnlyList<string> celadores, IReadOnlyList<string> colegios, string usuario);
     bool EjecutarAccion(string id, AccionHabilitacion accion, string? motivo, string usuario);
+    bool EmitirResolucionConPdf(string id, string? numeroResolucion, string? pdfClave, string? pdfNombre, string? pdfSha256, string? motivo, string usuario);
+    bool AdjuntarResolucionPdf(string id, string? numeroResolucion, string pdfClave, string pdfNombre, string pdfSha256, string usuario);
+    bool RegistrarEnvioResolucion(string id, string correoDestino, string canal, string usuario);
     bool RegistrarImpresionCredencial(string id, string codigoVerificacion, string numeroLicencia, string usuario);
 }
 
@@ -297,7 +300,12 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
             h.CeladoresAsignados.ToList(),
             h.ColegiosAsignados.ToList(),
             h.NumeroLicencia,
-            h.FechaEmisionCredencial);
+            h.FechaEmisionCredencial,
+            h.NumeroResolucion,
+            h.ResolucionPdfClave,
+            h.ResolucionPdfNombre,
+            h.ResolucionPdfSha256,
+            h.ResolucionEnviadaEn);
 
     public HabilitacionDetalleDto? ObtenerPorCodigoVerificacion(string codigo)
     {
@@ -354,7 +362,9 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
                 if (!coincideHab) continue;
 
                 var expNorm = CompactoAlfanumerico(h.NumeroExpediente);
-                if (expNorm != resNorm) continue;
+                var resolNorm = CompactoAlfanumerico(h.NumeroResolucion);
+                var coincideRes = expNorm == resNorm || (!string.IsNullOrEmpty(resolNorm) && resolNorm == resNorm);
+                if (!coincideRes) continue;
 
                 var cuitAlmacenado = SoloDigitos(h.CuitCuil);
                 var coincideDni = cuitAlmacenado == dniDig
@@ -570,7 +580,7 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
                 AccionHabilitacion.Rechazar when h.Estado == EstadoHabilitacion.EN_REVISION => EstadoHabilitacion.RECHAZADA,
                 AccionHabilitacion.Desistir when h.Estado is EstadoHabilitacion.PRESENTADA or EstadoHabilitacion.OBSERVADA => EstadoHabilitacion.DESISTIDA,
                 AccionHabilitacion.DictamenFavorable when h.Estado == EstadoHabilitacion.EN_REVISION => EstadoHabilitacion.DICTAMEN_FAVORABLE,
-                AccionHabilitacion.EmitirResolucion when h.Estado == EstadoHabilitacion.DICTAMEN_FAVORABLE => EstadoHabilitacion.RESOLUCION_EMITIDA,
+                AccionHabilitacion.EmitirResolucion when h.Estado == EstadoHabilitacion.DICTAMEN_FAVORABLE => EstadoHabilitacion.HABILITADA,
                 AccionHabilitacion.Notificar when h.Estado == EstadoHabilitacion.RESOLUCION_EMITIDA => EstadoHabilitacion.HABILITADA,
                 AccionHabilitacion.Suspender when h.Estado == EstadoHabilitacion.HABILITADA => EstadoHabilitacion.SUSPENDIDA,
                 AccionHabilitacion.Reactivar when h.Estado == EstadoHabilitacion.SUSPENDIDA => EstadoHabilitacion.HABILITADA,
@@ -600,6 +610,109 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
                 : $"Transición a {EstadoHabilitacionUi.ObtenerInsignia(nuevoEstado).Texto}. Motivo: {motivo.Trim()}";
 
             h.Auditoria.Add(new RegistroAuditoriaDto(h.UltimaActualizacion, usuario, accion.ToString(), detalle));
+            PersistirEntidad(h);
+            return true;
+        }
+    }
+
+    public bool EmitirResolucionConPdf(
+        string id,
+        string? numeroResolucion,
+        string? pdfClave,
+        string? pdfNombre,
+        string? pdfSha256,
+        string? motivo,
+        string usuario)
+    {
+        var h = ObtenerEntidad(id);
+        if (h is null) return false;
+
+        lock (h.SyncRoot)
+        {
+            if (h.Estado is not (EstadoHabilitacion.DICTAMEN_FAVORABLE or EstadoHabilitacion.RESOLUCION_EMITIDA))
+            {
+                return false;
+            }
+
+            h.Estado = EstadoHabilitacion.HABILITADA;
+            h.UltimaActualizacion = DateTimeOffset.UtcNow;
+            AsignarLicenciaArt10SiFalta(h);
+            h.FechaEmisionCredencial ??= h.UltimaActualizacion;
+            h.VencimientoHabilitacion ??= DateOnly.FromDateTime(DateTime.Today.AddYears(1));
+
+            if (!string.IsNullOrWhiteSpace(numeroResolucion))
+                h.NumeroResolucion = numeroResolucion.Trim().ToUpperInvariant();
+
+            if (!string.IsNullOrWhiteSpace(pdfClave))
+            {
+                h.ResolucionPdfClave = pdfClave;
+                h.ResolucionPdfNombre = pdfNombre;
+                h.ResolucionPdfSha256 = pdfSha256;
+            }
+
+            var extraRes = string.IsNullOrWhiteSpace(h.NumeroResolucion) ? "" : $" ({h.NumeroResolucion})";
+            var extraPdf = string.IsNullOrWhiteSpace(h.ResolucionPdfNombre) ? "" : $" · PDF: {h.ResolucionPdfNombre}";
+            var extraMotivo = string.IsNullOrWhiteSpace(motivo) ? "" : $" · {motivo.Trim()}";
+
+            h.Auditoria.Add(new RegistroAuditoriaDto(
+                h.UltimaActualizacion,
+                usuario,
+                "Emisión de resolución y vigencia",
+                $"Resolución emitida{extraRes}; trámite finalizado en estado Habilitada (Lic. {h.NumeroLicencia}){extraPdf}{extraMotivo}."));
+
+            PersistirEntidad(h);
+            return true;
+        }
+    }
+
+    public bool AdjuntarResolucionPdf(
+        string id,
+        string? numeroResolucion,
+        string pdfClave,
+        string pdfNombre,
+        string pdfSha256,
+        string usuario)
+    {
+        var h = ObtenerEntidad(id);
+        if (h is null) return false;
+
+        lock (h.SyncRoot)
+        {
+            if (!string.IsNullOrWhiteSpace(numeroResolucion))
+                h.NumeroResolucion = numeroResolucion.Trim().ToUpperInvariant();
+
+            h.ResolucionPdfClave = pdfClave;
+            h.ResolucionPdfNombre = pdfNombre;
+            h.ResolucionPdfSha256 = pdfSha256;
+            h.UltimaActualizacion = DateTimeOffset.UtcNow;
+
+            h.Auditoria.Add(new RegistroAuditoriaDto(
+                h.UltimaActualizacion,
+                usuario,
+                "Resolución PDF cargada",
+                $"Archivo {pdfNombre} cargado (SHA-256: {pdfSha256[..Math.Min(12, pdfSha256.Length)]}…)."));
+
+            PersistirEntidad(h);
+            return true;
+        }
+    }
+
+    public bool RegistrarEnvioResolucion(string id, string correoDestino, string canal, string usuario)
+    {
+        var h = ObtenerEntidad(id);
+        if (h is null) return false;
+
+        lock (h.SyncRoot)
+        {
+            var ahora = DateTimeOffset.UtcNow;
+            h.ResolucionEnviadaEn = ahora;
+            h.UltimaActualizacion = ahora;
+            h.Auditoria.Add(new RegistroAuditoriaDto(
+                ahora,
+                usuario,
+                "Envío de resolución",
+                $"Resolución enviada a {correoDestino} ({canal})."));
+
             PersistirEntidad(h);
             return true;
         }
@@ -829,6 +942,11 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
         public DateTimeOffset UltimaActualizacion { get; set; }
         public string? NumeroLicencia { get; set; }
         public DateTimeOffset? FechaEmisionCredencial { get; set; }
+        public string? NumeroResolucion { get; set; }
+        public string? ResolucionPdfClave { get; set; }
+        public string? ResolucionPdfNombre { get; set; }
+        public string? ResolucionPdfSha256 { get; set; }
+        public DateTimeOffset? ResolucionEnviadaEn { get; set; }
         public string? ConductorAsignado { get; set; }
         public string? CeladorAsignado { get; set; }
         public string? ColegioAsignado { get; set; }

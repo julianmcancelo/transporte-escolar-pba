@@ -101,7 +101,6 @@ public sealed class DynamoDbPersistenciaTests
         Assert.True(s2.EjecutarAccion(creada.Id, AccionHabilitacion.TomarRevision, null, "revisor"));
         Assert.True(s2.EjecutarAccion(creada.Id, AccionHabilitacion.DictamenFavorable, "Cumple requisitos", "revisor"));
         Assert.True(s2.EjecutarAccion(creada.Id, AccionHabilitacion.EmitirResolucion, null, "revisor"));
-        Assert.True(s2.EjecutarAccion(creada.Id, AccionHabilitacion.Notificar, null, "admin"));
 
         var s3 = new HabilitacionesWebService(store);
         var habilitada = s3.ObtenerPorId(creada.Id);

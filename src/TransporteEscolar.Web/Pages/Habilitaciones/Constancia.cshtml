@@ -1,0 +1,148 @@
+@page "{id}"
+@using TransporteEscolar.Web.Models
+@model TransporteEscolar.Web.Pages.Habilitaciones.ConstanciaModel
+@{
+    ViewData["Title"] = $"Constancia {Model.Habilitacion.NumeroExpediente}";
+    var h = Model.Habilitacion;
+    var ev = Model.Evaluacion;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/constancia.css" asp-append-version="true" />
+}
+
+<section class="const-page">
+    <div class="const-toolbar print:hidden">
+        <a asp-page="/Habilitaciones/Detalle" asp-route-id="@h.Id" class="const-back">&larr; Volver al expediente</a>
+        <div class="const-actions">
+            @if (!string.IsNullOrWhiteSpace(h.ResolucionPdfClave))
+            {
+                <a asp-page="/Habilitaciones/Detalle"
+                   asp-page-handler="DescargarResolucion"
+                   asp-route-id="@h.Id"
+                   class="const-btn const-btn--sec">
+                    Descargar PDF Resolución
+                </a>
+            }
+            <a asp-page="/Habilitaciones/Credencial" asp-route-id="@h.Id" class="const-btn const-btn--sec">
+                Ver Credencial CR80
+            </a>
+            <button type="button" data-print-page class="const-btn const-btn--pri">
+                Imprimir Constancia / QR
+            </button>
+        </div>
+    </div>
+
+    @if (Model.RecienEmitida && ev.EsValida)
+    {
+        <div role="status" class="const-banner-ok print:hidden">
+            <span class="const-banner-ok__ico" aria-hidden="true">✓</span>
+            <div>
+                <strong>¡Habilitación emitida y vigente!</strong>
+                <p>El trámite finalizó correctamente. Ya podés imprimir esta constancia con código QR o enviarla al titular.</p>
+            </div>
+        </div>
+    }
+
+    <article class="const-sheet" aria-label="Constancia oficial de habilitación">
+        <div class="const-sheet__stripe" aria-hidden="true">
+            <span class="s1"></span><span class="s2"></span><span class="s3"></span>
+        </div>
+
+        <header class="const-sheet__head">
+            <div>
+                <p class="const-org">Lanús Gobierno · Dirección General de Movilidad y Transporte</p>
+                <h1 class="const-title">Constancia de Habilitación Vigente</h1>
+                <p class="const-norma">Transporte Escolar · Resolución N° 122/2018 SSTRANSPMIYSPGP (PBA)</p>
+            </div>
+            <div class="const-visto @(ev.EsValida ? "is-ok" : "is-warn")">
+                <span class="const-visto__check" aria-hidden="true">@(ev.EsValida ? "✓" : "!")</span>
+                <span>@(ev.EsValida ? "VISTO BUENO · VIGENTE" : ev.EstadoTexto.ToUpperInvariant())</span>
+            </div>
+        </header>
+
+        <div class="const-main">
+            <div class="const-datos">
+                <dl class="const-grid">
+                    <div>
+                        <dt>N° de Habilitación (Art. 10)</dt>
+                        <dd class="const-mono const-big">@ev.NumeroLicenciaTexto</dd>
+                    </div>
+                    <div>
+                        <dt>N° de Resolución</dt>
+                        <dd class="const-mono">@(h.NumeroResolucion ?? h.NumeroExpediente)</dd>
+                    </div>
+                    <div>
+                        <dt>N° de Expediente</dt>
+                        <dd class="const-mono">@h.NumeroExpediente</dd>
+                    </div>
+                    <div>
+                        <dt>Vigencia</dt>
+                        <dd><strong>@ev.VigenciaTexto</strong></dd>
+                    </div>
+                    <div class="const-full">
+                        <dt>Titular habilitado</dt>
+                        <dd><strong>@h.TitularNombre</strong> · CUIT/DNI <span class="const-mono">@h.CuitCuil</span></dd>
+                    </div>
+                    <div>
+                        <dt>Alcance y Jurisdicción</dt>
+                        <dd>@ev.AlcanceTexto</dd>
+                    </div>
+                    <div>
+                        <dt>Domicilio legal</dt>
+                        <dd>@h.DomicilioLegal</dd>
+                    </div>
+                </dl>
+
+                @if (h.Unidades.Count > 0)
+                {
+                    <div class="const-block">
+                        <h2>Unidades habilitadas</h2>
+                        <ul class="const-unidades">
+                            @foreach (var u in h.Unidades)
+                            {
+                                <li>
+                                    <span class="const-patente">@DetalleExpedienteUi.FormatearPatente(u.Dominio)</span>
+                                    <span><strong>@u.MarcaModelo</strong> · Año @u.AnioFabricacion · @u.CapacidadAsientos asientos · VTV @u.VencimientoVtv.ToString("dd/MM/yyyy")</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <div class="const-block const-nomina">
+                    <div>
+                        <h3>Choferes D2</h3>
+                        <p>@(ev.Conductores.Count > 0 ? string.Join(" · ", ev.Conductores) : "Según nómina en legajo")</p>
+                    </div>
+                    <div>
+                        <h3>Celadores</h3>
+                        <p>@(ev.Celadores.Count > 0 ? string.Join(" · ", ev.Celadores) : "Según nómina en legajo")</p>
+                    </div>
+                    <div>
+                        <h3>Establecimientos</h3>
+                        <p>@(ev.Colegios.Count > 0 ? string.Join(" · ", ev.Colegios) : "Según recorrido autorizado")</p>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="const-qr-panel" aria-label="Código QR de verificación pública">
+                <div class="const-qr-frame">
+                    @Html.Raw(Model.QrSvg)
+                </div>
+                <p class="const-qr-label">Escaneá para verificar autenticidad</p>
+                <p class="const-qr-code const-mono">@ev.CodigoVerificacion</p>
+                <p class="const-qr-url">@Model.UrlVerificacion</p>
+            </aside>
+        </div>
+
+        <footer class="const-sheet__foot">
+            <span>Emitido el @ev.FechaEmisionTexto</span>
+            @if (!string.IsNullOrWhiteSpace(h.ResolucionPdfSha256))
+            {
+                <span class="const-mono">SHA-256 PDF: @h.ResolucionPdfSha256[..Math.Min(16, h.ResolucionPdfSha256.Length)]…</span>
+            }
+            <span>Verificación pública: /Verificar</span>
+        </footer>
+    </article>
+</section>

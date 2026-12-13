@@ -1,0 +1,284 @@
+.const-page {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.const-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.const-back {
+    font-size: 14px;
+    font-weight: 700;
+    color: #00699C;
+    text-decoration: none;
+}
+
+.const-back:hover { text-decoration: underline; }
+
+.const-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.const-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+}
+
+.const-btn--pri {
+    background: #00699C;
+    color: #FFFFFF;
+}
+
+.const-btn--pri:hover { background: #00517A; }
+
+.const-btn--sec {
+    background: #FFFFFF;
+    color: #1B2328;
+    border-color: #C5D0D6;
+}
+
+.const-btn--sec:hover { background: #F2F6F8; }
+
+.const-banner-ok {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    border-radius: 16px;
+    background: #E5F4EC;
+    border: 1px solid #8FD0AC;
+    color: #145332;
+}
+
+.const-banner-ok__ico {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    background: #1E7A4C;
+    color: #FFFFFF;
+    font-size: 18px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.const-banner-ok p { margin: 2px 0 0; font-size: 13px; }
+
+.const-sheet {
+    background: #FFFFFF;
+    border: 1px solid #DCE3E8;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(27, 35, 40, 0.08);
+}
+
+.const-sheet__stripe {
+    height: 6px;
+    display: flex;
+}
+
+.const-sheet__stripe .s1, .const-sheet__stripe .s3 { flex: 3; background: #009FE3; }
+.const-sheet__stripe .s2 { flex: 1; background: #FFFFFF; }
+
+.const-sheet__head {
+    background: #2B3034;
+    color: #FFFFFF;
+    padding: 24px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.const-org {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #7FD3F7;
+}
+
+.const-title {
+    margin: 4px 0 2px;
+    font-family: "Sora", sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.const-norma { margin: 0; font-size: 13px; color: #D5DCE0; }
+
+.const-visto {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+}
+
+.const-visto.is-ok { background: #1E7A4C; color: #FFFFFF; }
+.const-visto.is-warn { background: #FFF2DC; color: #7A4200; }
+
+.const-main {
+    padding: 26px 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(220px, 0.75fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.const-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+    margin: 0;
+}
+
+.const-full { grid-column: 1 / -1; }
+
+.const-grid dt {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #55616A;
+}
+
+.const-grid dd {
+    margin: 3px 0 0;
+    font-size: 14px;
+    color: #1B2328;
+}
+
+.const-mono { font-family: "IBM Plex Mono", monospace; }
+.const-big { font-size: 20px; font-weight: 700; color: #00699C; }
+
+.const-block {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #E5ECF0;
+}
+
+.const-block h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #41505A;
+}
+
+.const-unidades {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.const-unidades li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.const-patente {
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1.5px solid #1B2328;
+    background: #F7FAFB;
+}
+
+.const-nomina {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.const-nomina h3 {
+    margin: 0 0 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #55616A;
+}
+
+.const-nomina p { margin: 0; font-size: 12px; color: #1B2328; line-height: 1.45; }
+
+.const-qr-panel {
+    border: 1.5px solid #DCE3E8;
+    border-radius: 16px;
+    padding: 18px;
+    background: #F8FBFD;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+}
+
+.const-qr-frame {
+    width: 184px;
+    height: 184px;
+    padding: 10px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    border: 1px solid #DCE3E8;
+}
+
+.const-qr-frame svg { width: 100%; height: 100%; display: block; }
+.const-qr-label { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: #1B2328; }
+.const-qr-code { margin: 0; font-size: 14px; font-weight: 700; color: #00699C; }
+.const-qr-url { margin: 0; font-size: 10px; color: #55616A; word-break: break-all; }
+
+.const-sheet__foot {
+    padding: 14px 28px;
+    background: #F2F6F8;
+    border-top: 1px solid #DCE3E8;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: #41505A;
+}
+
+@media (max-width: 780px) {
+    .const-main { grid-template-columns: 1fr; }
+    .const-nomina { grid-template-columns: 1fr; }
+}
+
+@media print {
+    body { background: #FFFFFF !important; }
+    .const-sheet { box-shadow: none !important; border: 1px solid #1B2328 !important; border-radius: 0 !important; }
+    .const-sheet__head, .const-visto.is-ok { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

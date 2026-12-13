@@ -185,6 +185,45 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Aislamiento estricto del portal Contribuyente: bloquea cualquier ruta administrativa
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true
+        && context.User.IsInRole(RolesSistema.Contribuyente))
+    {
+        var path = context.Request.Path.Value ?? "/";
+        var handler = context.Request.Query["handler"].ToString();
+        var esDescargaPdf = HttpMethods.IsGet(context.Request.Method)
+            && path.StartsWith("/Habilitaciones/Detalle/", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(handler, "DescargarResolucion", StringComparison.OrdinalIgnoreCase);
+
+        var permitida = esDescargaPdf
+            || path.StartsWith("/MiHabilitacion", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Habilitaciones/Constancia", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Habilitaciones/Credencial", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Verificar", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Cuenta/Salir", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Cuenta/Denegado", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Cuenta/AccesoContribuyente", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Cuenta/Ingresar", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/v1/mi-habilitacion", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/v1/auth", StringComparison.OrdinalIgnoreCase);
+
+        if (!permitida)
+        {
+            if (HttpMethods.IsGet(context.Request.Method))
+            {
+                context.Response.Redirect("/MiHabilitacion");
+                return;
+            }
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+    }
+
+    await next();
+});
+
 app.MapRazorPages();
 
 // Endpoints mínimos de API

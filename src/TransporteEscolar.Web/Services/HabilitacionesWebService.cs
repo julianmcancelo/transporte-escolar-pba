@@ -9,7 +9,8 @@ namespace TransporteEscolar.Web.Services;
 public interface IHabilitacionesWebService
 {
     DashboardResumenDto ObtenerDashboard(string? partido = null);
-    IReadOnlyList<HabilitacionResumenDto> Listar(EstadoHabilitacion? estado = null, string? busqueda = null, string? partido = null);
+    IReadOnlyList<HabilitacionResumenDto> Listar(EstadoHabilitacion? estado = null, string? busqueda = null, string? partido = null, string? cuitCuil = null);
+    IReadOnlyList<HabilitacionDetalleDto> ListarPorTitularCuit(string cuitCuil);
     HabilitacionDetalleDto? ObtenerPorId(string id);
     HabilitacionDetalleDto? ObtenerPorCodigoVerificacion(string codigo);
     HabilitacionDetalleDto Crear(CrearHabilitacionInput input, string usuario);
@@ -123,6 +124,25 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
         return !string.IsNullOrEmpty(normRegistro) && normRegistro == normFiltro;
     }
 
+    private static string NormalizarDigitos(string? texto) =>
+        string.IsNullOrWhiteSpace(texto) ? string.Empty : new string(texto.Where(char.IsDigit).ToArray());
+
+    private static bool CoincideCuit(string? cuitRegistro, string? cuitFiltro)
+    {
+        if (string.IsNullOrWhiteSpace(cuitFiltro))
+        {
+            return true;
+        }
+
+        var digitosFiltro = NormalizarDigitos(cuitFiltro);
+        if (string.IsNullOrEmpty(digitosFiltro))
+        {
+            return false;
+        }
+
+        return NormalizarDigitos(cuitRegistro) == digitosFiltro;
+    }
+
     public DashboardResumenDto ObtenerDashboard(string? partido = null)
     {
         var todas = ObtenerTodas()
@@ -183,10 +203,11 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
             alertas);
     }
 
-    public IReadOnlyList<HabilitacionResumenDto> Listar(EstadoHabilitacion? estado = null, string? busqueda = null, string? partido = null)
+    public IReadOnlyList<HabilitacionResumenDto> Listar(EstadoHabilitacion? estado = null, string? busqueda = null, string? partido = null, string? cuitCuil = null)
     {
         var query = ObtenerTodas()
-            .Where(h => CoincidePartido(h.Partido, partido));
+            .Where(h => CoincidePartido(h.Partido, partido))
+            .Where(h => CoincideCuit(h.CuitCuil, cuitCuil));
 
         if (estado.HasValue)
         {
@@ -218,6 +239,28 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
                 h.VencimientoHabilitacion,
                 h.UltimaActualizacion))
             .ToList();
+    }
+
+    public IReadOnlyList<HabilitacionDetalleDto> ListarPorTitularCuit(string cuitCuil)
+    {
+        var digitos = NormalizarDigitos(cuitCuil);
+        if (string.IsNullOrEmpty(digitos))
+        {
+            return [];
+        }
+
+        var resultado = new List<HabilitacionDetalleDto>();
+        foreach (var h in ObtenerTodas()
+            .Where(x => NormalizarDigitos(x.CuitCuil) == digitos)
+            .OrderByDescending(x => x.UltimaActualizacion))
+        {
+            lock (h.SyncRoot)
+            {
+                resultado.Add(MapearDetalle(h));
+            }
+        }
+
+        return resultado;
     }
 
     public HabilitacionDetalleDto? ObtenerPorId(string id)

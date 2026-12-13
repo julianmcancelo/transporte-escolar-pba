@@ -51,7 +51,8 @@ public sealed record VehiculoPadronDto(
     DateOnly VencimientoDesinfeccion,
     string? TitularId,
     string? TitularNombre,
-    bool Activo)
+    bool Activo,
+    string Partido = "Lanús")
 {
     public string MarcaModelo => $"{Marca} {Modelo}".Trim();
 }
@@ -109,7 +110,8 @@ public sealed record CrearVehiculoPadronInput(
     DateOnly VencimientoPoliza,
     DateOnly VencimientoDesinfeccion,
     string? TitularId = null,
-    bool EsRenovacionComunalConExcepcion = false);
+    bool EsRenovacionComunalConExcepcion = false,
+    string Partido = "Lanús");
 
 public sealed record CrearColegioPadronInput(
     string Cue,

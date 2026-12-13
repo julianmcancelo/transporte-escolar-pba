@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
+using TransporteEscolar.Web.Models;
 using TransporteEscolar.Web.Persistence;
 
 namespace TransporteEscolar.Web.Services;
@@ -8,21 +9,38 @@ namespace TransporteEscolar.Web.Services;
 public static class ClaimsSistema
 {
     public const string Partido = "partido";
+    public const string CuitCuil = "cuit_cuil";
 
     public static string? ObtenerPartidoJurisdiccion(this ClaimsPrincipal? user)
     {
         var valor = user?.FindFirstValue(Partido)?.Trim();
         return string.IsNullOrWhiteSpace(valor) ? null : valor;
     }
+
+    public static string? ObtenerCuitCuil(this ClaimsPrincipal? user)
+    {
+        var valor = user?.FindFirstValue(CuitCuil)?.Trim();
+        return string.IsNullOrWhiteSpace(valor) ? null : valor;
+    }
 }
 
 public static class RolesSistema
 {
+    public const string SuperAdmin = "SuperAdmin";
+    public const string AdminPartido = "AdminPartido";
     public const string Administrador = "Administrador";
     public const string Revisor = "Revisor";
+    public const string Operador = "Operador";
     public const string Consulta = "Consulta";
+    public const string Contribuyente = "Contribuyente";
 
-    public static readonly string[] Todos = [Administrador, Revisor, Consulta];
+    public static readonly string[] Todos = [SuperAdmin, AdminPartido, Revisor, Operador, Consulta, Contribuyente];
+
+    public static bool EsRolValido(string? rol) =>
+        !string.IsNullOrWhiteSpace(rol) && (Todos.Contains(rol) || rol == Administrador);
+
+    public static bool EsSuperAdmin(string? rol) =>
+        rol is SuperAdmin or Administrador;
 }
 
 public sealed class UsuarioSistema
@@ -32,6 +50,7 @@ public sealed class UsuarioSistema
     public string Email { get; init; } = string.Empty;
     public string Rol { get; set; } = RolesSistema.Consulta;
     public string? Partido { get; set; }
+    public string? CuitCuil { get; set; }
     public bool Activo { get; set; } = true;
     public string PasswordHash { get; set; } = string.Empty;
     public DateTimeOffset CreadoEn { get; init; } = DateTimeOffset.UtcNow;
@@ -40,10 +59,11 @@ public sealed class UsuarioSistema
 public interface IUsuariosService
 {
     UsuarioSistema? Autenticar(string email, string password);
-    IReadOnlyList<UsuarioSistema> Listar();
-    (bool Exito, string? Error, UsuarioSistema? Usuario) Crear(string nombre, string email, string rol, string password, string? partido = null);
+    IReadOnlyList<UsuarioSistema> Listar(string? partidoFiltro = null);
+    (bool Exito, string? Error, UsuarioSistema? Usuario) Crear(string nombre, string email, string rol, string password, string? partido = null, string? cuitCuil = null);
     (bool Exito, string? Error) CambiarRol(Guid id, string nuevoRol);
     (bool Exito, string? Error) CambiarPartido(Guid id, string? partido);
+    (bool Exito, string? Error) CambiarCuitCuil(Guid id, string? cuitCuil);
     (bool Exito, string? Error) CambiarEstado(Guid id, bool activo);
 }
 
@@ -79,13 +99,13 @@ public sealed class UsuariosService : IUsuariosService
     {
         return
         [
-            CrearUsuarioInicial("Administrador General", "admin@transporte.gba.gob.ar", RolesSistema.Administrador, "Admin2026!", null),
+            CrearUsuarioInicial("Administrador General", "admin@transporte.gba.gob.ar", RolesSistema.SuperAdmin, "Admin2026!", null),
             CrearUsuarioInicial("Revisor Técnico", "revisor@transporte.gba.gob.ar", RolesSistema.Revisor, "Revisor2026!", "Lanús"),
             CrearUsuarioInicial("Operador Consulta", "consulta@transporte.gba.gob.ar", RolesSistema.Consulta, "Consulta2026!", "Lanús")
         ];
     }
 
-    private UsuarioSistema CrearUsuarioInicial(string nombre, string email, string rol, string password, string? partido)
+    private UsuarioSistema CrearUsuarioInicial(string nombre, string email, string rol, string password, string? partido, string? cuitCuil = null)
     {
         var usuario = new UsuarioSistema
         {
@@ -93,6 +113,7 @@ public sealed class UsuariosService : IUsuariosService
             Email = email.Trim().ToLowerInvariant(),
             Rol = rol,
             Partido = NormalizarPartido(partido),
+            CuitCuil = NormalizarCuitCuil(cuitCuil),
             Activo = true
         };
         usuario.PasswordHash = _hasher.HashPassword(usuario, password);
@@ -102,6 +123,12 @@ public sealed class UsuariosService : IUsuariosService
     private static string? NormalizarPartido(string? partido)
     {
         var limpio = partido?.Trim();
+        return string.IsNullOrWhiteSpace(limpio) ? null : limpio;
+    }
+
+    private static string? NormalizarCuitCuil(string? cuitCuil)
+    {
+        var limpio = cuitCuil?.Trim();
         return string.IsNullOrWhiteSpace(limpio) ? null : limpio;
     }
 
@@ -131,11 +158,21 @@ public sealed class UsuariosService : IUsuariosService
         return usuario;
     }
 
-    public IReadOnlyList<UsuarioSistema> Listar()
+    public IReadOnlyList<UsuarioSistema> Listar(string? partidoFiltro = null)
     {
         IEnumerable<UsuarioSistema> origen = _store is not null
             ? _store.Listar<UsuarioSistema>(PkUsuario)
             : _usuarios.Values;
+
+        if (!string.IsNullOrWhiteSpace(partidoFiltro))
+        {
+            var normFiltro = DetalleExpedienteUi.NormalizarTextoBusqueda(partidoFiltro);
+            origen = origen.Where(u =>
+            {
+                var normUsuario = DetalleExpedienteUi.NormalizarTextoBusqueda(u.Partido);
+                return !string.IsNullOrEmpty(normUsuario) && normUsuario == normFiltro;
+            });
+        }
 
         return origen
             .OrderBy(u => u.CreadoEn)
@@ -148,7 +185,8 @@ public sealed class UsuariosService : IUsuariosService
         string email,
         string rol,
         string password,
-        string? partido = null)
+        string? partido = null,
+        string? cuitCuil = null)
     {
         if (string.IsNullOrWhiteSpace(nombre))
             return (false, "El nombre es obligatorio.", null);
@@ -156,8 +194,11 @@ public sealed class UsuariosService : IUsuariosService
         if (string.IsNullOrWhiteSpace(email))
             return (false, "El correo electrónico es obligatorio.", null);
 
-        if (!RolesSistema.Todos.Contains(rol))
+        if (!RolesSistema.EsRolValido(rol))
             return (false, "El rol seleccionado no es válido.", null);
+
+        if (rol == RolesSistema.Contribuyente && string.IsNullOrWhiteSpace(cuitCuil))
+            return (false, "El CUIT/CUIL o DNI es obligatorio para cuentas de Contribuyente.", null);
 
         if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
             return (false, "La contraseña debe tener al menos 8 caracteres.", null);
@@ -172,6 +213,7 @@ public sealed class UsuariosService : IUsuariosService
             Email = normalizado,
             Rol = rol,
             Partido = NormalizarPartido(partido),
+            CuitCuil = NormalizarCuitCuil(cuitCuil),
             Activo = true
         };
         usuario.PasswordHash = _hasher.HashPassword(usuario, password);
@@ -189,7 +231,7 @@ public sealed class UsuariosService : IUsuariosService
 
     public (bool Exito, string? Error) CambiarRol(Guid id, string nuevoRol)
     {
-        if (!RolesSistema.Todos.Contains(nuevoRol))
+        if (!RolesSistema.EsRolValido(nuevoRol))
             return (false, "El rol seleccionado no es válido.");
 
         var usuario = _store is not null
@@ -218,6 +260,24 @@ public sealed class UsuariosService : IUsuariosService
             return (false, "Usuario no encontrado.");
 
         usuario.Partido = NormalizarPartido(partido);
+        if (_store is not null)
+        {
+            _store.Guardar(PkUsuario, usuario.Id.ToString(), usuario);
+        }
+
+        return (true, null);
+    }
+
+    public (bool Exito, string? Error) CambiarCuitCuil(Guid id, string? cuitCuil)
+    {
+        var usuario = _store is not null
+            ? _store.Obtener<UsuarioSistema>(PkUsuario, id.ToString())
+            : (_usuarios.TryGetValue(id, out var u) ? u : null);
+
+        if (usuario is null)
+            return (false, "Usuario no encontrado.");
+
+        usuario.CuitCuil = NormalizarCuitCuil(cuitCuil);
         if (_store is not null)
         {
             _store.Guardar(PkUsuario, usuario.Id.ToString(), usuario);

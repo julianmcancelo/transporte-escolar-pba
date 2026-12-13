@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using TransporteEscolar.Web.Models;
+using TransporteEscolar.Web.Security;
 using TransporteEscolar.Web.Services;
 
 namespace TransporteEscolar.Web.Pages.Habilitaciones;
@@ -23,6 +24,7 @@ public sealed class CredencialModel(
     {
         var item = servicio.ObtenerPorId(id);
         if (item is null) return NotFound();
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, item)) return Forbid();
 
         Habilitacion = item;
         var conductores = CredencialHabilitacionUi.ResolverVinculos(
@@ -52,6 +54,7 @@ public sealed class CredencialModel(
     {
         var item = servicio.ObtenerPorId(id);
         if (item is null) return NotFound();
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, item)) return Forbid();
 
         var conductores = CredencialHabilitacionUi.ResolverVinculos(
             item.ConductoresAsignados,

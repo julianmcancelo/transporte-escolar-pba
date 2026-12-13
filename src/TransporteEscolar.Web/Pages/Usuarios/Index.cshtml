@@ -21,7 +21,7 @@
               hx-post="?handler=Crear"
               hx-target="#usuarios-contenedor"
               hx-swap="outerHTML"
-              class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+              class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-7">
             @Html.AntiForgeryToken()
             <div>
                 <label asp-for="NuevoUsuario.Nombre" class="block text-xs font-medium text-slate-700">Nombre completo</label>
@@ -44,7 +44,7 @@
                 <label asp-for="NuevoUsuario.Rol" class="block text-xs font-medium text-slate-700">Rol</label>
                 <select asp-for="NuevoUsuario.Rol"
                         class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none">
-                    @foreach (var rol in RolesSistema.Todos)
+                    @foreach (var rol in Model.RolesPermitidos)
                     {
                         <option value="@rol">@rol</option>
                     }
@@ -53,14 +53,32 @@
 
             <div>
                 <label asp-for="NuevoUsuario.Partido" class="block text-xs font-medium text-slate-700">Partido / Jurisdicción</label>
-                <select asp-for="NuevoUsuario.Partido"
-                        class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none">
-                    <option value="">Todos (Provincia)</option>
-                    @foreach (var partido in CrearModel.PartidosPba)
-                    {
-                        <option value="@partido">@partido</option>
-                    }
-                </select>
+                @if (Model.EsSuperAdmin)
+                {
+                    <select asp-for="NuevoUsuario.Partido"
+                            class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none">
+                        <option value="">Todos (Provincia)</option>
+                        @foreach (var partido in CrearModel.PartidosPba)
+                        {
+                            <option value="@partido">@partido</option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <input type="text"
+                           name="NuevoUsuario.Partido"
+                           value="@Model.PartidoRestringido"
+                           readonly
+                           class="mt-1 block w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700 focus:outline-none" />
+                }
+            </div>
+
+            <div>
+                <label asp-for="NuevoUsuario.CuitCuil" class="block text-xs font-medium text-slate-700">CUIT/CUIL (obligatorio para Contribuyente)</label>
+                <input asp-for="NuevoUsuario.CuitCuil"
+                       placeholder="20-12345678-9"
+                       class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none" />
             </div>
 
             <div>

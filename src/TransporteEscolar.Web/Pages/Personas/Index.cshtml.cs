@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using TransporteEscolar.Domain.Habilitaciones;
 using TransporteEscolar.Web.Models;
+using TransporteEscolar.Web.Security;
 using TransporteEscolar.Web.Services;
 
 namespace TransporteEscolar.Web.Pages.Personas;
@@ -35,17 +36,31 @@ public sealed class IndexModel : PageModel
     [TempData]
     public string? MensajeError { get; set; }
 
-    public void OnGet()
+    public IActionResult OnGet()
     {
-        Personas = _padron.ListarPersonas(RolFiltro, Busqueda);
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronVer)) return Forbid();
+        var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
+        if (!string.IsNullOrWhiteSpace(partidoEfectivo))
+        {
+            Alta.Partido = partidoEfectivo;
+        }
+        Personas = _padron.ListarPersonas(RolFiltro, Busqueda, partidoEfectivo);
+        return Page();
     }
 
     public IActionResult OnPostCrear()
     {
-        if (!User.IsInRole(RolesSistema.Administrador)) return Forbid();
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronEditar)) return Forbid();
+        var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
+        if (!string.IsNullOrWhiteSpace(partidoEfectivo))
+        {
+            Alta.Partido = partidoEfectivo;
+            ModelState.Remove("Alta.Partido");
+        }
+
         if (!ModelState.IsValid)
         {
-            Personas = _padron.ListarPersonas(RolFiltro, Busqueda);
+            Personas = _padron.ListarPersonas(RolFiltro, Busqueda, partidoEfectivo);
             return Page();
         }
 
@@ -62,7 +77,7 @@ public sealed class IndexModel : PageModel
                 Alta.FechaNacimiento,
                 Alta.DomicilioLegal,
                 Alta.Localidad,
-                Alta.Partido,
+                string.IsNullOrWhiteSpace(partidoEfectivo) ? Alta.Partido : partidoEfectivo,
                 Alta.CorreoElectronico,
                 Alta.Telefono,
                 Alta.LicenciaCategoria,
@@ -76,7 +91,7 @@ public sealed class IndexModel : PageModel
         catch (Exception ex)
         {
             MensajeError = ex.Message;
-            Personas = _padron.ListarPersonas(RolFiltro, Busqueda);
+            Personas = _padron.ListarPersonas(RolFiltro, Busqueda, partidoEfectivo);
             return Page();
         }
     }

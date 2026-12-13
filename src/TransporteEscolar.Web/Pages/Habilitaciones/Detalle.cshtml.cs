@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using TransporteEscolar.Domain.Habilitaciones;
 using TransporteEscolar.Web.Models;
+using TransporteEscolar.Web.Security;
 using TransporteEscolar.Web.Services;
 
 namespace TransporteEscolar.Web.Pages.Habilitaciones;
@@ -52,6 +53,10 @@ public sealed class DetalleModel(IHabilitacionesWebService servicio, IPadronServ
 
     public IActionResult OnGet(string id, string? tab = null, bool pend = false, string? q = null, string? nivel = null)
     {
+        var hab = servicio.ObtenerPorId(id);
+        if (hab is null) return NotFound();
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab)) return Forbid();
+
         if (!CargarEstado(id, tab, pend, q, nivel))
         {
             return NotFound();
@@ -62,6 +67,10 @@ public sealed class DetalleModel(IHabilitacionesWebService servicio, IPadronServ
 
     public IActionResult OnGetTab(string id, string tab = "resumen", bool pend = false, string? q = null, string? nivel = null)
     {
+        var hab = servicio.ObtenerPorId(id);
+        if (hab is null) return NotFound();
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab)) return Forbid();
+
         if (!CargarEstado(id, tab, pend, q, nivel))
         {
             return NotFound();
@@ -72,6 +81,10 @@ public sealed class DetalleModel(IHabilitacionesWebService servicio, IPadronServ
 
     public IActionResult OnGetBuscarColegios(string id, string? q = null, string? nivel = null, List<string>? colegios = null)
     {
+        var hab = servicio.ObtenerPorId(id);
+        if (hab is null) return NotFound();
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab)) return Forbid();
+
         if (!CargarEstado(id, "des", false, q, nivel, colegios))
         {
             return NotFound();
@@ -82,6 +95,10 @@ public sealed class DetalleModel(IHabilitacionesWebService servicio, IPadronServ
 
     public IActionResult OnPostToggleDocumento(string id, TipoDocumento tipo, bool presentado, bool pend = false)
     {
+        var hab = servicio.ObtenerPorId(id);
+        if (hab is null) return NotFound();
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab) || !PuedeMutarExpediente()) return Forbid();
+
         var usuario = User?.Identity?.Name ?? "operador.web";
         var actualizado = servicio.ActualizarChecklist(id, tipo, !presentado, null, usuario);
         if (!actualizado)
@@ -131,9 +148,14 @@ public sealed class DetalleModel(IHabilitacionesWebService servicio, IPadronServ
     public IActionResult OnPostMarcarTodoPresentado(string id, bool pend = false)
     {
         var usuario = User?.Identity?.Name ?? "operador.web";
-        if (servicio.ObtenerPorId(id) is null)
+        var hab = servicio.ObtenerPorId(id);
+        if (hab is null)
         {
             return NotFound();
+        }
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab) || !PuedeMutarExpediente())
+        {
+            return Forbid();
         }
 
         var cantidad = servicio.MarcarTodosDocumentosPresentados(id, usuario);
@@ -158,9 +180,14 @@ public sealed class DetalleModel(IHabilitacionesWebService servicio, IPadronServ
 
     public IActionResult OnPostAsignarVinculos(string id, List<string>? conductores, List<string>? celadores, List<string>? colegios)
     {
-        if (servicio.ObtenerPorId(id) is null)
+        var hab = servicio.ObtenerPorId(id);
+        if (hab is null)
         {
             return NotFound();
+        }
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab) || !PuedeMutarExpediente())
+        {
+            return Forbid();
         }
 
         var chLimpios = (conductores ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -199,6 +226,10 @@ public sealed class DetalleModel(IHabilitacionesWebService servicio, IPadronServ
 
     public IActionResult OnPostEjecutarAccion(string id, AccionHabilitacion accion, string? motivo)
     {
+        var hab = servicio.ObtenerPorId(id);
+        if (hab is null) return NotFound();
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab) || !PuedeMutarExpediente()) return Forbid();
+
         var usuario = User?.Identity?.Name ?? "operador.web";
         if (servicio.EjecutarAccion(id, accion, motivo, usuario))
         {
@@ -304,6 +335,13 @@ public sealed class DetalleModel(IHabilitacionesWebService servicio, IPadronServ
         "his" or "historial" => "his",
         _ => "resumen"
     };
+
+    private bool PuedeMutarExpediente()
+    {
+        var ctx = ServicioAutorizacion.ObtenerContexto(User);
+        return !ctx.EsContribuyente
+            && !ctx.Rol.Equals(RolesSistema.Consulta, StringComparison.OrdinalIgnoreCase);
+    }
 
     private bool EsSolicitudHtmx() => Request?.Headers.ContainsKey("HX-Request") == true;
 

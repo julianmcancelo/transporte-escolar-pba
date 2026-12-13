@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using TransporteEscolar.Domain.Habilitaciones;
 using TransporteEscolar.Web.Models;
+using TransporteEscolar.Web.Security;
 using TransporteEscolar.Web.Services;
 
 namespace TransporteEscolar.Web.Pages.Habilitaciones;
@@ -128,19 +129,31 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
         (TipoDocumento.CumplimientoImpositivo, "m)", "Constancia de cumplimiento impositivo")
     ];
 
-    public void OnGet()
+    public IActionResult OnGet()
     {
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesCrear))
+        {
+            return Forbid();
+        }
+
+        var partidoFijo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
         DocumentosSeleccionados = Enum.GetValues<TipoDocumento>().ToList();
         PresentarInmediatamente = true;
-        Partido = "Lanús";
+        Partido = string.IsNullOrWhiteSpace(partidoFijo) ? "Lanús" : partidoFijo;
         MarcaModeloVehiculo = string.Empty;
         AnioFabricacion = DateTime.Today.Year - 2;
         CapacidadAsientos = 15;
         CargarCatalogos(null, "Todos");
+        return Page();
     }
 
     public IActionResult OnGetBuscarPersona(string? dniCuit, string? cuitCuil)
     {
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesCrear))
+        {
+            return Forbid();
+        }
+
         var consulta = (dniCuit ?? cuitCuil ?? string.Empty).Trim();
         var digitos = NormalizarDigitos(consulta);
         if (digitos.Length < 7)
@@ -148,8 +161,9 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
             return Content(string.Empty, "text/html");
         }
 
-        var resPadron = padron.BuscarPersonaPorDniCuit(consulta);
-        var vehiculosTodos = padron.ListarVehiculos();
+        var partidoFijo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
+        var resPadron = padron.BuscarPersonaPorDniCuit(consulta, partidoFijo);
+        var vehiculosTodos = padron.ListarVehiculos(partido: partidoFijo);
         var vehiculosTitular = new List<VehiculoResumenTitularDto>();
         var dominiosVistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -232,6 +246,11 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
 
     public IActionResult OnGetBuscarColegios(string? q = null, string? nivel = null, List<string>? colegiosSeleccionados = null)
     {
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesCrear))
+        {
+            return Forbid();
+        }
+
         ColegiosSeleccionados = (colegiosSeleccionados ?? [])
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => x.Trim())
@@ -244,7 +263,19 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
 
     public IActionResult OnPost()
     {
-        var vehiculosPadron = padron.ListarVehiculos();
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesCrear))
+        {
+            return Forbid();
+        }
+
+        var partidoFijo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
+        if (!string.IsNullOrWhiteSpace(partidoFijo))
+        {
+            Partido = partidoFijo;
+            ModelState.Remove(nameof(Partido));
+        }
+
+        var vehiculosPadron = padron.ListarVehiculos(partido: partidoFijo);
         if (!string.IsNullOrWhiteSpace(VehiculoSeleccionadoId))
         {
             var vehiculo = vehiculosPadron.FirstOrDefault(v => v.Id == VehiculoSeleccionadoId);
@@ -384,12 +415,18 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
         string domicilioLegal, string localidad, string partido,
         string correoElectronico, string? telefono)
     {
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesCrear))
+        {
+            return Forbid();
+        }
+
+        var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User) ?? partido;
         try
         {
             var p = padron.CrearPersona(new CrearPersonaPadronInput(
                 primerNombre, segundoNombre, apellido, dni, cuitCuil,
                 tipoTitular, RolPadron.Titular, null,
-                domicilioLegal, localidad, partido, correoElectronico, telefono));
+                domicilioLegal, localidad, partidoEfectivo, correoElectronico, telefono));
 
             return Partial("_PersonaEncontrada", new PersonaEncontradaViewModel(
                 true,
@@ -420,12 +457,18 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
         DateOnly vencimientoVtv, string? companiaSeguro, string? numeroPoliza,
         DateOnly vencimientoPoliza, DateOnly vencimientoDesinfeccion)
     {
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesCrear))
+        {
+            return Forbid();
+        }
+
+        var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User) ?? "Lanús";
         try
         {
             var v = padron.CrearVehiculo(new CrearVehiculoPadronInput(
                 dominio, marca, modelo, anioInscripcion, numeroChasis, numeroMotor,
                 capacidadAsientos, vencimientoVtv, companiaSeguro, numeroPoliza,
-                vencimientoPoliza, vencimientoDesinfeccion));
+                vencimientoPoliza, vencimientoDesinfeccion, Partido: partidoEfectivo));
 
             static string Enc(string? s) => System.Net.WebUtility.HtmlEncode(s) ?? string.Empty;
             return Content(
@@ -489,9 +532,10 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
 
     private void CargarCatalogos(string? busquedaColegio, string? nivelColegio)
     {
-        VehiculosDisponibles = padron.ListarVehiculos();
-        PersonasDisponibles = padron.ListarPersonas();
-        ColegiosDisponibles = padron.ListarColegios();
+        var partidoFijo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
+        VehiculosDisponibles = padron.ListarVehiculos(partido: partidoFijo);
+        PersonasDisponibles = padron.ListarPersonas(partido: partidoFijo);
+        ColegiosDisponibles = padron.ListarColegios(partido: partidoFijo);
         BusquedaColegiosResultado = DetalleExpedienteUi.FiltrarYDepurarColegios(
             ColegiosDisponibles,
             busquedaColegio,
@@ -503,8 +547,9 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
         HashSet<string> dominiosVistos,
         List<VehiculoResumenTitularDto> vehiculosTitular)
     {
+        var partidoFijo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
         HabilitacionDetalleDto? matchExp = null;
-        foreach (var resumen in servicio.Listar())
+        foreach (var resumen in servicio.Listar(partido: partidoFijo))
         {
             var det = servicio.ObtenerPorId(resumen.Id);
             if (det is null) continue;

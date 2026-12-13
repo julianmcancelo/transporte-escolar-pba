@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using TransporteEscolar.Web.Models;
+using TransporteEscolar.Web.Security;
 using TransporteEscolar.Web.Services;
 
 namespace TransporteEscolar.Web.Pages.Vehiculos;
@@ -31,17 +32,21 @@ public sealed class IndexModel : PageModel
     [TempData]
     public string? MensajeError { get; set; }
 
-    public void OnGet()
+    public IActionResult OnGet()
     {
-        Vehiculos = _padron.ListarVehiculos(Busqueda);
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronVer)) return Forbid();
+        var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
+        Vehiculos = _padron.ListarVehiculos(Busqueda, partidoEfectivo);
+        return Page();
     }
 
     public IActionResult OnPostCrear()
     {
-        if (!User.IsInRole(RolesSistema.Administrador)) return Forbid();
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronEditar)) return Forbid();
+        var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
         if (!ModelState.IsValid)
         {
-            Vehiculos = _padron.ListarVehiculos(Busqueda);
+            Vehiculos = _padron.ListarVehiculos(Busqueda, partidoEfectivo);
             return Page();
         }
 
@@ -61,7 +66,8 @@ public sealed class IndexModel : PageModel
                 Alta.VencimientoPoliza,
                 Alta.VencimientoDesinfeccion,
                 null,
-                Alta.EsRenovacionComunal));
+                Alta.EsRenovacionComunal,
+                string.IsNullOrWhiteSpace(partidoEfectivo) ? "Lanús" : partidoEfectivo));
 
             MensajeExito = $"Vehículo '{Alta.Dominio.ToUpperInvariant()}' registrado en la flota.";
             return RedirectToPage();
@@ -69,7 +75,7 @@ public sealed class IndexModel : PageModel
         catch (Exception ex)
         {
             MensajeError = ex.Message;
-            Vehiculos = _padron.ListarVehiculos(Busqueda);
+            Vehiculos = _padron.ListarVehiculos(Busqueda, partidoEfectivo);
             return Page();
         }
     }

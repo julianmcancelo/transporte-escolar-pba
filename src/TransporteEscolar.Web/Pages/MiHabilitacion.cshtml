@@ -1,0 +1,178 @@
+@page
+@model TransporteEscolar.Web.Pages.MiHabilitacionModel
+@{
+    ViewData["Title"] = "Mi Habilitación";
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="space-y-6">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Portal del Contribuyente</p>
+            <h1 class="mt-1 text-2xl font-bold text-slate-900">Mi Habilitación</h1>
+            <p class="mt-1 text-sm text-slate-600">
+                Consultá el estado de tus expedientes, unidades habilitadas, vencimientos y credenciales oficiales.
+            </p>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.CuitCuilUsuario))
+        {
+            <div class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm">
+                <span class="text-slate-500">CUIT/CUIL vinculado:</span>
+                <span class="font-mono font-semibold text-slate-900">@Model.CuitCuilUsuario</span>
+            </div>
+        }
+    </div>
+
+    @if (Model.SinCuitVinculado)
+    {
+        <div role="alert" class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-amber-900 shadow-sm">
+            <h2 class="text-base font-semibold">Cuenta sin CUIT/CUIL vinculado</h2>
+            <p class="mt-1 text-sm text-amber-800">
+                Tu usuario aún no tiene un CUIT/CUIL asociado para consultar expedientes de transporte escolar.
+                Solicitá al administrador de tu partido que vincule tu CUIT/CUIL o DNI en tu cuenta.
+            </p>
+        </div>
+    }
+    else if (Model.Expedientes.Count == 0)
+    {
+        <div class="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <h2 class="text-base font-semibold text-slate-900">No encontramos expedientes para tu CUIT/CUIL</h2>
+            <p class="mt-1 text-sm text-slate-600">
+                Todavía no hay trámites registrados a nombre del CUIT/CUIL <span class="font-mono font-medium">@Model.CuitCuilUsuario</span>.
+                Si ya iniciaste un trámite, verificá con la Dirección de Transporte de tu municipio que el documento coincida.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="space-y-5">
+            @foreach (var item in Model.Expedientes)
+            {
+                var h = item.Habilitacion;
+                var eval = item.Evaluacion;
+                var vencHabVencido = h.VencimientoHabilitacion.HasValue && h.VencimientoHabilitacion.Value < hoy;
+
+                <article class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="text-lg font-bold text-slate-900">Expediente @h.NumeroExpediente</h2>
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                      style="background-color: @item.PillEstado.BgHex; color: @item.PillEstado.FgHex;">
+                                    @item.PillEstado.Texto
+                                </span>
+                            </div>
+                            <p class="mt-1 text-xs text-slate-600">
+                                Titular: <span class="font-medium text-slate-800">@h.TitularNombre</span>
+                                · Jurisdicción: <span class="font-medium text-slate-800">@eval.AlcanceTexto</span>
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a asp-page="/Habilitaciones/Credencial"
+                               asp-route-id="@h.Id"
+                               class="inline-flex items-center rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800">
+                                Ver credencial
+                            </a>
+                            <a asp-page="/Verificar"
+                               asp-route-codigo="@eval.CodigoVerificacion"
+                               class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                                Verificación pública (@eval.CodigoVerificacion)
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 p-6 sm:grid-cols-3">
+                        <div class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                            <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Licencia Art. 10</p>
+                            <p class="mt-1 font-mono text-base font-bold text-slate-900">@eval.NumeroLicenciaTexto</p>
+                            <p class="mt-1 text-xs text-slate-600">
+                                @(eval.EsValida ? "Habilitación oficial vigente" : "Aguardando emisión definitiva")
+                            </p>
+                        </div>
+
+                        <div class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                            <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Vencimiento habilitación</p>
+                            <p class="mt-1 text-base font-bold @(vencHabVencido ? "text-red-700" : "text-slate-900")">
+                                @(h.VencimientoHabilitacion.HasValue ? h.VencimientoHabilitacion.Value.ToString("dd/MM/yyyy") : "Pendiente")
+                            </p>
+                            <p class="mt-1 text-xs text-slate-600">@eval.VigenciaTexto</p>
+                        </div>
+
+                        <div class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-medium uppercase tracking-wide text-slate-500">Checklist documental</span>
+                                <span class="font-semibold text-slate-800">@item.DocumentosPresentados / @item.DocumentosTotal (@item.PorcentajeChecklist%)</span>
+                            </div>
+                            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                                <div class="h-full rounded-full @(item.PorcentajeChecklist == 100 ? "bg-emerald-600" : "bg-blue-600")"
+                                     style="width: @item.PorcentajeChecklist%"></div>
+                            </div>
+                            <p class="mt-1.5 text-xs text-slate-600">
+                                @(item.DocumentosPresentados == item.DocumentosTotal
+                                    ? "Documentación completa"
+                                    : $"Faltan {item.DocumentosTotal - item.DocumentosPresentados} requisito(s)")
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-200 px-6 py-4">
+                        <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            Unidades vinculadas (@h.Unidades.Count)
+                        </h3>
+
+                        @if (h.Unidades.Count == 0)
+                        {
+                            <p class="mt-2 text-sm text-slate-600">Sin unidades registradas en el expediente.</p>
+                        }
+                        else
+                        {
+                            <div class="mt-3 overflow-x-auto">
+                                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                                    <thead class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                        <tr>
+                                            <th class="py-2 pr-4">Dominio</th>
+                                            <th class="py-2 pr-4">Marca / Modelo</th>
+                                            <th class="py-2 pr-4">Año / Asientos</th>
+                                            <th class="py-2 pr-4">Vencimiento VTV</th>
+                                            <th class="py-2 pr-4">Vencimiento Póliza</th>
+                                            <th class="py-2">Aptitud</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        @foreach (var u in h.Unidades)
+                                        {
+                                            var vtvVencida = u.VencimientoVtv < hoy;
+                                            var polizaVencida = u.VencimientoPoliza < hoy;
+                                            <tr>
+                                                <td class="py-2.5 pr-4 font-mono font-semibold text-slate-900">@u.Dominio</td>
+                                                <td class="py-2.5 pr-4 text-slate-700">@u.MarcaModelo</td>
+                                                <td class="py-2.5 pr-4 text-slate-600">@u.AnioFabricacion · @u.CapacidadAsientos asientos</td>
+                                                <td class="py-2.5 pr-4 @(vtvVencida ? "font-semibold text-red-700" : "text-slate-700")">
+                                                    @u.VencimientoVtv.ToString("dd/MM/yyyy")
+                                                </td>
+                                                <td class="py-2.5 pr-4 @(polizaVencida ? "font-semibold text-red-700" : "text-slate-700")">
+                                                    @u.VencimientoPoliza.ToString("dd/MM/yyyy")
+                                                </td>
+                                                <td class="py-2.5">
+                                                    @if (u.Apta)
+                                                    {
+                                                        <span class="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Apta</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Revisar</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>

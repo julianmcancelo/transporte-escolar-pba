@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using System.Security.Cryptography;
 using Amazon;
 using Amazon.DynamoDBv2;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -10,6 +12,7 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Options;
 using TransporteEscolar.Domain.Habilitaciones;
 using TransporteEscolar.Web.Persistence;
+using TransporteEscolar.Web.Security;
 using TransporteEscolar.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,6 +39,9 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.SameSite = SameSiteMode.Lax;
 });
 
+var jwtService = new JwtTokenService(builder.Configuration["JWT_SIGNING_KEY"] ?? string.Empty);
+builder.Services.AddSingleton(jwtService);
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -47,9 +53,22 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Cuenta/Denegado";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+    })
+    .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
+    {
+        options.TokenValidationParameters = jwtService.CrearParametrosValidacion();
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("ApiAuth", policy =>
+    {
+        policy.AddAuthenticationSchemes(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            JwtBearerDefaults.AuthenticationScheme);
+        policy.RequireAuthenticatedUser();
+    });
+});
 builder.Services.AddHttpClient();
 
 var tablaDynamo = builder.Configuration["DYNAMODB_TABLE"]?.Trim();
@@ -154,7 +173,67 @@ app.MapGet("/salud", () => Results.Ok(new
     fechaUtc = DateTimeOffset.UtcNow
 }));
 
+app.MapPost("/api/v1/auth/login", (
+    [FromBody] LoginApiRequest request,
+    IUsuariosService usuariosService,
+    JwtTokenService tokenService) =>
+{
+    if (request is null || string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+    {
+        return Results.Unauthorized();
+    }
+
+    var usuario = usuariosService.Autenticar(request.Email, request.Password);
+    if (usuario is null)
+    {
+        return Results.Unauthorized();
+    }
+
+    var token = tokenService.GenerarToken(
+        usuario.Id.ToString(),
+        usuario.Nombre,
+        usuario.Email,
+        usuario.Rol,
+        usuario.Partido,
+        usuario.CuitCuil);
+
+    return Results.Ok(new
+    {
+        token,
+        usuario = new
+        {
+            id = usuario.Id,
+            nombre = usuario.Nombre,
+            email = usuario.Email,
+            rol = usuario.Rol,
+            partido = usuario.Partido,
+            cuitCuil = usuario.CuitCuil
+        }
+    });
+}).AllowAnonymous();
+
+app.MapGet("/api/v1/mi-habilitacion", (
+    ClaimsPrincipal user,
+    IHabilitacionesWebService servicio) =>
+{
+    var ctx = ServicioAutorizacion.ObtenerContexto(user);
+    if (ctx.EsContribuyente)
+    {
+        var cuit = user.ObtenerCuitCuil();
+        if (string.IsNullOrWhiteSpace(cuit))
+        {
+            return Results.Ok(Array.Empty<object>());
+        }
+
+        return Results.Ok(servicio.ListarPorTitularCuit(cuit));
+    }
+
+    var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(user);
+    return Results.Ok(servicio.Listar(partido: partidoEfectivo));
+}).RequireAuthorization("ApiAuth");
+
 app.MapGet("/api/v1/habilitaciones", (
+    ClaimsPrincipal user,
     IHabilitacionesWebService servicio,
     [FromQuery] string? estado,
     [FromQuery] string? q) =>
@@ -166,16 +245,43 @@ app.MapGet("/api/v1/habilitaciones", (
         estadoFiltro = parsed;
     }
 
-    var items = servicio.Listar(estadoFiltro, q);
+    var ctx = ServicioAutorizacion.ObtenerContexto(user);
+    if (ctx.EsContribuyente)
+    {
+        var cuit = user.ObtenerCuitCuil();
+        if (string.IsNullOrWhiteSpace(cuit))
+        {
+            return Results.Ok(Array.Empty<object>());
+        }
+
+        var propios = servicio.Listar(estadoFiltro, q, cuitCuil: cuit);
+        return Results.Ok(propios);
+    }
+
+    var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(user);
+    var items = servicio.Listar(estadoFiltro, q, partido: partidoEfectivo);
     return Results.Ok(items);
-});
+}).RequireAuthorization("ApiAuth");
 
 app.MapGet("/api/v1/habilitaciones/{id}", (
+    ClaimsPrincipal user,
     IHabilitacionesWebService servicio,
     string id) =>
 {
     var item = servicio.ObtenerPorId(id);
-    return item is null ? Results.NotFound(new { mensaje = "Habilitación no encontrada." }) : Results.Ok(item);
-});
+    if (item is null)
+    {
+        return Results.NotFound(new { mensaje = "Habilitación no encontrada." });
+    }
+
+    if (!ServicioAutorizacion.PuedeVerHabilitacion(user, item))
+    {
+        return Results.Forbid();
+    }
+
+    return Results.Ok(item);
+}).RequireAuthorization("ApiAuth");
 
 app.Run();
+
+internal sealed record LoginApiRequest(string Email, string Password);

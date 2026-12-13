@@ -73,7 +73,8 @@ public sealed class IngresarModel : PageModel
             new(ClaimTypes.Name, usuario.Nombre),
             new(ClaimTypes.Email, usuario.Email),
             new(ClaimTypes.Role, usuario.Rol),
-            new(ClaimsSistema.Partido, usuario.Partido ?? string.Empty)
+            new(ClaimsSistema.Partido, usuario.Partido ?? string.Empty),
+            new(ClaimsSistema.CuitCuil, usuario.CuitCuil ?? string.Empty)
         };
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
@@ -96,6 +97,11 @@ public sealed class IngresarModel : PageModel
         if (!string.IsNullOrWhiteSpace(ReturnUrl) && Url.IsLocalUrl(ReturnUrl))
         {
             return LocalRedirect(ReturnUrl);
+        }
+
+        if (string.Equals(usuario.Rol, RolesSistema.Contribuyente, StringComparison.OrdinalIgnoreCase))
+        {
+            return RedirectToPage("/MiHabilitacion");
         }
 
         return RedirectToPage("/Index");

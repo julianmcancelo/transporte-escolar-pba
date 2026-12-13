@@ -201,6 +201,35 @@ try {
     } | ConvertTo-Json -Depth 5
     [System.IO.File]::WriteAllText($policyPath, $policyJson, [System.Text.UTF8Encoding]::new($false))
 
+    $jwtSigningKey = $null
+    $existingKeyRes = Invoke-AwsRaw -Arguments @(
+        "lambda", "get-function-configuration",
+        "--function-name", $FunctionName,
+        "--region", $Region,
+        "--profile", $Profile,
+        "--query", "Environment.Variables.JWT_SIGNING_KEY",
+        "--output", "text"
+    )
+    if ($existingKeyRes.ExitCode -eq 0) {
+        $candidateKey = $existingKeyRes.Output.Trim()
+        if (-not [string]::IsNullOrWhiteSpace($candidateKey) -and $candidateKey -ne "None") {
+            $jwtSigningKey = $candidateKey
+            Write-Host "   Reutilizando JWT_SIGNING_KEY existente en Lambda."
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($jwtSigningKey)) {
+        $keyBytes = [byte[]]::new(32)
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        try {
+            $rng.GetBytes($keyBytes)
+        }
+        finally {
+            $rng.Dispose()
+        }
+        $jwtSigningKey = [System.BitConverter]::ToString($keyBytes).Replace("-", "").ToLowerInvariant()
+        Write-Host "   Generada nueva JWT_SIGNING_KEY (64 caracteres hex) para Lambda."
+    }
+
     $envJson = @{
         Variables = @{
             ASPNETCORE_ENVIRONMENT = "Production"
@@ -208,6 +237,7 @@ try {
             DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "1"
             DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY = "false"
             TZ = "America/Argentina/Buenos_Aires"
+            JWT_SIGNING_KEY = $jwtSigningKey
         }
     } | ConvertTo-Json -Depth 5
     [System.IO.File]::WriteAllText($envPath, $envJson, [System.Text.UTF8Encoding]::new($false))

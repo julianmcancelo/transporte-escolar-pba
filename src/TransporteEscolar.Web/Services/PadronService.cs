@@ -7,13 +7,13 @@ namespace TransporteEscolar.Web.Services;
 
 public interface IPadronService
 {
-    ResultadoBusquedaPersonaDto? BuscarPersonaPorDniCuit(string dniOCuit);
-    IReadOnlyList<PersonaPadronDto> ListarPersonas(RolPadron? rol = null, string? busqueda = null);
+    ResultadoBusquedaPersonaDto? BuscarPersonaPorDniCuit(string dniOCuit, string? partido = null);
+    IReadOnlyList<PersonaPadronDto> ListarPersonas(RolPadron? rol = null, string? busqueda = null, string? partido = null);
     PersonaPadronDto CrearPersona(CrearPersonaPadronInput input);
-    IReadOnlyList<VehiculoPadronDto> ListarVehiculos(string? busqueda = null);
+    IReadOnlyList<VehiculoPadronDto> ListarVehiculos(string? busqueda = null, string? partido = null);
     VehiculoPadronDto CrearVehiculo(CrearVehiculoPadronInput input);
-    VehiculoPadronDto? ObtenerVehiculoPorDominio(string dominio);
-    IReadOnlyList<ColegioPadronDto> ListarColegios(string? busqueda = null);
+    VehiculoPadronDto? ObtenerVehiculoPorDominio(string dominio, string? partido = null);
+    IReadOnlyList<ColegioPadronDto> ListarColegios(string? busqueda = null, string? partido = null);
     ColegioPadronDto CrearColegio(CrearColegioPadronInput input);
     int CrearColegiosEnLote(IEnumerable<CrearColegioPadronInput> items);
 }
@@ -50,13 +50,15 @@ public sealed class PadronService : IPadronService
         }
     }
 
-    public ResultadoBusquedaPersonaDto? BuscarPersonaPorDniCuit(string dniOCuit)
+    public ResultadoBusquedaPersonaDto? BuscarPersonaPorDniCuit(string dniOCuit, string? partido = null)
     {
         var clave = NormalizarDigitos(dniOCuit);
         if (string.IsNullOrEmpty(clave)) return null;
 
-        var persona = ObtenerTodasPersonas().FirstOrDefault(p =>
-            NormalizarDigitos(p.Dni) == clave || NormalizarDigitos(p.CuitCuil) == clave);
+        var persona = ObtenerTodasPersonas()
+            .Where(p => CoincidePartido(p.Partido, partido))
+            .FirstOrDefault(p =>
+                NormalizarDigitos(p.Dni) == clave || NormalizarDigitos(p.CuitCuil) == clave);
 
         if (persona is null) return null;
 
@@ -65,9 +67,10 @@ public sealed class PadronService : IPadronService
         return new ResultadoBusquedaPersonaDto(persona, persona.UnidadesHabilitadasActuales, cupoMaximo, puedeAgregar);
     }
 
-    public IReadOnlyList<PersonaPadronDto> ListarPersonas(RolPadron? rol = null, string? busqueda = null)
+    public IReadOnlyList<PersonaPadronDto> ListarPersonas(RolPadron? rol = null, string? busqueda = null, string? partido = null)
     {
-        var q = ObtenerTodasPersonas().AsEnumerable();
+        var q = ObtenerTodasPersonas()
+            .Where(p => CoincidePartido(p.Partido, partido));
         if (rol.HasValue) q = q.Where(p => p.Rol == rol.Value);
         if (!string.IsNullOrWhiteSpace(busqueda))
         {
@@ -134,9 +137,10 @@ public sealed class PadronService : IPadronService
         return dto;
     }
 
-    public IReadOnlyList<VehiculoPadronDto> ListarVehiculos(string? busqueda = null)
+    public IReadOnlyList<VehiculoPadronDto> ListarVehiculos(string? busqueda = null, string? partido = null)
     {
-        var q = ObtenerTodosVehiculos().AsEnumerable();
+        var q = ObtenerTodosVehiculos()
+            .Where(v => CoincidePartido(v.Partido, partido));
         if (!string.IsNullOrWhiteSpace(busqueda))
         {
             var term = busqueda.Trim();
@@ -159,12 +163,13 @@ public sealed class PadronService : IPadronService
             ? _store.SiguienteSecuencia("VEHICULO", 5)
             : Interlocked.Increment(ref _seqVehiculo);
         var id = $"veh-{seq:D4}";
+        var partido = string.IsNullOrWhiteSpace(input.Partido) ? "Lanús" : input.Partido.Trim();
 
         var dto = new VehiculoPadronDto(
             id, dominio, input.Marca.Trim(), input.Modelo.Trim(), input.AnioInscripcion,
             input.NumeroChasis?.Trim(), input.NumeroMotor?.Trim(), input.CapacidadAsientos,
             input.VencimientoVtv, input.CompaniaSeguro?.Trim(), input.NumeroPoliza?.Trim(),
-            input.VencimientoPoliza, input.VencimientoDesinfeccion, input.TitularId, null, true);
+            input.VencimientoPoliza, input.VencimientoDesinfeccion, input.TitularId, null, true, partido);
 
         if (_store is not null)
         {
@@ -178,12 +183,15 @@ public sealed class PadronService : IPadronService
         return dto;
     }
 
-    public VehiculoPadronDto? ObtenerVehiculoPorDominio(string dominio) =>
-        ObtenerTodosVehiculos().FirstOrDefault(v => v.Dominio.Equals(dominio.Trim(), StringComparison.OrdinalIgnoreCase));
+    public VehiculoPadronDto? ObtenerVehiculoPorDominio(string dominio, string? partido = null) =>
+        ObtenerTodosVehiculos()
+            .Where(v => CoincidePartido(v.Partido, partido))
+            .FirstOrDefault(v => v.Dominio.Equals(dominio.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    public IReadOnlyList<ColegioPadronDto> ListarColegios(string? busqueda = null)
+    public IReadOnlyList<ColegioPadronDto> ListarColegios(string? busqueda = null, string? partido = null)
     {
-        var q = ObtenerTodosColegios().AsEnumerable();
+        var q = ObtenerTodosColegios()
+            .Where(c => CoincidePartido(c.Partido, partido));
         if (!string.IsNullOrWhiteSpace(busqueda))
         {
             var term = busqueda.Trim();
@@ -329,6 +337,18 @@ public sealed class PadronService : IPadronService
             _colegiosCache = null;
             _colegiosCacheExpira = DateTimeOffset.MinValue;
         }
+    }
+
+    private static bool CoincidePartido(string? partidoRegistro, string? partidoFiltro)
+    {
+        if (string.IsNullOrWhiteSpace(partidoFiltro))
+        {
+            return true;
+        }
+
+        var normRegistro = DetalleExpedienteUi.NormalizarTextoBusqueda(partidoRegistro);
+        var normFiltro = DetalleExpedienteUi.NormalizarTextoBusqueda(partidoFiltro);
+        return !string.IsNullOrEmpty(normRegistro) && normRegistro == normFiltro;
     }
 
     private static string NormalizarDigitos(string? texto) =>

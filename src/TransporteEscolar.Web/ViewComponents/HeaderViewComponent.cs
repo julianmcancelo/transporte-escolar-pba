@@ -1,5 +1,5 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
+using TransporteEscolar.Web.Security;
 using TransporteEscolar.Web.Services;
 
 namespace TransporteEscolar.Web.ViewComponents;
@@ -37,42 +37,58 @@ public sealed class HeaderViewComponent(IHabilitacionesWebService habilitaciones
             : rutaActual.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase);
 
         var autenticado = UserClaimsPrincipal.Identity?.IsAuthenticated == true;
-        var nombre = UserClaimsPrincipal.FindFirstValue(ClaimTypes.Name)
-                     ?? UserClaimsPrincipal.Identity?.Name
-                     ?? "Usuario";
-        var email = UserClaimsPrincipal.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
-        var rol = UserClaimsPrincipal.FindFirstValue(ClaimTypes.Role) ?? RolesSistema.Consulta;
-        var partido = UserClaimsPrincipal.ObtenerPartidoJurisdiccion();
-        var rolConJurisdiccion = string.IsNullOrWhiteSpace(partido) ? $"{rol} · Provincia" : $"{rol} · {partido}";
-        var esAdmin = string.Equals(rol, RolesSistema.Administrador, StringComparison.Ordinal);
+        var ctx = ServicioAutorizacion.ObtenerContexto(UserClaimsPrincipal);
+        var nombre = !string.IsNullOrWhiteSpace(ctx.Nombre)
+            ? ctx.Nombre
+            : (UserClaimsPrincipal.Identity?.Name ?? "Usuario");
+        var email = ctx.Email;
+        var rol = string.IsNullOrWhiteSpace(ctx.Rol) ? RolesSistema.Consulta : ctx.Rol;
+        var partido = ctx.Partido;
+        var rolConJurisdiccion = ctx.EsContribuyente
+            ? rol
+            : (string.IsNullOrWhiteSpace(partido) ? $"{rol} · Provincia" : $"{rol} · {partido}");
+        var puedeGestionarUsuarios = ServicioAutorizacion.TienePermiso(UserClaimsPrincipal, PermisosSistema.UsuariosGestionar);
         var estaEnIngresar = rutaActual.StartsWith("/Cuenta/Ingresar", StringComparison.OrdinalIgnoreCase);
 
         IReadOnlyList<HeaderNavItem> navegacion = [];
         if (autenticado)
         {
-            var dashboard = habilitacionesService.ObtenerDashboard(partido);
-            var pendientes = dashboard.EnTramite + dashboard.Observadas;
-
-            var items = new List<HeaderNavItem>
+            if (ctx.EsContribuyente)
             {
-                new("/Index", "Tablero", "tablero", EsRuta("/")),
-                new("/Habilitaciones/Index", "Habilitaciones", "habilitaciones",
-                    EsRuta("/Habilitaciones") && !EsRuta("/Habilitaciones/Crear"),
-                    BadgeCount: pendientes > 0 ? pendientes : null),
-                new("/Personas/Index", "Personas", "personas", EsRuta("/Personas")),
-                new("/Vehiculos/Index", "Vehículos", "vehiculos", EsRuta("/Vehiculos")),
-                new("/Colegios/Index", "Colegios", "colegios", EsRuta("/Colegios")),
-            };
-
-            if (esAdmin)
-            {
-                items.Add(new("/Usuarios/Index", "Usuarios", "usuarios", EsRuta("/Usuarios")));
+                navegacion =
+                [
+                    new("/MiHabilitacion", "Mi Habilitación", "habilitaciones", EsRuta("/MiHabilitacion"))
+                ];
             }
+            else
+            {
+                var dashboard = habilitacionesService.ObtenerDashboard(partido);
+                var pendientes = dashboard.EnTramite + dashboard.Observadas;
 
-            items.Add(new("/Habilitaciones/Crear", "Nueva solicitud", "nueva",
-                EsRuta("/Habilitaciones/Crear"), IsPrimaryCta: true));
+                var items = new List<HeaderNavItem>
+                {
+                    new("/Index", "Tablero", "tablero", EsRuta("/")),
+                    new("/Habilitaciones/Index", "Habilitaciones", "habilitaciones",
+                        EsRuta("/Habilitaciones") && !EsRuta("/Habilitaciones/Crear"),
+                        BadgeCount: pendientes > 0 ? pendientes : null),
+                    new("/Personas/Index", "Personas", "personas", EsRuta("/Personas")),
+                    new("/Vehiculos/Index", "Vehículos", "vehiculos", EsRuta("/Vehiculos")),
+                    new("/Colegios/Index", "Colegios", "colegios", EsRuta("/Colegios")),
+                };
 
-            navegacion = items;
+                if (puedeGestionarUsuarios)
+                {
+                    items.Add(new("/Usuarios/Index", "Usuarios", "usuarios", EsRuta("/Usuarios")));
+                }
+
+                if (ServicioAutorizacion.TienePermiso(UserClaimsPrincipal, PermisosSistema.ExpedientesCrear))
+                {
+                    items.Add(new("/Habilitaciones/Crear", "+ Nueva solicitud", "nueva",
+                        EsRuta("/Habilitaciones/Crear"), IsPrimaryCta: true));
+                }
+
+                navegacion = items;
+            }
         }
 
         var modelo = new HeaderViewModel(
@@ -81,7 +97,7 @@ public sealed class HeaderViewComponent(IHabilitacionesWebService habilitaciones
             email,
             rolConJurisdiccion,
             ObtenerIniciales(nombre),
-            esAdmin,
+            puedeGestionarUsuarios,
             estaEnIngresar,
             navegacion);
 

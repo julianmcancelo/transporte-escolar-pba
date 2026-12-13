@@ -1,3 +1,4 @@
+@using TransporteEscolar.Web.Pages.Habilitaciones
 @using TransporteEscolar.Web.Services
 @model TransporteEscolar.Web.Pages.Usuarios.IndexModel
 
@@ -23,6 +24,7 @@
                     <th class="px-4 py-3">Nombre</th>
                     <th class="px-4 py-3">Correo electrónico</th>
                     <th class="px-4 py-3">Rol</th>
+                    <th class="px-4 py-3">Partido</th>
                     <th class="px-4 py-3">Estado</th>
                     <th class="px-4 py-3 text-right">Acciones</th>
                 </tr>
@@ -31,7 +33,13 @@
                 @foreach (var u in Model.Usuarios)
                 {
                     <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-medium text-slate-900">@u.Nombre</td>
+                        <td class="px-4 py-3 font-medium text-slate-900">
+                            <div>@u.Nombre</div>
+                            @if (!string.IsNullOrWhiteSpace(u.CuitCuil))
+                            {
+                                <div class="font-mono text-xs text-slate-500">CUIT/CUIL: @u.CuitCuil</div>
+                            }
+                        </td>
                         <td class="px-4 py-3 text-slate-600">@u.Email</td>
                         <td class="px-4 py-3">
                             <form method="post"
@@ -45,7 +53,7 @@
                                 <select name="rol"
                                         aria-label="Rol de @u.Email"
                                         class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-blue-600 focus:outline-none">
-                                    @foreach (var rol in RolesSistema.Todos)
+                                    @foreach (var rol in Model.RolesPermitidos)
                                     {
                                         <option value="@rol" selected="@(u.Rol == rol)">@rol</option>
                                     }
@@ -55,6 +63,37 @@
                                     Guardar
                                 </button>
                             </form>
+                        </td>
+                        <td class="px-4 py-3">
+                            @if (Model.EsSuperAdmin)
+                            {
+                                <form method="post"
+                                      asp-page-handler="CambiarPartido"
+                                      hx-post="?handler=CambiarPartido"
+                                      hx-target="#usuarios-contenedor"
+                                      hx-swap="outerHTML"
+                                      class="inline-flex items-center gap-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@u.Id" />
+                                    <select name="partido"
+                                            aria-label="Partido de @u.Email"
+                                            class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-blue-600 focus:outline-none">
+                                        <option value="" selected="@(string.IsNullOrWhiteSpace(u.Partido))">Todos (Provincia)</option>
+                                        @foreach (var partido in CrearModel.PartidosPba)
+                                        {
+                                            <option value="@partido" selected="@(string.Equals(u.Partido, partido, StringComparison.OrdinalIgnoreCase))">@partido</option>
+                                        }
+                                    </select>
+                                    <button type="submit"
+                                            class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                                        Guardar
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-xs font-medium text-slate-700">@(string.IsNullOrWhiteSpace(u.Partido) ? "Provincia" : u.Partido)</span>
+                            }
                         </td>
                         <td class="px-4 py-3">
                             @if (u.Activo)

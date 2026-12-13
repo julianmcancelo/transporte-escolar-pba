@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using TransporteEscolar.Web.Models;
+using TransporteEscolar.Web.Security;
 using TransporteEscolar.Web.Services;
 
 namespace TransporteEscolar.Web.Pages.Colegios;
@@ -38,14 +39,28 @@ public sealed class IndexModel : PageModel
     [TempData]
     public string? MensajeError { get; set; }
 
-    public void OnGet()
+    public IActionResult OnGet()
     {
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronVer)) return Forbid();
+        var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
+        if (!string.IsNullOrWhiteSpace(partidoEfectivo))
+        {
+            Alta.Partido = partidoEfectivo;
+        }
         CargarColegios();
+        return Page();
     }
 
     public IActionResult OnPostCrear()
     {
-        if (!User.IsInRole(RolesSistema.Administrador)) return Forbid();
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronEditar)) return Forbid();
+        var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
+        if (!string.IsNullOrWhiteSpace(partidoEfectivo))
+        {
+            Alta.Partido = partidoEfectivo;
+            ModelState.Remove("Alta.Partido");
+        }
+
         if (!ModelState.IsValid)
         {
             MostrarFormularioNuevo = true;
@@ -57,7 +72,8 @@ public sealed class IndexModel : PageModel
         {
             var creado = _padron.CrearColegio(new CrearColegioPadronInput(
                 Alta.Cue, Alta.Nombre, Alta.Nivel, Alta.Direccion,
-                Alta.Localidad, Alta.Partido, Alta.Telefono, Alta.Latitud, Alta.Longitud,
+                Alta.Localidad, string.IsNullOrWhiteSpace(partidoEfectivo) ? Alta.Partido : partidoEfectivo,
+                Alta.Telefono, Alta.Latitud, Alta.Longitud,
                 Alta.Gestion, Alta.Turno));
 
             MensajeExito = $"Establecimiento '{creado.Nombre}' geolocalizado y registrado.";
@@ -74,7 +90,7 @@ public sealed class IndexModel : PageModel
 
     public async Task<IActionResult> OnPostImportarLanusAsync(CancellationToken ct)
     {
-        if (!User.IsInRole(RolesSistema.Administrador)) return Forbid();
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronEditar)) return Forbid();
 
         try
         {
@@ -134,7 +150,8 @@ public sealed class IndexModel : PageModel
 
     private void CargarColegios()
     {
-        Colegios = _padron.ListarColegios();
+        var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
+        Colegios = _padron.ListarColegios(partido: partidoEfectivo);
         CantidadInicial = Colegios.Count(c => c.Nivel.Contains("Inicial", StringComparison.OrdinalIgnoreCase));
         CantidadPrimario = Colegios.Count(c => c.Nivel.Contains("Primario", StringComparison.OrdinalIgnoreCase));
         CantidadSecundario = Colegios.Count(c => c.Nivel.Contains("Secundario", StringComparison.OrdinalIgnoreCase));

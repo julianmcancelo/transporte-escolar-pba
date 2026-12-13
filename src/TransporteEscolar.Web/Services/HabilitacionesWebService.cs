@@ -13,6 +13,7 @@ public interface IHabilitacionesWebService
     IReadOnlyList<HabilitacionDetalleDto> ListarPorTitularCuit(string cuitCuil);
     HabilitacionDetalleDto? ObtenerPorId(string id);
     HabilitacionDetalleDto? ObtenerPorCodigoVerificacion(string codigo);
+    HabilitacionDetalleDto? CorroborarPublicamente(string numeroHabilitacion, string numeroResolucionOExpediente, string dniOCuitTitular);
     HabilitacionDetalleDto Crear(CrearHabilitacionInput input, string usuario);
     bool ActualizarChecklist(string id, TipoDocumento tipo, bool presentado, string? observacion, string usuario);
     int MarcarTodosDocumentosPresentados(string id, string usuario);
@@ -323,6 +324,60 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
 
         return null;
     }
+
+    public HabilitacionDetalleDto? CorroborarPublicamente(
+        string numeroHabilitacion,
+        string numeroResolucionOExpediente,
+        string dniOCuitTitular)
+    {
+        var habNorm = CompactoAlfanumerico(numeroHabilitacion);
+        var resNorm = CompactoAlfanumerico(numeroResolucionOExpediente);
+        var dniDig = SoloDigitos(dniOCuitTitular);
+
+        if (string.IsNullOrEmpty(habNorm) || string.IsNullOrEmpty(resNorm) || dniDig.Length < 7)
+        {
+            return null;
+        }
+
+        foreach (var h in ObtenerTodas())
+        {
+            lock (h.SyncRoot)
+            {
+                var anio = h.FechaInicioCiclo?.Year ?? DateTime.Today.Year;
+                var codigoVerifNorm = CompactoAlfanumerico($"{h.Id}-{anio}");
+                var licenciaNorm = CompactoAlfanumerico(h.NumeroLicencia);
+                var idNorm = CompactoAlfanumerico(h.Id);
+
+                var coincideHab = (!string.IsNullOrEmpty(licenciaNorm) && licenciaNorm == habNorm)
+                    || idNorm == habNorm
+                    || codigoVerifNorm == habNorm;
+                if (!coincideHab) continue;
+
+                var expNorm = CompactoAlfanumerico(h.NumeroExpediente);
+                if (expNorm != resNorm) continue;
+
+                var cuitAlmacenado = SoloDigitos(h.CuitCuil);
+                var coincideDni = cuitAlmacenado == dniDig
+                    || (cuitAlmacenado.Length == 11 && dniDig.Length is 7 or 8
+                        && cuitAlmacenado.Substring(2, 8).TrimStart('0') == dniDig.TrimStart('0'));
+                if (!coincideDni) continue;
+
+                return MapearDetalle(h);
+            }
+        }
+
+        return null;
+    }
+
+    private static string CompactoAlfanumerico(string? texto) =>
+        string.IsNullOrWhiteSpace(texto)
+            ? string.Empty
+            : new string(texto.Trim().ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray());
+
+    private static string SoloDigitos(string? texto) =>
+        string.IsNullOrWhiteSpace(texto)
+            ? string.Empty
+            : new string(texto.Where(char.IsDigit).ToArray());
 
     public HabilitacionDetalleDto Crear(CrearHabilitacionInput input, string usuario)
     {

@@ -10,6 +10,11 @@ namespace TransporteEscolar.Web.Pages;
 public sealed class VerificarModel(IHabilitacionesWebService servicio) : PageModel
 {
     public string CodigoIngresado { get; private set; } = string.Empty;
+    public string HabilitacionIngresada { get; private set; } = string.Empty;
+    public string ResolucionIngresada { get; private set; } = string.Empty;
+    public string DniIngresado { get; private set; } = string.Empty;
+    public bool SeConsulto { get; private set; }
+    public string? ErrorValidacion { get; private set; }
     public bool Encontrada { get; private set; }
     public bool EsValida { get; private set; }
     public string EstadoTexto { get; private set; } = string.Empty;
@@ -21,10 +26,16 @@ public sealed class VerificarModel(IHabilitacionesWebService servicio) : PageMod
     public string CodigoVerificacion { get; private set; } = string.Empty;
     public IReadOnlyList<UnidadVerificadaDto> Unidades { get; private set; } = [];
 
-    public IActionResult OnGet(string? codigo = null)
+    public IActionResult OnGet(
+        string? codigo = null,
+        string? habilitacion = null,
+        string? resolucion = null,
+        string? dni = null)
     {
         Encontrada = false;
         EsValida = false;
+        SeConsulto = false;
+        ErrorValidacion = null;
         EstadoTexto = string.Empty;
         NumeroLicencia = string.Empty;
         NumeroExpediente = string.Empty;
@@ -35,12 +46,33 @@ public sealed class VerificarModel(IHabilitacionesWebService servicio) : PageMod
         Unidades = [];
 
         CodigoIngresado = (codigo ?? string.Empty).Trim().ToUpperInvariant();
-        if (string.IsNullOrWhiteSpace(CodigoIngresado))
+        HabilitacionIngresada = (habilitacion ?? string.Empty).Trim().ToUpperInvariant();
+        ResolucionIngresada = (resolucion ?? string.Empty).Trim().ToUpperInvariant();
+        DniIngresado = (dni ?? string.Empty).Trim();
+
+        HabilitacionDetalleDto? item = null;
+
+        if (!string.IsNullOrWhiteSpace(CodigoIngresado))
         {
-            return Page();
+            SeConsulto = true;
+            item = servicio.ObtenerPorCodigoVerificacion(CodigoIngresado);
+        }
+        else if (!string.IsNullOrWhiteSpace(HabilitacionIngresada)
+                 || !string.IsNullOrWhiteSpace(ResolucionIngresada)
+                 || !string.IsNullOrWhiteSpace(DniIngresado))
+        {
+            SeConsulto = true;
+            if (string.IsNullOrWhiteSpace(HabilitacionIngresada)
+                || string.IsNullOrWhiteSpace(ResolucionIngresada)
+                || string.IsNullOrWhiteSpace(DniIngresado))
+            {
+                ErrorValidacion = "Completá los tres datos obligatorios: N° de habilitación, N° de resolución/expediente y DNI/CUIT del titular.";
+                return Page();
+            }
+
+            item = servicio.CorroborarPublicamente(HabilitacionIngresada, ResolucionIngresada, DniIngresado);
         }
 
-        var item = servicio.ObtenerPorCodigoVerificacion(CodigoIngresado);
         if (item is null)
         {
             return Page();

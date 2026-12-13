@@ -125,4 +125,25 @@ public sealed class SeguridadMultiPartidoTests
         Assert.Equal("Lanús", principal.ObtenerPartidoJurisdiccion());
         Assert.Equal("30-71234567-8", principal.ObtenerCuitCuil());
     }
+
+    [Fact]
+    public void VerificacionPublica_ExigeCoincidenciaDeTresDatos_HabilitacionResolucionYDni()
+    {
+        var habService = new HabilitacionesWebService();
+        var model = new TransporteEscolar.Web.Pages.VerificarModel(habService);
+
+        // Coincidencia exacta por N° de habilitación (168-0001), expediente (G001234/2026) y CUIT (30-71234567-8)
+        model.OnGet(habilitacion: "168-0001", resolucion: "G-001234/2026", dni: "30-71234567-8");
+        Assert.True(model.Encontrada);
+        Assert.True(model.EsValida);
+
+        // Coincidencia con DNI de 8 dígitos dentro del CUIT de 11 dígitos (hab-0002: 20-28456789-3)
+        model.OnGet(habilitacion: "hab-0002", resolucion: "G001235/2026", dni: "28.456.789");
+        Assert.True(model.Encontrada);
+        Assert.False(model.EsValida); // Estado OBSERVADA
+
+        // Si falla cualquiera de los 3 datos (ej. DNI incorrecto), no muestra nada
+        model.OnGet(habilitacion: "168-0001", resolucion: "G-001234/2026", dni: "99.999.999");
+        Assert.False(model.Encontrada);
+    }
 }

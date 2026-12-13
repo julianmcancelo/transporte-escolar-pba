@@ -14,35 +14,72 @@
                 Verificación pública de credencial
             </h1>
             <p class="text-sm text-[#41505A]">
-                Consultá la autenticidad y vigencia de una habilitación de transporte escolar mediante su código de verificación (Res. 122/2018).
+                Ingresá el <strong>N° de habilitación</strong>, el <strong>N° de resolución/expediente</strong> y el <strong>DNI/CUIT del titular</strong> para corroborar que la habilitación es auténtica y vigente (Res. 122/2018).
             </p>
         </div>
 
-        <form method="get" action="/Verificar" class="flex flex-col sm:flex-row gap-3">
-            <div class="flex-1">
-                <label for="codigo" class="sr-only">Código de verificación</label>
-                <input id="codigo"
-                       name="codigo"
+        <form method="get" action="/Verificar" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+                <label for="habilitacion" class="block text-xs font-bold uppercase tracking-wide text-[#41505A] mb-1">
+                    N° de Habilitación
+                </label>
+                <input id="habilitacion"
+                       name="habilitacion"
                        type="text"
-                       value="@Model.CodigoIngresado"
-                       placeholder="Ej. HAB-0001-2026"
+                       value="@Model.HabilitacionIngresada"
+                       placeholder="Ej. 168-0001"
                        autocomplete="off"
+                       required
                        class="w-full min-h-[44px] px-3.5 rounded-[10px] border border-[#A9B6BE] bg-white font-mono text-[15px] font-medium text-[#1B2328] focus:outline-none focus:ring-2 focus:ring-[#009FE3]" />
             </div>
-            <button type="submit"
-                    class="min-h-[44px] px-5 rounded-[10px] bg-[#00699C] hover:bg-[#004A70] text-white text-sm font-bold transition-colors whitespace-nowrap">
-                Verificar código
-            </button>
+            <div>
+                <label for="resolucion" class="block text-xs font-bold uppercase tracking-wide text-[#41505A] mb-1">
+                    N° de Resolución / Exp.
+                </label>
+                <input id="resolucion"
+                       name="resolucion"
+                       type="text"
+                       value="@Model.ResolucionIngresada"
+                       placeholder="Ej. G-001234/2026"
+                       autocomplete="off"
+                       required
+                       class="w-full min-h-[44px] px-3.5 rounded-[10px] border border-[#A9B6BE] bg-white font-mono text-[15px] font-medium text-[#1B2328] focus:outline-none focus:ring-2 focus:ring-[#009FE3]" />
+            </div>
+            <div>
+                <label for="dni" class="block text-xs font-bold uppercase tracking-wide text-[#41505A] mb-1">
+                    DNI / CUIT del titular
+                </label>
+                <input id="dni"
+                       name="dni"
+                       type="text"
+                       value="@Model.DniIngresado"
+                       placeholder="Ej. 35.230.531"
+                       autocomplete="off"
+                       required
+                       class="w-full min-h-[44px] px-3.5 rounded-[10px] border border-[#A9B6BE] bg-white font-mono text-[15px] font-medium text-[#1B2328] focus:outline-none focus:ring-2 focus:ring-[#009FE3]" />
+            </div>
+            <div class="sm:col-span-3 flex justify-end">
+                <button type="submit"
+                        class="min-h-[44px] px-6 rounded-[10px] bg-[#00699C] hover:bg-[#004A70] text-white text-sm font-bold transition-colors whitespace-nowrap">
+                    Corroborar habilitación
+                </button>
+            </div>
         </form>
 
-        @if (!string.IsNullOrWhiteSpace(Model.CodigoIngresado))
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorValidacion))
+        {
+            <div role="alert" class="rounded-2xl border border-[#F0C27A] bg-[#FFF2DC] p-4 text-sm font-semibold text-[#7A4200]">
+                @Model.ErrorValidacion
+            </div>
+        }
+        else if (Model.SeConsulto)
         {
             @if (!Model.Encontrada)
             {
                 <div role="status" class="rounded-2xl border border-[#F5B4B4] bg-[#FDE8E8] p-5 space-y-1 text-[#8B1E1E]">
-                    <p class="font-display text-base font-bold">No encontrada</p>
+                    <p class="font-display text-base font-bold">No se pudo corroborar la habilitación</p>
                     <p class="text-sm">
-                        No existe ninguna habilitación registrada con el código <span class="font-mono font-semibold">@Model.CodigoIngresado</span>.
+                        No existe ninguna habilitación registrada que coincida con los datos ingresados. Verificá el N° de habilitación, N° de resolución/expediente y DNI/CUIT del titular.
                     </p>
                 </div>
             }

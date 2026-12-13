@@ -12,3 +12,5 @@ lambda-package.zip
 *.user
 *.suo
 *.log
+local.properties
+*.tmp

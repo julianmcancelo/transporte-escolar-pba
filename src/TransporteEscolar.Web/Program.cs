@@ -227,6 +227,89 @@ app.MapPost("/api/v1/auth/login", (
     });
 }).AllowAnonymous();
 
+app.MapPost("/api/v1/auth/otp/solicitar", (
+    [FromBody] OtpSolicitarApiRequest request,
+    IHabilitacionesWebService habilitaciones,
+    IContribuyenteOtpService otpService,
+    INotificacionResolucionService notificacionService) =>
+{
+    var entrada = (request?.DniCuit ?? string.Empty).Trim();
+    var digitos = new string(entrada.Where(char.IsDigit).ToArray());
+    if (digitos.Length < 7)
+    {
+        return Results.BadRequest(new { mensaje = "Ingresá tu DNI o CUIT/CUIL (sin espacios)." });
+    }
+
+    var expedientes = habilitaciones.ListarPorTitularCuit(entrada);
+    var primeroConCorreo = expedientes.FirstOrDefault(e => !string.IsNullOrWhiteSpace(e.CorreoElectronico));
+    if (primeroConCorreo is null)
+    {
+        return Results.NotFound(new { mensaje = "No encontramos una habilitación con correo registrado para ese DNI/CUIT." });
+    }
+
+    var codigo = otpService.GenerarYGuardar(
+        primeroConCorreo.CuitCuil,
+        primeroConCorreo.TitularNombre,
+        primeroConCorreo.Partido ?? "Lanús");
+
+    var envio = notificacionService.EnviarCodigoAccesoContribuyente(
+        primeroConCorreo.CorreoElectronico,
+        primeroConCorreo.TitularNombre,
+        codigo);
+
+    var correoEnmascarado = otpService.EnmascararCorreo(primeroConCorreo.CorreoElectronico);
+    if (!envio.EnviadoPorCorreo)
+    {
+        return Results.Problem(
+            detail: $"No se pudo enviar el código a {correoEnmascarado}: {envio.Mensaje}",
+            statusCode: StatusCodes.Status502BadGateway);
+    }
+
+    return Results.Ok(new
+    {
+        cuitCuil = primeroConCorreo.CuitCuil,
+        correoEnmascarado,
+        mensaje = $"Te enviamos un código de 6 dígitos a {correoEnmascarado}."
+    });
+}).AllowAnonymous();
+
+app.MapPost("/api/v1/auth/otp/verificar", (
+    [FromBody] OtpVerificarApiRequest request,
+    IContribuyenteOtpService otpService,
+    JwtTokenService tokenService) =>
+{
+    var entrada = (request?.DniCuit ?? string.Empty).Trim();
+    var codigo = (request?.Codigo ?? string.Empty).Trim();
+    var (valido, registro, error) = otpService.ValidarYConsumir(entrada, codigo);
+    if (!valido || registro is null)
+    {
+        return Results.BadRequest(new { mensaje = error ?? "Código inválido." });
+    }
+
+    var userId = $"contrib-{registro.CuitDigitos}";
+    var token = tokenService.GenerarToken(
+        userId,
+        registro.TitularNombre,
+        string.Empty,
+        RolesSistema.Contribuyente,
+        registro.Partido,
+        registro.CuitOriginal);
+
+    return Results.Ok(new
+    {
+        token,
+        usuario = new
+        {
+            id = userId,
+            nombre = registro.TitularNombre,
+            email = string.Empty,
+            rol = RolesSistema.Contribuyente,
+            partido = registro.Partido,
+            cuitCuil = registro.CuitOriginal
+        }
+    });
+}).AllowAnonymous();
+
 app.MapGet("/api/v1/mi-habilitacion", (
     ClaimsPrincipal user,
     IHabilitacionesWebService servicio) =>
@@ -300,3 +383,5 @@ app.MapGet("/api/v1/habilitaciones/{id}", (
 app.Run();
 
 internal sealed record LoginApiRequest(string Email, string Password);
+internal sealed record OtpSolicitarApiRequest(string DniCuit);
+internal sealed record OtpVerificarApiRequest(string DniCuit, string Codigo);

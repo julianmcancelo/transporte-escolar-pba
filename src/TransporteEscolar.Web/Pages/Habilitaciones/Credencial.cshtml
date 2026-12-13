@@ -24,9 +24,18 @@
     <!-- Barra superior -->
     <div class="cred-topbar np">
         <div class="cred-topbar__titulos">
-            <a asp-page="/Habilitaciones/Detalle" asp-route-id="@h.Id" class="cred-back-link">
-                &larr; Volver al expediente <span class="cred-mono">@h.NumeroExpediente</span>
-            </a>
+            @if (User.IsInRole(TransporteEscolar.Web.Services.RolesSistema.Contribuyente))
+            {
+                <a asp-page="/MiHabilitacion" class="cred-back-link">
+                    &larr; Volver a Mi Habilitación
+                </a>
+            }
+            else
+            {
+                <a asp-page="/Habilitaciones/Detalle" asp-route-id="@h.Id" class="cred-back-link">
+                    &larr; Volver al expediente <span class="cred-mono">@h.NumeroExpediente</span>
+                </a>
+            }
             <h1 class="cred-topbar__h1">Credencial de transporte escolar</h1>
         </div>
 

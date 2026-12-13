@@ -13,7 +13,14 @@
 
 <section class="const-page">
     <div class="const-toolbar print:hidden">
-        <a asp-page="/Habilitaciones/Detalle" asp-route-id="@h.Id" class="const-back">&larr; Volver al expediente</a>
+        @if (User.IsInRole(TransporteEscolar.Web.Services.RolesSistema.Contribuyente))
+        {
+            <a asp-page="/MiHabilitacion" class="const-back">&larr; Volver a Mi Habilitación</a>
+        }
+        else
+        {
+            <a asp-page="/Habilitaciones/Detalle" asp-route-id="@h.Id" class="const-back">&larr; Volver al expediente</a>
+        }
         <div class="const-actions">
             @if (!string.IsNullOrWhiteSpace(h.ResolucionPdfClave))
             {

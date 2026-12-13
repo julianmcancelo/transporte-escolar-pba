@@ -67,6 +67,7 @@ public sealed class ConfigurarInicialModel(IUsuariosService usuariosService) : P
             new(ClaimTypes.Email, usuario.Email),
             new(ClaimTypes.Role, usuario.Rol),
             new(ClaimsSistema.Partido, string.Empty),
+            new(ClaimsSistema.PartidosPermitidos, string.Empty),
             new(ClaimsSistema.CuitCuil, string.Empty)
         };
 
@@ -76,7 +77,7 @@ public sealed class ConfigurarInicialModel(IUsuariosService usuariosService) : P
             new ClaimsPrincipal(identity),
             new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8) });
 
-        return RedirectToPage("/Index");
+        return RedirectToPage("/Cuenta/SeleccionarPartido");
     }
 
     public sealed class InputModel

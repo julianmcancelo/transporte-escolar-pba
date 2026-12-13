@@ -52,6 +52,110 @@
     max-width: 460px;
 }
 
+.auth-card--partido {
+    max-width: 500px;
+}
+
+.partido-section {
+    margin-top: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.partido-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.partido-all-btn {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1.5px solid #CFD9E0;
+    background: #F8FBFD;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.partido-all-btn:hover,
+.partido-all-btn:focus-visible {
+    border-color: #009FE3;
+    background: #EAF6FD;
+    transform: translateY(-1px);
+    outline: none;
+}
+
+.partido-all-btn.is-active {
+    border-color: #00699C;
+    background: #E5F4FC;
+}
+
+.partido-all-btn__t {
+    font-family: "Sora", sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #111A21;
+}
+
+.partido-all-btn__s {
+    font-size: 12px;
+    color: #00699C;
+    font-weight: 600;
+}
+
+.partido-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.partido-chip {
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1.5px solid #CFD9E0;
+    background: #FFFFFF;
+    color: #1B2328;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.partido-chip:hover,
+.partido-chip:focus-visible,
+.partido-chip.is-active {
+    border-color: #00699C;
+    background: #00699C;
+    color: #FFFFFF;
+    outline: none;
+}
+
+.partido-select-form {
+    margin-top: 4px;
+}
+
+.auth-link-btn {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: #00699C;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.auth-link-btn:hover,
+.auth-link-btn:focus-visible {
+    text-decoration: underline;
+    outline: none;
+}
+
 .auth-head {
     display: flex;
     flex-direction: column;

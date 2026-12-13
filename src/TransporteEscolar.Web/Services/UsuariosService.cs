@@ -9,12 +9,31 @@ namespace TransporteEscolar.Web.Services;
 public static class ClaimsSistema
 {
     public const string Partido = "partido";
+    public const string PartidosPermitidos = "partidos_permitidos";
     public const string CuitCuil = "cuit_cuil";
 
     public static string? ObtenerPartidoJurisdiccion(this ClaimsPrincipal? user)
     {
         var valor = user?.FindFirstValue(Partido)?.Trim();
         return string.IsNullOrWhiteSpace(valor) ? null : valor;
+    }
+
+    public static IReadOnlyList<string> ObtenerPartidosPermitidos(this ClaimsPrincipal? user)
+    {
+        var raw = user?.FindFirstValue(PartidosPermitidos);
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            raw = user?.FindFirstValue(Partido);
+        }
+
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return [];
+        }
+
+        return raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     public static string? ObtenerCuitCuil(this ClaimsPrincipal? user)

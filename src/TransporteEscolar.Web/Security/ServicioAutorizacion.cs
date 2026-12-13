@@ -148,9 +148,12 @@ public static class ServicioAutorizacion
         var ctx = ObtenerContexto(user);
         if (ctx.EsSuperAdmin)
         {
-            return string.IsNullOrWhiteSpace(partidoSolicitado)
-                ? null
-                : partidoSolicitado.Trim();
+            if (!string.IsNullOrWhiteSpace(partidoSolicitado))
+            {
+                return partidoSolicitado.Trim();
+            }
+
+            return ctx.Partido;
         }
 
         return ctx.Partido;

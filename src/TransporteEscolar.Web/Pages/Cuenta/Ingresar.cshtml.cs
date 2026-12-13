@@ -76,13 +76,18 @@ public sealed class IngresarModel : PageModel
 
         _intentosPorClave.TryRemove(claveRateLimit, out _);
 
+        var primerPartido = (usuario.Partido ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .FirstOrDefault() ?? string.Empty;
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
             new(ClaimTypes.Name, usuario.Nombre),
             new(ClaimTypes.Email, usuario.Email),
             new(ClaimTypes.Role, usuario.Rol),
-            new(ClaimsSistema.Partido, usuario.Partido ?? string.Empty),
+            new(ClaimsSistema.Partido, primerPartido),
+            new(ClaimsSistema.PartidosPermitidos, usuario.Partido ?? string.Empty),
             new(ClaimsSistema.CuitCuil, usuario.CuitCuil ?? string.Empty)
         };
 
@@ -113,7 +118,7 @@ public sealed class IngresarModel : PageModel
             return RedirectToPage("/MiHabilitacion");
         }
 
-        return RedirectToPage("/Index");
+        return RedirectToPage("/Cuenta/SeleccionarPartido");
     }
 
     private string ObtenerClaveRateLimit(string email)

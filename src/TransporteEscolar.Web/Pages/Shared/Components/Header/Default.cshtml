@@ -122,15 +122,18 @@
                         </div>
 
                         <div class="site-header__user-panel-links">
+                            <a asp-page="/Cuenta/SeleccionarPartido" class="site-header__panel-item">
+                                <span>Cambiar partido</span>
+                            </a>
                             @if (Model.EsAdministrador)
                             {
                                 <a asp-page="/Usuarios/Index" class="site-header__panel-item">
                                     <span>Administrar usuarios</span>
                                 </a>
+                                <a asp-page="/Salud" class="site-header__panel-item">
+                                    <span>Estado del servicio</span>
+                                </a>
                             }
-                            <a href="/salud" class="site-header__panel-item">
-                                <span>Estado del servicio</span>
-                            </a>
                         </div>
 
                         <form method="post" asp-page="/Cuenta/Salir" class="site-header__user-panel-footer">

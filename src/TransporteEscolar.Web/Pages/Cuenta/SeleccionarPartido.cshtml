@@ -1,0 +1,100 @@
+@page
+@using TransporteEscolar.Web.Pages.Habilitaciones
+@model TransporteEscolar.Web.Pages.Cuenta.SeleccionarPartidoModel
+@{
+    ViewData["Title"] = "Elegir partido de trabajo";
+    ViewData["PantallaCompleta"] = true;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+}
+
+<section class="auth-canvas" aria-labelledby="partido-titulo">
+    <div class="auth-card auth-card--partido">
+        <header class="auth-head">
+            <span class="auth-monogram" aria-hidden="true">TE</span>
+            <span class="auth-badge">@Model.RolUsuario · @Model.NombreUsuario</span>
+            <h1 id="partido-titulo" class="auth-title">¿En qué partido trabajás?</h1>
+            <p class="auth-sub">
+                @(Model.EsSuperAdmin
+                    ? "Como SuperAdmin podés operar toda la provincia o enfocarte en un municipio."
+                    : "Elegí uno de tus partidos habilitados para iniciar la sesión.")
+            </p>
+        </header>
+
+        @if (!string.IsNullOrEmpty(Model.MensajeError))
+        {
+            <div role="alert" class="auth-alert">@Model.MensajeError</div>
+        }
+
+        @if (Model.EsSuperAdmin)
+        {
+            <div class="partido-section">
+                <form method="post">
+                    <input type="hidden" name="PartidoElegido" value="" />
+                    <button type="submit" class="partido-all-btn @(string.IsNullOrWhiteSpace(Model.PartidoActual) ? "is-active" : "")">
+                        <span class="partido-all-btn__t">Todos los partidos (Provincia)</span>
+                        <span class="partido-all-btn__s">Vista global de Buenos Aires &rarr;</span>
+                    </button>
+                </form>
+
+                <div class="partido-chips" aria-label="Accesos rápidos de partidos">
+                    @foreach (var p in SeleccionarPartidoModel.PartidosFrecuentes)
+                    {
+                        var activo = string.Equals(Model.PartidoActual, p, StringComparison.OrdinalIgnoreCase);
+                        <form method="post">
+                            <input type="hidden" name="PartidoElegido" value="@p" />
+                            <button type="submit" class="partido-chip @(activo ? "is-active" : "")">@p</button>
+                        </form>
+                    }
+                </div>
+
+                <form method="post" class="auth-form partido-select-form">
+                    <div class="auth-field">
+                        <label asp-for="PartidoElegido">Otro partido de la provincia</label>
+                        <select asp-for="PartidoElegido" class="auth-input" data-no-uppercase required>
+                            <option value="">Elegí un partido…</option>
+                            @foreach (var p in CrearModel.PartidosPba)
+                            {
+                                <option value="@p" selected="@(string.Equals(Model.PartidoActual, p, StringComparison.OrdinalIgnoreCase))">@p</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="auth-btn">Entrar al partido</button>
+                </form>
+            </div>
+        }
+        else if (Model.PartidosPermitidos.Count > 0)
+        {
+            <div class="partido-section">
+                <div class="partido-list">
+                    @foreach (var p in Model.PartidosPermitidos)
+                    {
+                        var activo = string.Equals(Model.PartidoActual, p, StringComparison.OrdinalIgnoreCase);
+                        <form method="post">
+                            <input type="hidden" name="PartidoElegido" value="@p" />
+                            <button type="submit" class="partido-all-btn @(activo ? "is-active" : "")">
+                                <span class="partido-all-btn__t">@p</span>
+                                <span class="partido-all-btn__s">Ingresar a esta jurisdicción &rarr;</span>
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div role="alert" class="auth-alert">
+                Tu cuenta todavía no tiene un partido asignado. Pedile a un administrador que te asigne una jurisdicción.
+            </div>
+        }
+
+        <footer class="auth-foot">
+            <span>Res. 122/2018 · PBA</span>
+            <form method="post" asp-page="/Cuenta/Salir">
+                <button type="submit" class="auth-link-btn">Cerrar sesión</button>
+            </form>
+        </footer>
+    </div>
+</section>

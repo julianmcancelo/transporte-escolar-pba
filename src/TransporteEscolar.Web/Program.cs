@@ -164,16 +164,7 @@ app.UseAuthorization();
 
 app.MapRazorPages();
 
-// Endpoints mínimos de API y salud
-app.MapGet("/salud", () => Results.Ok(new
-{
-    estado = "saludable",
-    servicio = "TransporteEscolar.Web",
-    persistencia = usaDynamo ? "DynamoDB" : "Memoria",
-    tabla = usaDynamo ? tablaDynamo : "local",
-    fechaUtc = DateTimeOffset.UtcNow
-}));
-
+// Endpoints mínimos de API
 app.MapPost("/api/v1/auth/login", (
     [FromBody] LoginApiRequest request,
     IUsuariosService usuariosService,

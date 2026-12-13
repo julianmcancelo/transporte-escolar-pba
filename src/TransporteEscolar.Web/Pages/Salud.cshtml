@@ -1,0 +1,113 @@
+@page
+@model TransporteEscolar.Web.Pages.SaludModel
+@{
+    ViewData["Title"] = "Estado del sistema";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/salud.css" asp-append-version="true" />
+}
+
+<div class="salud-page">
+    <section class="salud-hero" aria-labelledby="salud-titulo-principal">
+        <div class="salud-hero__estado">
+            <span class="salud-badge-operativo @(Model.SistemaOperativo ? "" : "salud-badge-operativo--degradado")"
+                  role="status"
+                  aria-live="polite">
+                <span class="salud-pulse-dot" aria-hidden="true"></span>
+                <span>@Model.EstadoGeneralTexto</span>
+            </span>
+
+            <h1 id="salud-titulo-principal" class="salud-hero__titulo">
+                Estado del sistema y verificación operativa
+            </h1>
+
+            <p class="salud-hero__meta">
+                <span class="salud-hero__meta-item">
+                    <strong>Jurisdicción:</strong>
+                    <span>@Model.JurisdiccionConsultada</span>
+                </span>
+                <span class="salud-hero__meta-item">
+                    <strong>Verificado:</strong>
+                    <span class="salud-mono">@Model.HoraLocalBuenosAires</span>
+                </span>
+                <span class="salud-hero__meta-item">
+                    <strong>Entorno:</strong>
+                    <span class="salud-mono">@Model.Entorno</span>
+                </span>
+                <span class="salud-hero__meta-item">
+                    <strong>Persistencia:</strong>
+                    <span class="salud-mono">@Model.MotorPersistencia</span>
+                </span>
+            </p>
+        </div>
+
+        <div>
+            <a asp-page="/Salud" class="salud-btn-actualizar">
+                Actualizar verificación
+            </a>
+        </div>
+    </section>
+
+    <section aria-labelledby="salud-componentes-titulo">
+        <h2 id="salud-componentes-titulo" class="salud-seccion-titulo">
+            <span>Salud por componente</span>
+            <span class="salud-seccion-sub">Verificación en tiempo real · <span class="salud-mono">@Model.LatenciaTotalMs ms</span></span>
+        </h2>
+
+        <div class="salud-grid-componentes">
+            @foreach (var comp in Model.Componentes)
+            {
+                <article class="salud-card">
+                    <div class="salud-card__top">
+                        <h3 class="salud-card__nombre">@comp.Nombre</h3>
+                        <span class="salud-pill @(comp.Saludable ? "salud-pill--ok" : "salud-pill--err")">
+                            @comp.Estado
+                        </span>
+                    </div>
+                    <p class="salud-card__detalle">@comp.Detalle</p>
+                    <div class="salud-card__metrica">
+                        <span>Respuesta / Estado</span>
+                        <span class="salud-card__metrica-val">@comp.Metrica</span>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+
+    <section aria-labelledby="salud-metricas-titulo">
+        <h2 id="salud-metricas-titulo" class="salud-seccion-titulo">
+            <span>Métricas operativas reales</span>
+            <span class="salud-seccion-sub">
+                @(Model.EsVistaGlobal ? "Alcance provincial (todos los partidos)" : $"Acotado a {Model.JurisdiccionConsultada}")
+            </span>
+        </h2>
+
+        <div class="salud-grid-metricas">
+            <div class="salud-kpi">
+                <span class="salud-kpi__label">Expedientes</span>
+                <span class="salud-kpi__valor">@Model.TotalExpedientes</span>
+            </div>
+            <div class="salud-kpi">
+                <span class="salud-kpi__label">Usuarios</span>
+                <span class="salud-kpi__valor">@Model.TotalUsuarios</span>
+            </div>
+            <div class="salud-kpi">
+                <span class="salud-kpi__label">Personas</span>
+                <span class="salud-kpi__valor">@Model.TotalPersonas</span>
+            </div>
+            <div class="salud-kpi">
+                <span class="salud-kpi__label">Vehículos</span>
+                <span class="salud-kpi__valor">@Model.TotalVehiculos</span>
+            </div>
+            <div class="salud-kpi">
+                <span class="salud-kpi__label">Establecimientos</span>
+                <span class="salud-kpi__valor">@Model.TotalEstablecimientos</span>
+            </div>
+        </div>
+    </section>
+
+    <aside class="salud-nota-privacidad" aria-label="Aviso de seguridad">
+        <strong>Acceso restringido:</strong> Esta vista es privada para administradores autorizados, se sirve con cabeceras anti-caché (<span class="salud-mono">Cache-Control: no-store</span>) y no expone credenciales, identificadores internos de infraestructura ni trazas técnicas.
+    </aside>
+</div>

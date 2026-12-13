@@ -30,6 +30,7 @@
                     <input asp-for="Input.Nombre"
                            required
                            autocomplete="name"
+                           data-no-uppercase
                            placeholder="Ej. Julián Cancelo"
                            class="auth-input" />
                 </div>
@@ -43,6 +44,7 @@
                            type="email"
                            required
                            autocomplete="username"
+                           data-no-uppercase
                            placeholder="admin@municipio.gob.ar"
                            class="auth-input" />
                 </div>
@@ -57,6 +59,7 @@
                            minlength="8"
                            required
                            autocomplete="new-password"
+                           data-no-uppercase
                            placeholder="••••••••"
                            class="auth-input auth-input--pass" />
                     <button type="button"
@@ -78,6 +81,7 @@
                            minlength="8"
                            required
                            autocomplete="new-password"
+                           data-no-uppercase
                            placeholder="••••••••"
                            class="auth-input auth-input--pass" />
                     <button type="button"

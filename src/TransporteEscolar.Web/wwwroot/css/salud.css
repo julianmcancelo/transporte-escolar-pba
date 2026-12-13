@@ -1,0 +1,310 @@
+/* Estado del Sistema (/Salud) — Estética institucional sobria, WCAG 2.2 AA */
+
+.salud-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    color: #1B2328;
+    font-family: "Figtree", system-ui, -apple-system, sans-serif;
+}
+
+.salud-hero {
+    background: #FFFFFF;
+    border: 1px solid #D5DCE0;
+    border-top: 4px solid #009FE3;
+    border-radius: 12px;
+    padding: 1.5rem 1.75rem;
+    box-shadow: 0 2px 8px rgba(27, 35, 40, 0.05);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+}
+
+.salud-hero__estado {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.salud-badge-operativo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: fit-content;
+    padding: 0.35rem 0.85rem;
+    border-radius: 9999px;
+    background: #E8F5EE;
+    color: #1E6B44;
+    border: 1px solid #B7DEC9;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.salud-badge-operativo--degradado {
+    background: #FDECEC;
+    color: #9B1C1C;
+    border-color: #F5B8B8;
+}
+
+.salud-pulse-dot {
+    position: relative;
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background-color: #1E6B44;
+    flex-shrink: 0;
+}
+
+.salud-pulse-dot::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 9999px;
+    border: 2px solid #1E6B44;
+    opacity: 0.7;
+    animation: salud-pulse 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+.salud-badge-operativo--degradado .salud-pulse-dot {
+    background-color: #9B1C1C;
+}
+
+.salud-badge-operativo--degradado .salud-pulse-dot::after {
+    border-color: #9B1C1C;
+}
+
+@keyframes salud-pulse {
+    0% {
+        transform: scale(0.95);
+        opacity: 0.75;
+    }
+    70% {
+        transform: scale(1.85);
+        opacity: 0;
+    }
+    100% {
+        transform: scale(1.85);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .salud-pulse-dot::after {
+        animation: none;
+        opacity: 0;
+    }
+}
+
+.salud-hero__titulo {
+    font-family: "Sora", system-ui, sans-serif;
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #1B2328;
+    margin: 0;
+}
+
+.salud-hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+    color: #42505A;
+    margin: 0;
+}
+
+.salud-hero__meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.salud-mono {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.salud-btn-actualizar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.15rem;
+    border-radius: 8px;
+    background-color: #1B2328;
+    color: #FFFFFF;
+    font-weight: 600;
+    font-size: 0.875rem;
+    text-decoration: none;
+    border: 2px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+}
+
+.salud-btn-actualizar:hover {
+    background-color: #0077AA;
+}
+
+.salud-btn-actualizar:focus-visible {
+    outline: 3px solid #009FE3;
+    outline-offset: 2px;
+}
+
+.salud-seccion-titulo {
+    font-family: "Sora", system-ui, sans-serif;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: #1B2328;
+    margin: 0 0 0.9rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.salud-seccion-sub {
+    font-family: "Figtree", system-ui, sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #4A5963;
+}
+
+.salud-grid-componentes {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+@media (min-width: 640px) {
+    .salud-grid-componentes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .salud-grid-componentes {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.salud-card {
+    background: #FFFFFF;
+    border: 1px solid #D5DCE0;
+    border-radius: 10px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.85rem;
+    box-shadow: 0 1px 4px rgba(27, 35, 40, 0.04);
+}
+
+.salud-card__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.salud-card__nombre {
+    font-family: "Sora", system-ui, sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #1B2328;
+    margin: 0;
+}
+
+.salud-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.55rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.salud-pill--ok {
+    background: #E8F5EE;
+    color: #1E6B44;
+}
+
+.salud-pill--err {
+    background: #FDECEC;
+    color: #9B1C1C;
+}
+
+.salud-card__detalle {
+    font-size: 0.85rem;
+    color: #42505A;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.salud-card__metrica {
+    padding-top: 0.65rem;
+    border-top: 1px solid #EDF1F4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    color: #4A5963;
+}
+
+.salud-card__metrica-val {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    font-weight: 600;
+    color: #1B2328;
+}
+
+.salud-grid-metricas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+@media (min-width: 768px) {
+    .salud-grid-metricas {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+.salud-kpi {
+    background: #FFFFFF;
+    border: 1px solid #D5DCE0;
+    border-left: 4px solid #009FE3;
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    box-shadow: 0 1px 4px rgba(27, 35, 40, 0.04);
+}
+
+.salud-kpi__label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #42505A;
+}
+
+.salud-kpi__valor {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: #1B2328;
+    line-height: 1.15;
+}
+
+.salud-nota-privacidad {
+    background: #EAF4FA;
+    border: 1px solid #B6DDF2;
+    border-radius: 10px;
+    padding: 0.9rem 1.15rem;
+    font-size: 0.85rem;
+    color: #1B2328;
+    line-height: 1.45;
+}

@@ -148,6 +148,7 @@
     background: #F9FBFC;
     color: #111A21;
     font-size: 14px;
+    text-transform: none !important;
     transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
 

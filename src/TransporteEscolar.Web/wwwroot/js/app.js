@@ -81,7 +81,7 @@ document.addEventListener("DOMContentLoaded", function () {
             aplicarFormato(el);
             return;
         }
-        if (el.hasAttribute("data-no-uppercase")) {
+        if (el.hasAttribute("data-no-uppercase") || (el.closest && el.closest(".auth-canvas"))) {
             return;
         }
         if ((el.tagName === "INPUT" && (!el.type || el.type === "text")) || el.tagName === "TEXTAREA") {

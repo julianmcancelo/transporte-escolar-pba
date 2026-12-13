@@ -129,7 +129,7 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
         (TipoDocumento.CumplimientoImpositivo, "m)", "Constancia de cumplimiento impositivo")
     ];
 
-    public IActionResult OnGet()
+    public IActionResult OnGet(string? renovarDe = null)
     {
         if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesCrear))
         {
@@ -143,6 +143,38 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
         MarcaModeloVehiculo = string.Empty;
         AnioFabricacion = DateTime.Today.Year - 2;
         CapacidadAsientos = 15;
+
+        if (!string.IsNullOrWhiteSpace(renovarDe))
+        {
+            var origen = servicio.ObtenerPorId(renovarDe);
+            if (origen is not null && ServicioAutorizacion.PuedeVerHabilitacion(User, origen))
+            {
+                TipoTramite = TipoTramite.Renovacion;
+                NumeroLicencia = origen.NumeroLicencia;
+                TipoTitular = origen.TipoTitular;
+                TitularNombre = origen.TitularNombre;
+                CuitCuil = origen.CuitCuil;
+                DomicilioLegal = origen.DomicilioLegal;
+                CorreoElectronico = origen.CorreoElectronico;
+                Alcance = origen.Alcance;
+                Partido = string.IsNullOrWhiteSpace(partidoFijo) ? (origen.Partido ?? "Lanús") : partidoFijo;
+                Convenio = origen.Convenio;
+
+                var vehiculo = origen.Unidades.FirstOrDefault();
+                if (vehiculo is not null)
+                {
+                    DominioVehiculo = vehiculo.Dominio;
+                    MarcaModeloVehiculo = vehiculo.MarcaModelo;
+                    AnioFabricacion = vehiculo.AnioFabricacion;
+                    CapacidadAsientos = vehiculo.CapacidadAsientos;
+                }
+
+                ConductoresSeleccionados = (origen.ConductoresAsignados ?? []).ToList();
+                CeladoresSeleccionados = (origen.CeladoresAsignados ?? []).ToList();
+                ColegiosSeleccionados = (origen.ColegiosAsignados ?? []).ToList();
+            }
+        }
+
         CargarCatalogos(null, "Todos");
         return Page();
     }

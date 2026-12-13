@@ -2,46 +2,75 @@
 @model TransporteEscolar.Web.Pages.Habilitaciones.IndexModel
 @{
     ViewData["Title"] = "Habilitaciones";
+    var total = Model.Habilitaciones.Count;
+    var vigentes = Model.Habilitaciones.Count(h => h.Estado == EstadoHabilitacion.HABILITADA);
+    var enTramite = Model.Habilitaciones.Count(h => h.Estado is EstadoHabilitacion.PRESENTADA or EstadoHabilitacion.EN_REVISION or EstadoHabilitacion.DICTAMEN_FAVORABLE or EstadoHabilitacion.RESOLUCION_EMITIDA);
+    var observadas = Model.Habilitaciones.Count(h => h.Estado == EstadoHabilitacion.OBSERVADA);
 }
 
 <section aria-labelledby="titulo-listado" class="space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 id="titulo-listado" class="text-2xl font-bold text-slate-900">Habilitaciones</h1>
-            <p class="text-sm text-slate-700 mt-1">
-                Consultá el estado de los expedientes, filtrá por etapa o buscá por titular, CUIT o dominio.
+            <p class="text-xs font-bold uppercase tracking-widest text-[#00699C]">Res. 122/2018 · Gestión de expedientes</p>
+            <h1 id="titulo-listado" class="text-2xl sm:text-3xl font-bold text-[#1B2328] tracking-tight" style="font-family: Sora, sans-serif;">
+                Habilitaciones
+            </h1>
+            <p class="text-sm text-[#41505A] mt-1">
+                Consultá expedientes, emití constancias QR, credenciales o iniciá renovaciones con un clic.
             </p>
         </div>
         <a asp-page="/Habilitaciones/Crear"
-           class="inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-blue-800 text-white text-sm font-semibold hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900">
-            + Nueva solicitud
+           class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#00699C] text-white text-sm font-bold shadow-sm hover:bg-[#005580] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FE3]">
+            <span aria-hidden="true">+</span>
+            <span>Nueva solicitud</span>
         </a>
     </div>
 
+    <!-- Indicadores rápidos -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white border border-[#DCE3E8] rounded-xl p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#55616A]">Total listado</div>
+            <div class="text-2xl font-bold text-[#1B2328] mt-1 font-mono">@total</div>
+        </div>
+        <div class="bg-[#E5F4EC] border border-[#B7DFC8] rounded-xl p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#1E6B44]">Vigentes</div>
+            <div class="text-2xl font-bold text-[#1E6B44] mt-1 font-mono">@vigentes</div>
+        </div>
+        <div class="bg-[#E3F3FB] border border-[#B4DFF5] rounded-xl p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#00507A]">En trámite</div>
+            <div class="text-2xl font-bold text-[#00507A] mt-1 font-mono">@enTramite</div>
+        </div>
+        <div class="bg-[#FFF8EC] border border-[#F0C27A] rounded-xl p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#7A4200]">Observadas</div>
+            <div class="text-2xl font-bold text-[#7A4200] mt-1 font-mono">@observadas</div>
+        </div>
+    </div>
+
+    <!-- Barra de búsqueda y filtro -->
     <form method="get"
           hx-get="/Habilitaciones?handler=Filtrar"
           hx-target="#tabla-habilitaciones"
           hx-trigger="input changed delay:300ms from:#filtro-busqueda, change from:#filtro-estado"
-          class="bg-white border border-slate-300 rounded-lg p-4 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          class="bg-white border border-[#DCE3E8] rounded-2xl p-4 shadow-sm grid grid-cols-1 md:grid-cols-[1fr_240px_auto] gap-4 items-end">
         <div>
-            <label for="filtro-busqueda" class="block text-sm font-semibold text-slate-900 mb-1">
+            <label for="filtro-busqueda" class="block text-xs font-bold uppercase tracking-wider text-[#41505A] mb-1.5">
                 Buscar expediente, titular, CUIT o dominio
             </label>
             <input id="filtro-busqueda"
                    name="Busqueda"
                    value="@Model.Busqueda"
                    type="search"
-                   placeholder="Ej: EXP-2026-0001 o AF 412 KL"
-                   class="w-full rounded-md border border-slate-400 px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline focus:outline-2 focus:outline-blue-800" />
+                   placeholder="Ej: L-000123/2026, apellido, CUIT o patente"
+                   class="w-full min-h-[44px] rounded-xl border border-[#C5D0D6] px-3.5 py-2 text-sm text-[#1B2328] focus:border-[#009FE3] focus:outline-none focus:ring-2 focus:ring-[#009FE3]/25" />
         </div>
 
         <div>
-            <label for="filtro-estado" class="block text-sm font-semibold text-slate-900 mb-1">
+            <label for="filtro-estado" class="block text-xs font-bold uppercase tracking-wider text-[#41505A] mb-1.5">
                 Estado del trámite
             </label>
             <select id="filtro-estado"
                     name="Estado"
-                    class="w-full rounded-md border border-slate-400 px-3 py-2 text-sm text-slate-900 bg-white focus:border-blue-800 focus:outline focus:outline-2 focus:outline-blue-800">
+                    class="w-full min-h-[44px] rounded-xl border border-[#C5D0D6] px-3.5 py-2 text-sm text-[#1B2328] bg-white focus:border-[#009FE3] focus:outline-none focus:ring-2 focus:ring-[#009FE3]/25">
                 <option value="">Todos los estados</option>
                 @foreach (var estado in Enum.GetValues<EstadoHabilitacion>())
                 {
@@ -53,11 +82,11 @@
 
         <div class="flex gap-2">
             <button type="submit"
-                    class="px-4 py-2 rounded-md bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
+                    class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2B3034] text-white text-sm font-bold hover:bg-[#1B2328] transition">
                 Filtrar
             </button>
             <a asp-page="/Habilitaciones/Index"
-               class="px-4 py-2 rounded-md border border-slate-400 text-slate-800 text-sm font-semibold hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800">
+               class="min-h-[44px] inline-flex items-center px-4 py-2 rounded-xl border border-[#C5D0D6] text-[#1B2328] text-sm font-semibold hover:bg-[#F2F6F8] transition">
                 Limpiar
             </a>
         </div>

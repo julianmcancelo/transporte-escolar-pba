@@ -1,90 +1,164 @@
-@model IReadOnlyList<HabilitacionResumenDto>
+@model TransporteEscolar.Web.Pages.Habilitaciones.IndexModel
+@{
+    var filas = Model.Habilitaciones;
+    string NextDir(string col) =>
+        string.Equals(Model.Orden, col, StringComparison.OrdinalIgnoreCase) && string.Equals(Model.Dir, "asc", StringComparison.OrdinalIgnoreCase)
+            ? "desc"
+            : "asc";
+    string IconoOrden(string col) =>
+        !string.Equals(Model.Orden, col, StringComparison.OrdinalIgnoreCase)
+            ? "↕"
+            : (string.Equals(Model.Dir, "desc", StringComparison.OrdinalIgnoreCase) ? "↓" : "↑");
+    string Iniciales(string nombre, TipoTitular tipo)
+    {
+        if (tipo == TipoTitular.PersonaJuridica) return "PJ";
+        var partes = nombre.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length == 0) return "TE";
+        if (partes.Length == 1) return partes[0][..Math.Min(2, partes[0].Length)].ToUpperInvariant();
+        return $"{char.ToUpperInvariant(partes[0][0])}{char.ToUpperInvariant(partes[1][0])}";
+    }
+    var resTxt = filas.Count == Model.TotalGeneral
+        ? $"{Model.TotalGeneral} expedientes"
+        : $"Mostrando {filas.Count} de {Model.TotalGeneral} expedientes";
+}
 
-@if (Model.Count == 0)
-{
-    <div class="bg-white border border-[#DCE3E8] rounded-2xl p-10 text-center">
-        <p class="text-base font-bold text-[#1B2328]">No se encontraron habilitaciones</p>
-        <p class="text-sm text-[#41505A] mt-1">Probá ajustando los filtros de búsqueda o iniciá una nueva solicitud.</p>
+<section aria-labelledby="t-res" class="bg-white border border-[#DCE3E8] rounded-[18px] overflow-hidden">
+    <div class="px-5 py-3.5 flex flex-wrap justify-between items-center gap-2 border-b border-[#E6ECEF]">
+        <h2 id="t-res" aria-live="polite" class="m-0 text-[15px] font-bold text-[#1B2328]">@resTxt</h2>
+        <span class="text-[13px] text-[#55616A]">Tocá una columna para ordenar</span>
     </div>
-}
-else
-{
-    <div class="overflow-x-auto bg-white border border-[#DCE3E8] rounded-2xl shadow-sm">
-        <table class="min-w-full text-sm border-collapse">
-            <caption class="sr-only">Listado de solicitudes y habilitaciones de transporte escolar</caption>
-            <thead class="bg-[#F2F6F8] text-[#41505A] border-b border-[#DCE3E8] text-xs uppercase tracking-wider">
-                <tr>
-                    <th scope="col" class="text-left font-bold px-4 py-3.5">Expediente</th>
-                    <th scope="col" class="text-left font-bold px-4 py-3.5">Trámite</th>
-                    <th scope="col" class="text-left font-bold px-4 py-3.5">Titular</th>
-                    <th scope="col" class="text-left font-bold px-4 py-3.5">Servicio</th>
-                    <th scope="col" class="text-center font-bold px-4 py-3.5">Unid.</th>
-                    <th scope="col" class="text-left font-bold px-4 py-3.5">Estado</th>
-                    <th scope="col" class="text-right font-bold px-4 py-3.5">Acciones</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-[#EEF2F4]">
-                @foreach (var item in Model)
-                {
-                    var insignia = EstadoHabilitacionUi.ObtenerInsignia(item.Estado);
-                    var esRenovacion = item.TipoTramite == TipoTramite.Renovacion;
-                    <tr class="hover:bg-[#F8FBFD] transition-colors">
-                        <th scope="row" class="text-left px-4 py-3.5 whitespace-nowrap">
-                            <div class="font-bold font-mono text-[#1B2328]">@item.NumeroExpediente</div>
-                            @if (item.VencimientoHabilitacion is { } venc)
-                            {
-                                <div class="text-xs font-mono text-[#55616A]">Vence @venc.ToString("dd/MM/yyyy")</div>
-                            }
+
+    @if (filas.Count == 0)
+    {
+        <div class="py-12 px-6 flex flex-col items-center gap-2.5 text-center">
+            <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#8A989F" stroke-width="1.6" stroke-linecap="round">
+                <circle cx="11" cy="11" r="6.5"></circle>
+                <path d="M20 20l-4-4M8.5 11h5"></path>
+            </svg>
+            <strong class="text-[17px] text-[#1B2328]">No hay expedientes con esos filtros</strong>
+            <span class="text-sm text-[#55616A]">Probá con otra búsqueda o limpiá los filtros.</span>
+            <a asp-page="/Habilitaciones/Index"
+               class="mt-1.5 inline-flex items-center min-h-[44px] px-4 rounded-xl border border-[#A9B6BE] bg-white text-[#2B3034] text-sm font-bold hover:bg-[#F2F6F8] transition">
+                Limpiar filtros
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[980px] border-separate border-spacing-0 text-sm">
+                <caption class="sr-only">Listado de solicitudes y habilitaciones de transporte escolar</caption>
+                <thead>
+                    <tr class="bg-[#F7FAFB] text-[#41505A] text-xs font-bold uppercase tracking-wider">
+                        <th scope="col" class="text-left px-4 py-2.5 border-b border-[#E6ECEF]">
+                            <a asp-page="/Habilitaciones/Index" asp-route-Busqueda="@Model.Busqueda" asp-route-Estado="@Model.Estado" asp-route-Tipo="@Model.Tipo" asp-route-Alcance="@Model.Alcance" asp-route-Orden="exp" asp-route-Dir="@NextDir("exp")" class="inline-flex items-center gap-1.5 hover:text-[#00699C]">
+                                Expediente <span aria-hidden="true">@IconoOrden("exp")</span>
+                            </a>
                         </th>
-                        <td class="px-4 py-3.5 whitespace-nowrap">
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border @(esRenovacion ? "bg-purple-50 text-purple-900 border-purple-200" : "bg-[#E3F3FB] text-[#00507A] border-[#B4DFF5]")">
-                                @(esRenovacion ? "Renovación" : "Nueva")
-                            </span>
-                        </td>
-                        <td class="px-4 py-3.5">
-                            <div class="font-semibold text-[#1B2328]">@item.TitularNombre</div>
-                            <div class="text-xs font-mono text-[#55616A]">@item.CuitCuil</div>
-                        </td>
-                        <td class="px-4 py-3.5 text-[#41505A] whitespace-nowrap">
-                            @(item.Alcance == AlcanceServicio.Comunal ? "Comunal" : "Intercomunal")
-                        </td>
-                        <td class="px-4 py-3.5 text-center font-mono font-bold text-[#1B2328]">@item.CantidadUnidades</td>
-                        <td class="px-4 py-3.5 whitespace-nowrap">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border @insignia.ClasesCss">
-                                <span aria-hidden="true">@insignia.Simbolo</span>
-                                <span>@insignia.Texto</span>
-                            </span>
-                        </td>
-                        <td class="px-4 py-3.5 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center justify-end gap-1.5 flex-wrap">
-                                <a asp-page="/Habilitaciones/Detalle"
-                                   asp-route-id="@item.Id"
-                                   class="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#00699C] text-white font-semibold text-xs hover:bg-[#005580] transition">
-                                    Expediente
-                                </a>
-                                <a asp-page="/Habilitaciones/Constancia"
-                                   asp-route-id="@item.Id"
-                                   title="Imprimir constancia con QR"
-                                   class="inline-flex items-center px-2.5 py-1.5 rounded-lg border border-[#C5D0D6] bg-white text-[#1B2328] font-semibold text-xs hover:bg-[#F2F6F8] transition">
-                                    QR
-                                </a>
-                                <a asp-page="/Habilitaciones/Credencial"
-                                   asp-route-id="@item.Id"
-                                   title="Ver credencial CR80"
-                                   class="inline-flex items-center px-2.5 py-1.5 rounded-lg border border-[#C5D0D6] bg-white text-[#1B2328] font-semibold text-xs hover:bg-[#F2F6F8] transition">
-                                    Credencial
-                                </a>
-                                <a asp-page="/Habilitaciones/Crear"
-                                   asp-route-renovarDe="@item.Id"
-                                   title="Iniciar renovación con los datos de este expediente"
-                                   class="inline-flex items-center px-2.5 py-1.5 rounded-lg border border-purple-300 bg-purple-50 text-purple-900 font-semibold text-xs hover:bg-purple-100 transition">
-                                    Renovar
-                                </a>
-                            </div>
-                        </td>
+                        <th scope="col" class="text-left px-4 py-2.5 border-b border-[#E6ECEF]">
+                            <a asp-page="/Habilitaciones/Index" asp-route-Busqueda="@Model.Busqueda" asp-route-Estado="@Model.Estado" asp-route-Tipo="@Model.Tipo" asp-route-Alcance="@Model.Alcance" asp-route-Orden="tit" asp-route-Dir="@NextDir("tit")" class="inline-flex items-center gap-1.5 hover:text-[#00699C]">
+                                Titular <span aria-hidden="true">@IconoOrden("tit")</span>
+                            </a>
+                        </th>
+                        <th scope="col" class="text-left px-4 py-2.5 border-b border-[#E6ECEF]">Trámite</th>
+                        <th scope="col" class="text-left px-4 py-2.5 border-b border-[#E6ECEF]">Unidades</th>
+                        <th scope="col" class="text-left px-4 py-2.5 border-b border-[#E6ECEF]">
+                            <a asp-page="/Habilitaciones/Index" asp-route-Busqueda="@Model.Busqueda" asp-route-Estado="@Model.Estado" asp-route-Tipo="@Model.Tipo" asp-route-Alcance="@Model.Alcance" asp-route-Orden="est" asp-route-Dir="@NextDir("est")" class="inline-flex items-center gap-1.5 hover:text-[#00699C]">
+                                Estado <span aria-hidden="true">@IconoOrden("est")</span>
+                            </a>
+                        </th>
+                        <th scope="col" class="text-left px-4 py-2.5 border-b border-[#E6ECEF]">Vigencia</th>
+                        <th scope="col" class="text-right px-4 py-2.5 border-b border-[#E6ECEF]">Acciones</th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+                </thead>
+                <tbody>
+                    @foreach (var item in filas)
+                    {
+                        var insignia = EstadoHabilitacionUi.ObtenerInsignia(item.Estado);
+                        var esRenovacion = item.TipoTramite == TipoTramite.Renovacion;
+                        var esJuridica = item.TipoTitular == TipoTitular.PersonaJuridica;
+                        var ini = Iniciales(item.TitularNombre, item.TipoTitular);
+                        <tr class="hover:bg-[#F7FAFB] transition-colors">
+                            <th scope="row" class="text-left px-4 py-3.5 border-b border-[#E6ECEF] whitespace-nowrap font-normal">
+                                <div class="font-mono text-[15px] font-semibold text-[#1B2328]">@item.NumeroExpediente</div>
+                                <div class="text-xs text-[#55616A]">Act. @item.UltimaActualizacion.ToLocalTime().ToString("dd/MM/yyyy")</div>
+                            </th>
+                            <td class="px-4 py-3.5 border-b border-[#E6ECEF]">
+                                <div class="flex items-center gap-3">
+                                    <span aria-hidden="true" class="w-9 h-9 flex-none rounded-full text-[13px] font-bold flex items-center justify-center @(esJuridica ? "bg-[#2B3034] text-white" : "bg-[#E3F3FB] text-[#00507A]")">
+                                        @ini
+                                    </span>
+                                    <span class="flex flex-col min-w-0">
+                                        <span class="text-[15px] font-bold text-[#1B2328]">@item.TitularNombre</span>
+                                        <span class="font-mono text-xs text-[#55616A]">@item.CuitCuil</span>
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3.5 border-b border-[#E6ECEF] whitespace-nowrap">
+                                <div class="flex flex-col items-start gap-1">
+                                    <span class="text-xs font-bold px-2 py-0.5 rounded-md @(esRenovacion ? "bg-[#F0ECFA] text-[#4B2E83]" : "bg-[#E3F3FB] text-[#00507A]")">
+                                        @(esRenovacion ? "Renovación" : "Nueva")
+                                    </span>
+                                    <span class="text-xs text-[#55616A]">@(item.Alcance == AlcanceServicio.Comunal ? "Comunal" : "Intercomunal")</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3.5 border-b border-[#E6ECEF] whitespace-nowrap">
+                                <span class="text-[13px] font-semibold text-[#41505A]">@item.CantidadUnidades @(item.CantidadUnidades == 1 ? "unidad" : "unidades")</span>
+                            </td>
+                            <td class="px-4 py-3.5 border-b border-[#E6ECEF] whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-bold border @insignia.ClasesCss">
+                                    <span aria-hidden="true">@insignia.Simbolo</span>
+                                    <span>@insignia.Texto</span>
+                                </span>
+                            </td>
+                            <td class="px-4 py-3.5 border-b border-[#E6ECEF] whitespace-nowrap">
+                                @if (item.VencimientoHabilitacion is { } venc)
+                                {
+                                    <span class="text-[13px] font-semibold text-[#1E6B44]">@venc.ToString("dd/MM/yyyy")</span>
+                                }
+                                else if (item.Estado == EstadoHabilitacion.HABILITADA)
+                                {
+                                    <span class="text-[13px] font-semibold text-[#1E6B44]">Ciclo lectivo</span>
+                                }
+                                else
+                                {
+                                    <span class="text-[13px] font-semibold text-[#8A989F]">—</span>
+                                }
+                            </td>
+                            <td class="px-4 py-3.5 border-b border-[#E6ECEF] text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    <a asp-page="/Habilitaciones/Constancia"
+                                       asp-route-id="@item.Id"
+                                       title="Constancia QR / Imprimir"
+                                       aria-label="Constancia QR de @item.NumeroExpediente"
+                                       class="w-9 h-9 rounded-lg border border-[#A9B6BE] bg-white text-[#2B3034] inline-flex items-center justify-center hover:bg-[#F2F6F8] transition">
+                                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"></path></svg>
+                                    </a>
+                                    <a asp-page="/Habilitaciones/Credencial"
+                                       asp-route-id="@item.Id"
+                                       title="Credencial CR80"
+                                       aria-label="Credencial de @item.NumeroExpediente"
+                                       class="w-9 h-9 rounded-lg border border-[#A9B6BE] bg-white text-[#2B3034] inline-flex items-center justify-center hover:bg-[#F2F6F8] transition">
+                                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="12" r="2.5"></circle><path d="M14 10h4M14 14h3"></path></svg>
+                                    </a>
+                                    <a asp-page="/Habilitaciones/Crear"
+                                       asp-route-renovarDe="@item.Id"
+                                       title="Renovar habilitación"
+                                       class="min-h-[36px] inline-flex items-center px-2.5 rounded-lg border border-purple-300 bg-[#F0ECFA] text-[#4B2E83] text-xs font-bold hover:bg-purple-100 transition">
+                                        Renovar
+                                    </a>
+                                    <a asp-page="/Habilitaciones/Detalle"
+                                       asp-route-id="@item.Id"
+                                       aria-label="Ver detalle de @item.NumeroExpediente"
+                                       class="min-h-[36px] inline-flex items-center px-3.5 rounded-lg bg-[#00699C] text-white text-[13px] font-bold hover:brightness-110 transition">
+                                        Ver →
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

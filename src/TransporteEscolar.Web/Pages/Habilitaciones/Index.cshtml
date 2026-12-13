@@ -2,97 +2,125 @@
 @model TransporteEscolar.Web.Pages.Habilitaciones.IndexModel
 @{
     ViewData["Title"] = "Habilitaciones";
-    var total = Model.Habilitaciones.Count;
-    var vigentes = Model.Habilitaciones.Count(h => h.Estado == EstadoHabilitacion.HABILITADA);
-    var enTramite = Model.Habilitaciones.Count(h => h.Estado is EstadoHabilitacion.PRESENTADA or EstadoHabilitacion.EN_REVISION or EstadoHabilitacion.DICTAMEN_FAVORABLE or EstadoHabilitacion.RESOLUCION_EMITIDA);
-    var observadas = Model.Habilitaciones.Count(h => h.Estado == EstadoHabilitacion.OBSERVADA);
+    var kpis = new (EstadoHabilitacion? Est, string Titulo, string Sub, string Dot, int Cuenta)[]
+    {
+        (null, "Todos los expedientes", "Total registrado", "#2B3034", Model.TotalGeneral),
+        (EstadoHabilitacion.PRESENTADA, "Presentada", "Esperan revisión", "#009FE3", Model.CuentaPresentadas),
+        (EstadoHabilitacion.EN_REVISION, "En revisión", "En control documental", "#D98A1C", Model.CuentaEnRevision),
+        (EstadoHabilitacion.HABILITADA, "Habilitada", "Con credencial vigente", "#1E7A4C", Model.CuentaHabilitadas),
+        (EstadoHabilitacion.SUSPENDIDA, "Suspendida", "Fuera de servicio", "#C25A0A", Model.CuentaSuspendidas)
+    };
 }
 
 <section aria-labelledby="titulo-listado" class="space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <p class="text-xs font-bold uppercase tracking-widest text-[#00699C]">Res. 122/2018 · Gestión de expedientes</p>
-            <h1 id="titulo-listado" class="text-2xl sm:text-3xl font-bold text-[#1B2328] tracking-tight" style="font-family: Sora, sans-serif;">
+    <!-- Cabecera -->
+    <div class="flex flex-wrap justify-between items-end gap-4">
+        <div class="space-y-1">
+            <h1 id="titulo-listado" class="text-[30px] leading-tight font-bold text-[#1B2328] tracking-tight" style="font-family: Sora, sans-serif;">
                 Habilitaciones
             </h1>
-            <p class="text-sm text-[#41505A] mt-1">
-                Consultá expedientes, emití constancias QR, credenciales o iniciá renovaciones con un clic.
+            <p class="text-[15px] text-[#41505A]">
+                Seguí cada expediente, filtrá por etapa o buscá por titular, CUIT o dominio.
             </p>
         </div>
-        <a asp-page="/Habilitaciones/Crear"
-           class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#00699C] text-white text-sm font-bold shadow-sm hover:bg-[#005580] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FE3]">
-            <span aria-hidden="true">+</span>
-            <span>Nueva solicitud</span>
-        </a>
-    </div>
-
-    <!-- Indicadores rápidos -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white border border-[#DCE3E8] rounded-xl p-4">
-            <div class="text-xs font-semibold uppercase tracking-wider text-[#55616A]">Total listado</div>
-            <div class="text-2xl font-bold text-[#1B2328] mt-1 font-mono">@total</div>
-        </div>
-        <div class="bg-[#E5F4EC] border border-[#B7DFC8] rounded-xl p-4">
-            <div class="text-xs font-semibold uppercase tracking-wider text-[#1E6B44]">Vigentes</div>
-            <div class="text-2xl font-bold text-[#1E6B44] mt-1 font-mono">@vigentes</div>
-        </div>
-        <div class="bg-[#E3F3FB] border border-[#B4DFF5] rounded-xl p-4">
-            <div class="text-xs font-semibold uppercase tracking-wider text-[#00507A]">En trámite</div>
-            <div class="text-2xl font-bold text-[#00507A] mt-1 font-mono">@enTramite</div>
-        </div>
-        <div class="bg-[#FFF8EC] border border-[#F0C27A] rounded-xl p-4">
-            <div class="text-xs font-semibold uppercase tracking-wider text-[#7A4200]">Observadas</div>
-            <div class="text-2xl font-bold text-[#7A4200] mt-1 font-mono">@observadas</div>
+        <div class="flex flex-wrap gap-2.5">
+            <a asp-page="/Habilitaciones/Index"
+               asp-page-handler="ExportarCsv"
+               asp-route-Busqueda="@Model.Busqueda"
+               asp-route-Estado="@Model.Estado"
+               asp-route-Tipo="@Model.Tipo"
+               asp-route-Alcance="@Model.Alcance"
+               class="inline-flex items-center gap-2 min-h-[46px] px-4 rounded-xl border border-[#A9B6BE] bg-white text-[#2B3034] text-sm font-bold hover:bg-[#F2F6F8] transition">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"></path></svg>
+                <span>Exportar</span>
+            </a>
+            <a asp-page="/Habilitaciones/Crear"
+               class="inline-flex items-center gap-2 min-h-[46px] px-5 rounded-xl bg-[#00699C] text-white text-sm font-bold hover:brightness-110 hover:-translate-y-0.5 shadow-sm transition">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                <span>Nueva solicitud</span>
+            </a>
         </div>
     </div>
 
-    <!-- Barra de búsqueda y filtro -->
+    <!-- Indicadores KPI clickeables (filtran por estado) -->
+    <div role="group" aria-label="Filtrar por estado" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        @foreach (var k in kpis)
+        {
+            var activo = Model.Estado == k.Est;
+            <a asp-page="/Habilitaciones/Index"
+               asp-route-Estado="@k.Est"
+               asp-route-Busqueda="@Model.Busqueda"
+               asp-route-Tipo="@Model.Tipo"
+               asp-route-Alcance="@Model.Alcance"
+               aria-current="@(activo ? "true" : null)"
+               class="flex flex-col items-start gap-2 p-4 rounded-2xl border-2 text-left transition hover:-translate-y-0.5 hover:shadow-md @(activo ? "border-[#009FE3] bg-[#E3F3FB]" : "border-[#DCE3E8] bg-white")">
+                <span class="flex items-center gap-2 text-[13px] font-bold text-[#41505A]">
+                    <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full" style="background:@k.Dot"></span>
+                    @k.Titulo
+                </span>
+                <span class="text-[30px] leading-none font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">@k.Cuenta</span>
+                <span class="text-xs text-[#55616A]">@k.Sub</span>
+            </a>
+        }
+    </div>
+
+    <!-- Búsqueda y filtros -->
     <form method="get"
           hx-get="/Habilitaciones?handler=Filtrar"
           hx-target="#tabla-habilitaciones"
-          hx-trigger="input changed delay:300ms from:#filtro-busqueda, change from:#filtro-estado"
-          class="bg-white border border-[#DCE3E8] rounded-2xl p-4 shadow-sm grid grid-cols-1 md:grid-cols-[1fr_240px_auto] gap-4 items-end">
-        <div>
-            <label for="filtro-busqueda" class="block text-xs font-bold uppercase tracking-wider text-[#41505A] mb-1.5">
-                Buscar expediente, titular, CUIT o dominio
-            </label>
+          hx-trigger="input changed delay:300ms from:#filtro-busqueda, change from:#filtro-tipo, change from:#filtro-alcance"
+          class="bg-white border border-[#DCE3E8] rounded-[18px] p-4 flex flex-wrap gap-2.5 items-center">
+        @if (Model.Estado.HasValue)
+        {
+            <input type="hidden" name="Estado" value="@Model.Estado" />
+        }
+        <input type="hidden" name="Orden" value="@Model.Orden" />
+        <input type="hidden" name="Dir" value="@Model.Dir" />
+
+        <div class="flex-[999_1_300px] relative">
+            <label for="filtro-busqueda" class="sr-only">Buscar expediente, titular, CUIT o dominio</label>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#55616A" stroke-width="2.2" stroke-linecap="round" class="absolute left-3.5 top-3.5 pointer-events-none">
+                <circle cx="11" cy="11" r="6.5"></circle>
+                <path d="M20 20l-4-4"></path>
+            </svg>
             <input id="filtro-busqueda"
                    name="Busqueda"
                    value="@Model.Busqueda"
                    type="search"
-                   placeholder="Ej: L-000123/2026, apellido, CUIT o patente"
-                   class="w-full min-h-[44px] rounded-xl border border-[#C5D0D6] px-3.5 py-2 text-sm text-[#1B2328] focus:border-[#009FE3] focus:outline-none focus:ring-2 focus:ring-[#009FE3]/25" />
+                   autocomplete="off"
+                   placeholder="Buscá por expediente, titular, CUIT o dominio…"
+                   class="w-full min-h-[48px] pl-11 pr-3.5 rounded-xl border-2 border-[#C5D0D6] text-[15px] text-[#1B2328] bg-white focus:border-[#009FE3] focus:outline-none focus:ring-4 focus:ring-[#009FE3]/20" />
         </div>
 
-        <div>
-            <label for="filtro-estado" class="block text-xs font-bold uppercase tracking-wider text-[#41505A] mb-1.5">
-                Estado del trámite
-            </label>
-            <select id="filtro-estado"
-                    name="Estado"
-                    class="w-full min-h-[44px] rounded-xl border border-[#C5D0D6] px-3.5 py-2 text-sm text-[#1B2328] bg-white focus:border-[#009FE3] focus:outline-none focus:ring-2 focus:ring-[#009FE3]/25">
-                <option value="">Todos los estados</option>
-                @foreach (var estado in Enum.GetValues<EstadoHabilitacion>())
-                {
-                    var insignia = EstadoHabilitacionUi.ObtenerInsignia(estado);
-                    <option value="@estado" selected="@(Model.Estado == estado)">@insignia.Texto</option>
-                }
-            </select>
-        </div>
+        <label for="filtro-tipo" class="sr-only">Tipo de trámite</label>
+        <select id="filtro-tipo"
+                name="Tipo"
+                class="flex-[1_1_175px] min-h-[48px] px-3 rounded-xl border-2 border-[#C5D0D6] text-[15px] text-[#1B2328] bg-white focus:border-[#009FE3] focus:outline-none focus:ring-4 focus:ring-[#009FE3]/20">
+            <option value="">Todo tipo de trámite</option>
+            <option value="@TipoTramite.Nueva" selected="@(Model.Tipo == TipoTramite.Nueva)">Nueva habilitación</option>
+            <option value="@TipoTramite.Renovacion" selected="@(Model.Tipo == TipoTramite.Renovacion)">Renovación</option>
+        </select>
 
-        <div class="flex gap-2">
-            <button type="submit"
-                    class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2B3034] text-white text-sm font-bold hover:bg-[#1B2328] transition">
-                Filtrar
-            </button>
+        <label for="filtro-alcance" class="sr-only">Alcance</label>
+        <select id="filtro-alcance"
+                name="Alcance"
+                class="flex-[1_1_155px] min-h-[48px] px-3 rounded-xl border-2 border-[#C5D0D6] text-[15px] text-[#1B2328] bg-white focus:border-[#009FE3] focus:outline-none focus:ring-4 focus:ring-[#009FE3]/20">
+            <option value="">Todo alcance</option>
+            <option value="@AlcanceServicio.Comunal" selected="@(Model.Alcance == AlcanceServicio.Comunal)">Comunal</option>
+            <option value="@AlcanceServicio.Intercomunal" selected="@(Model.Alcance == AlcanceServicio.Intercomunal)">Intercomunal</option>
+        </select>
+
+        @if (Model.HayFiltros)
+        {
             <a asp-page="/Habilitaciones/Index"
-               class="min-h-[44px] inline-flex items-center px-4 py-2 rounded-xl border border-[#C5D0D6] text-[#1B2328] text-sm font-semibold hover:bg-[#F2F6F8] transition">
-                Limpiar
+               class="inline-flex items-center min-h-[48px] px-4 rounded-xl border border-[#A9B6BE] bg-white text-[#2B3034] text-sm font-bold hover:bg-[#F2F6F8] transition">
+                Limpiar filtros
             </a>
-        </div>
+        }
     </form>
 
+    <!-- Tabla -->
     <div id="tabla-habilitaciones" data-announce="Listado de habilitaciones actualizado.">
-        <partial name="_TablaHabilitaciones" model="Model.Habilitaciones" />
+        <partial name="_TablaHabilitaciones" model="Model" />
     </div>
 </section>

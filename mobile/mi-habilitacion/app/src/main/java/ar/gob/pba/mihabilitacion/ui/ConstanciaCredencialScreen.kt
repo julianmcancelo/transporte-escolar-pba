@@ -175,7 +175,7 @@ fun ConstanciaCredencialScreen(
                                 Text("LICENCIA ART. 10", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextoMuted)
                                 Text(
                                     text = habilitacion.numeroLicencia,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = PlexMono,
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = AzulBoton
@@ -188,7 +188,7 @@ fun ConstanciaCredencialScreen(
                                 )
                                 Text(
                                     text = "CUIT: ${habilitacion.cuitCuil}",
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = PlexMono,
                                     fontSize = 12.sp,
                                     color = TextoSecundario
                                 )
@@ -220,7 +220,7 @@ fun ConstanciaCredencialScreen(
                                 Text("EXPEDIENTE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextoMuted)
                                 Text(
                                     text = habilitacion.numeroExpediente,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = PlexMono,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = TextoPrincipal
@@ -249,7 +249,7 @@ fun ConstanciaCredencialScreen(
                                 Text("RESOLUCIÓN", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextoMuted)
                                 Text(
                                     text = habilitacion.numeroResolucion.ifBlank { "En trámite" },
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = PlexMono,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = AzulBoton

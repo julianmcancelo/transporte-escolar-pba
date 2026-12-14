@@ -1,9 +1,16 @@
 package ar.gob.pba.mihabilitacion.ui
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import ar.gob.pba.mihabilitacion.R
 
 // Paleta oficial Lanús Gobierno · Mi Habilitación
 val CharcoalHeader = Color(0xFF2B3034)
@@ -49,6 +56,46 @@ data class EstiloPill(
     val dot: Color
 )
 
+// Tipografías de la plataforma web: Figtree (texto), Sora (títulos), IBM Plex Mono (códigos)
+val Figtree = FontFamily(
+    Font(R.font.figtree_regular, FontWeight.Normal),
+    Font(R.font.figtree_medium, FontWeight.Medium),
+    Font(R.font.figtree_semibold, FontWeight.SemiBold),
+    Font(R.font.figtree_bold, FontWeight.Bold)
+)
+
+val Sora = FontFamily(
+    Font(R.font.sora_semibold, FontWeight.SemiBold),
+    Font(R.font.sora_bold, FontWeight.Bold),
+    Font(R.font.sora_extrabold, FontWeight.ExtraBold)
+)
+
+val PlexMono = FontFamily(
+    Font(R.font.plexmono_medium, FontWeight.Medium),
+    Font(R.font.plexmono_semibold, FontWeight.SemiBold)
+)
+
+private val textoBase = TextStyle(fontFamily = Figtree)
+private val tituloBase = TextStyle(fontFamily = Sora, fontWeight = FontWeight.Bold)
+
+private val TipografiaLanus = Typography(
+    displayLarge = tituloBase.copy(fontSize = 40.sp),
+    displayMedium = tituloBase.copy(fontSize = 34.sp),
+    displaySmall = tituloBase.copy(fontSize = 30.sp),
+    headlineLarge = tituloBase.copy(fontSize = 28.sp),
+    headlineMedium = tituloBase.copy(fontSize = 24.sp),
+    headlineSmall = tituloBase.copy(fontSize = 22.sp),
+    titleLarge = tituloBase.copy(fontSize = 18.sp),
+    titleMedium = textoBase.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp),
+    titleSmall = textoBase.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
+    bodyLarge = textoBase.copy(fontSize = 16.sp, lineHeight = 24.sp),
+    bodyMedium = textoBase.copy(fontSize = 14.sp, lineHeight = 21.sp),
+    bodySmall = textoBase.copy(fontSize = 13.sp, lineHeight = 19.sp),
+    labelLarge = textoBase.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp),
+    labelMedium = textoBase.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
+    labelSmall = textoBase.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp)
+)
+
 @Composable
 fun MiHabilitacionTheme(content: @Composable () -> Unit) {
     MaterialTheme(
@@ -61,6 +108,7 @@ fun MiHabilitacionTheme(content: @Composable () -> Unit) {
             onBackground = TextoPrincipal,
             onSurface = TextoPrincipal
         ),
+        typography = TipografiaLanus,
         content = content
     )
 }

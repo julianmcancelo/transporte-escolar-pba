@@ -179,7 +179,7 @@ fun DetalleScreen(
                             Text(
                                 text = detalle.numeroLicencia,
                                 color = Color.White,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = PlexMono,
                                 fontSize = 26.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -444,7 +444,7 @@ fun DetalleScreen(
                                 if (reg.fecha.isNotBlank()) {
                                     Text(
                                         text = reg.fecha.take(10),
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = PlexMono,
                                         fontSize = 11.sp,
                                         color = TextoMuted
                                     )
@@ -487,7 +487,7 @@ private fun DatoCredencial(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = valor,
-            fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
+            fontFamily = if (mono) PlexMono else Figtree,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = colorValor

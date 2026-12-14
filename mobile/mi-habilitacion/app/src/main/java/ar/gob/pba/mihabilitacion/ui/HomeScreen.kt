@@ -192,7 +192,7 @@ fun HomeScreen(
                     Text(
                         text = "Hola, $primerNombre",
                         fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Bold, fontFamily = Sora,
                         color = TextoPrincipal
                     )
                     Text(
@@ -216,7 +216,7 @@ fun HomeScreen(
                                 Text("CUIT/CUIL vinculado:", fontSize = 12.sp, color = TextoMuted)
                                 Text(
                                     text = sesion.cuitCuil,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = PlexMono,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = TextoPrincipal
@@ -355,7 +355,7 @@ private fun TarjetaExpediente(
                 }
                 Text(
                     text = hab.numeroExpediente,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PlexMono,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TextoPrincipal
@@ -390,7 +390,7 @@ private fun TarjetaExpediente(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = hab.numeroLicencia,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = PlexMono,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = TextoPrincipal

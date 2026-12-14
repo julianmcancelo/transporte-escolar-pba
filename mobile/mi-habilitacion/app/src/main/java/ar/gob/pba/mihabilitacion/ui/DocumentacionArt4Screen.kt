@@ -120,7 +120,7 @@ fun DocumentacionArt4Screen(
                             )
                             Text(
                                 text = "$presentados / $total",
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = PlexMono,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextoPrincipal
@@ -205,7 +205,7 @@ fun DocumentacionArt4Screen(
                             ) {
                                 Text(
                                     text = "Inc. ${doc.inciso})",
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = PlexMono,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TextoMuted

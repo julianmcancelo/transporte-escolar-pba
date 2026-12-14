@@ -155,7 +155,7 @@ fun ChapaPatenteArgentina(dominio: String, modifier: Modifier = Modifier) {
         }
         Text(
             text = dominio.uppercase(),
-            fontFamily = FontFamily.Monospace,
+            fontFamily = PlexMono,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.6.sp,

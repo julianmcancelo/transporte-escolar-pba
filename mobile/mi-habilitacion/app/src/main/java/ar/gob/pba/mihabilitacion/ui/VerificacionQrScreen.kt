@@ -207,7 +207,7 @@ fun VerificacionQrScreen(
                             Text("CÓDIGO DE VERIFICACIÓN", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextoMuted)
                             Text(
                                 text = codigoQr,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = PlexMono,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextoPrincipal
@@ -311,7 +311,7 @@ private fun FilaDatoQr(etiqueta: String, valor: String, mono: Boolean = false) {
         Text(etiqueta, fontSize = 13.sp, color = TextoMuted)
         Text(
             text = valor,
-            fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
+            fontFamily = if (mono) PlexMono else Figtree,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             color = TextoPrincipal

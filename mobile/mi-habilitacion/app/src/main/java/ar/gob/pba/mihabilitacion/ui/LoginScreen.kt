@@ -118,7 +118,7 @@ fun LoginScreen(
                             text = "Mi Habilitación",
                             color = Color.White,
                             fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Bold, fontFamily = Sora,
                             letterSpacing = (-0.5).sp
                         )
                         Text(
@@ -150,7 +150,7 @@ fun LoginScreen(
                     Text(
                         text = "Acceso para transportistas",
                         fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Bold, fontFamily = Sora,
                         color = TextoPrincipal
                     )
                     Text(
@@ -324,7 +324,7 @@ fun LoginScreen(
                     Text(
                         text = "Ingreso con correo y clave",
                         fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Bold, fontFamily = Sora,
                         color = TextoPrincipal
                     )
                     Text(

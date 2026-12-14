@@ -220,7 +220,7 @@ private fun TarjetaNotificacion(n: NotificacionLocal) {
                 Text(n.mensaje, fontSize = 13.sp, color = TextoSecundario)
                 Text(
                     text = n.fechaHora,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PlexMono,
                     fontSize = 11.sp,
                     color = TextoMuted
                 )

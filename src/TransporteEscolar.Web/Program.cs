@@ -247,7 +247,7 @@ app.Use(async (context, next) =>
     headers["X-Content-Type-Options"] = "nosniff";
     headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     headers["X-Frame-Options"] = "DENY";
-    headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
+    headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(self)";
     headers["Content-Security-Policy"] =
         $"default-src 'self'; " +
         $"script-src 'self' 'nonce-{nonce}' https://unpkg.com https://cdn.tailwindcss.com; " +

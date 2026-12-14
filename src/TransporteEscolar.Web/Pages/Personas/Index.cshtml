@@ -33,6 +33,40 @@
 
     @if (puedeEditar)
     {
+        <!-- Escáner DNI Argentino (PDF417: Cámara o Lector USB) -->
+        <div class="bg-[#2B3034] text-white rounded-[20px] p-5 space-y-3 shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#7FD3F7]">🪪 Escáner de DNI Argentino (PDF417)</p>
+                    <h2 class="text-base font-bold text-white" style="font-family: Sora, sans-serif;">Autocompletar escaneando el DNI</h2>
+                    <p class="text-xs text-[#B9C3C9]">Usá la cámara del celular/webcam o un lector USB sobre el código de barras del DNI para completar Nombre, Apellido, DNI, Sexo, Fecha de nacimiento y CUIT/CUIL automáticamente.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="btn-dni-camara" class="px-4 py-2 rounded-lg bg-[#009FE3] hover:bg-[#33B3EA] text-[#0B1E28] text-xs font-bold shadow-sm">
+                        📷 Abrir cámara
+                    </button>
+                    <button type="button" id="btn-dni-detener" class="hidden px-3 py-2 rounded-lg bg-[#FDE8E8] text-[#8B1E1E] text-xs font-bold">
+                        Detener cámara
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+                <div>
+                    <label for="dni-pdf417-input" class="block text-[11px] font-semibold text-[#B9C3C9] mb-1">Lector USB o pegar cadena PDF417 (presionar Enter)</label>
+                    <input id="dni-pdf417-input" type="text" autocomplete="off" placeholder="Hacé clic acá y pasá el lector USB por el código del DNI…" class="w-full px-3 py-2 text-xs font-mono rounded-lg bg-[#1B2328] text-white border border-[#4A5257] placeholder-[#8A969E]" />
+                </div>
+                <div id="dni-scan-status" class="text-xs text-[#7FD3F7] font-medium">
+                    Listo para escanear DNI tarjeta argentino.
+                </div>
+            </div>
+
+            <div id="dni-video-wrap" class="hidden relative rounded-xl overflow-hidden border-2 border-[#009FE3] max-w-md bg-black">
+                <video id="dni-video" playsinline muted class="w-full h-56 object-cover"></video>
+                <div class="absolute inset-x-6 top-1/2 -translate-y-1/2 h-14 border-2 border-[#7FD3F7] rounded-lg pointer-events-none"></div>
+            </div>
+        </div>
+
         <!-- Alta rápida en 1 fila -->
         <form method="post" asp-page-handler="CrearRapido" class="bg-white rounded-[20px] border-2 border-[#009FE3]/40 p-5 space-y-4 card-elevada">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -442,6 +476,160 @@
             }
             actualizarCuit();
         });
+    }
+
+    // Escáner DNI Argentino PDF417 (Lector USB + Cámara BarcodeDetector)
+    const pdf417Input = document.getElementById('dni-pdf417-input');
+    const scanStatus = document.getElementById('dni-scan-status');
+    const btnCamara = document.getElementById('btn-dni-camara');
+    const btnDetener = document.getElementById('btn-dni-detener');
+    const videoWrap = document.getElementById('dni-video-wrap');
+    const videoEl = document.getElementById('dni-video');
+    let mediaStream = null;
+    let scanTimer = null;
+
+    function parsearDniPdf417(raw) {
+        const texto = (raw || '').trim();
+        if (!texto.includes('@')) return null;
+        const p = texto.split('@').map(s => s.trim());
+        let apellido = '', nombres = '', sexo = 'M', dni = '', fechaNac = '';
+
+        // Formato nuevo (empieza con N° de trámite numérico)
+        if (/^\d{8,14}$/.test(p[0]) && p.length >= 7) {
+            apellido = p[1] || '';
+            nombres = p[2] || '';
+            sexo = (p[3] || 'M').toUpperCase();
+            dni = (p[4] || '').replace(/\D/g, '');
+            fechaNac = p[6] || '';
+        } else if (p.length >= 9) {
+            // Formato anterior (empieza con @)
+            dni = (p[1] || '').replace(/\D/g, '');
+            apellido = p[4] || '';
+            nombres = p[5] || '';
+            fechaNac = p[7] || '';
+            sexo = (p[8] || 'M').toUpperCase();
+        } else {
+            return null;
+        }
+
+        if (!dni || !apellido) return null;
+
+        let fechaIso = '';
+        const m = fechaNac.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (m) fechaIso = `${m[3]}-${m[2]}-${m[1]}`;
+
+        return { apellido, nombres, sexo, dni, fechaIso };
+    }
+
+    function aplicarDatosDni(datos) {
+        const pref = datos.sexo === 'F' ? '27' : '20';
+        const cuit = calcularCuitCuil(datos.dni, pref);
+
+        // 1. Completar Alta Rápida
+        const rapNombre = document.getElementById('rap-nombre');
+        const rapDni = document.getElementById('rap-dni');
+        const rapPref = document.getElementById('rap-pref');
+        if (rapNombre) rapNombre.value = `${datos.apellido}, ${datos.nombres}`;
+        if (rapDni) rapDni.value = datos.dni;
+        if (rapPref) rapPref.value = pref;
+
+        // 2. Completar Alta Detallada
+        const partesNom = datos.nombres.split(/\s+/).filter(Boolean);
+        const fP1 = document.getElementById('Alta_PrimerNombre');
+        const fP2 = document.getElementById('Alta_SegundoNombre');
+        const fAp = document.getElementById('Alta_Apellido');
+        const fNac = document.getElementById('Alta_FechaNacimiento');
+        if (fP1) fP1.value = partesNom[0] || datos.nombres;
+        if (fP2) fP2.value = partesNom.slice(1).join(' ');
+        if (fAp) fAp.value = datos.apellido;
+        if (fNac && datos.fechaIso) fNac.value = datos.fechaIso;
+
+        dniInput.value = datos.dni;
+        sexoSelect.value = pref;
+        actualizarCuit();
+
+        if (scanStatus) {
+            scanStatus.textContent = `✅ DNI leído: ${datos.apellido}, ${datos.nombres} · DNI ${datos.dni} · CUIT ${cuit}`;
+            scanStatus.className = 'text-xs text-[#5FD39A] font-bold';
+        }
+    }
+
+    function detenerCamara() {
+        if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+        if (mediaStream) {
+            mediaStream.getTracks().forEach(t => t.stop());
+            mediaStream = null;
+        }
+        if (videoWrap) videoWrap.classList.add('hidden');
+        if (btnDetener) btnDetener.classList.add('hidden');
+        if (btnCamara) btnCamara.classList.remove('hidden');
+    }
+
+    if (pdf417Input) {
+        pdf417Input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const parsed = parsearDniPdf417(pdf417Input.value);
+                if (parsed) {
+                    aplicarDatosDni(parsed);
+                    pdf417Input.value = '';
+                } else if (scanStatus) {
+                    scanStatus.textContent = '⚠️ No se reconoció el formato PDF417 del DNI argentino.';
+                    scanStatus.className = 'text-xs text-[#F0C27A] font-semibold';
+                }
+            }
+        });
+    }
+
+    if (btnCamara) {
+        btnCamara.addEventListener('click', async function () {
+            if (!('BarcodeDetector' in window)) {
+                if (scanStatus) {
+                    scanStatus.textContent = 'Tu navegador no soporta BarcodeDetector nativo (usá Chrome en Android/PC o un lector USB en el campo de la izquierda).';
+                    scanStatus.className = 'text-xs text-[#F0C27A] font-semibold';
+                }
+                return;
+            }
+            try {
+                const detector = new window.BarcodeDetector({ formats: ['pdf417'] });
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } }
+                });
+                videoEl.srcObject = mediaStream;
+                await videoEl.play();
+                videoWrap.classList.remove('hidden');
+                btnDetener.classList.remove('hidden');
+                btnCamara.classList.add('hidden');
+                if (scanStatus) {
+                    scanStatus.textContent = 'Apuntá la cámara al código de barras PDF417 del DNI…';
+                    scanStatus.className = 'text-xs text-[#7FD3F7] font-semibold';
+                }
+                scanTimer = setInterval(async () => {
+                    if (!videoEl || videoEl.readyState < 2) return;
+                    try {
+                        const codes = await detector.detect(videoEl);
+                        for (const c of codes) {
+                            const parsed = parsearDniPdf417(c.rawValue);
+                            if (parsed) {
+                                aplicarDatosDni(parsed);
+                                detenerCamara();
+                                break;
+                            }
+                        }
+                    } catch (_) { }
+                }, 300);
+            } catch (err) {
+                detenerCamara();
+                if (scanStatus) {
+                    scanStatus.textContent = 'No se pudo acceder a la cámara: ' + (err && err.message ? err.message : 'permiso denegado');
+                    scanStatus.className = 'text-xs text-[#F5B4B4] font-semibold';
+                }
+            }
+        });
+    }
+
+    if (btnDetener) {
+        btnDetener.addEventListener('click', detenerCamara);
     }
 })();
 </script>

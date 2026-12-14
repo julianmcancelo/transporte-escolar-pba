@@ -163,9 +163,9 @@ public sealed class IndexModel : PageModel
 
         var contenido = string.Join("\r\n",
         [
-            "Nombre Apellido;DNI;Correo;Teléfono;Domicilio;Licencia",
-            "Marcelo Andrés Pérez;35230531;marcelo.perez@correo.com;1142292500;Av. Hipólito Yrigoyen 3863;D2",
-            "Laura Beatriz Gómez;30123456;laura.gomez@correo.com;1155551234;9 de Julio 1200;"
+            "Nombre Apellido;DNI;Sexo(M/F/J);Fecha Nacimiento(dd/MM/yyyy);Correo;Teléfono;Domicilio;Localidad;Partido;Licencia;Vencimiento Licencia(dd/MM/yyyy);Libreta Sanitaria(SI/NO);Sin Antecedentes(SI/NO)",
+            "Marcelo Andrés Pérez;35230531;M;15/06/1990;marcelo.perez@correo.com;1142292500;Av. Hipólito Yrigoyen 3863;Lanús Oeste;Lanús;D2;31/12/2027;SI;SI",
+            "Laura Beatriz Gómez;30123456;F;22/03/1984;laura.gomez@correo.com;1155551234;9 de Julio 1200;Lanús Este;Lanús;;;SI;SI"
         ]);
         var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(contenido)).ToArray();
         return File(bytes, "text/csv; charset=utf-8", "plantilla-padron-personas.csv");
@@ -175,7 +175,7 @@ public sealed class IndexModel : PageModel
     {
         if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronEditar)) return Forbid();
         var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
-        var partido = string.IsNullOrWhiteSpace(partidoEfectivo) ? "Lanús" : partidoEfectivo;
+        var partidoDefault = string.IsNullOrWhiteSpace(partidoEfectivo) ? "Lanús" : partidoEfectivo;
 
         if (archivoCsv is { Length: > 0 })
         {
@@ -193,7 +193,7 @@ public sealed class IndexModel : PageModel
 
         if (string.IsNullOrWhiteSpace(textoMasivo))
         {
-            MensajeError = "Subí un archivo CSV o pegá al menos una fila con datos (Nombre; DNI; Correo; Teléfono; Domicilio; Licencia).";
+            MensajeError = "Subí un archivo CSV o pegá al menos una fila con datos.";
             return RedirectToPage();
         }
 
@@ -213,13 +213,25 @@ public sealed class IndexModel : PageModel
             if (string.IsNullOrWhiteSpace(nombreRaw) || dniDigitos.Length < 7) { omitidas++; continue; }
 
             var (primerNombre, segundoNombre, apellido) = SepararNombre(nombreRaw);
-            var cuit = CalcularCuitModulo11(dniDigitos, "20");
-            var correo = cols.Length > 2 && !string.IsNullOrWhiteSpace(cols[2])
-                ? cols[2]
+            var sexoCol = cols.Length > 2 ? cols[2].ToUpperInvariant() : "M";
+            var pref = sexoCol switch { "F" or "27" => "27", "J" or "30" => "30", _ => "20" };
+            var tipo = pref == "30" ? TipoTitular.PersonaJuridica : TipoTitular.PersonaFisica;
+            var cuit = CalcularCuitModulo11(dniDigitos, pref);
+
+            var fechaNac = cols.Length > 3 ? ParsearFechaOpcional(cols[3]) : null;
+            var correo = cols.Length > 4 && !string.IsNullOrWhiteSpace(cols[4])
+                ? cols[4]
                 : $"pendiente.{dniDigitos}@sin-correo.local";
-            var telefono = cols.Length > 3 && !string.IsNullOrWhiteSpace(cols[3]) ? cols[3] : null;
-            var domicilio = cols.Length > 4 && !string.IsNullOrWhiteSpace(cols[4]) ? cols[4] : "A completar";
-            var licencia = cols.Length > 5 && !string.IsNullOrWhiteSpace(cols[5]) ? cols[5].ToUpperInvariant() : null;
+            var telefono = cols.Length > 5 && !string.IsNullOrWhiteSpace(cols[5]) ? cols[5] : null;
+            var domicilio = cols.Length > 6 && !string.IsNullOrWhiteSpace(cols[6]) ? cols[6] : "A completar";
+            var localidad = cols.Length > 7 && !string.IsNullOrWhiteSpace(cols[7]) ? cols[7] : partidoDefault;
+            var partido = !string.IsNullOrWhiteSpace(partidoEfectivo)
+                ? partidoEfectivo
+                : (cols.Length > 8 && !string.IsNullOrWhiteSpace(cols[8]) ? cols[8] : partidoDefault);
+            var licencia = cols.Length > 9 && !string.IsNullOrWhiteSpace(cols[9]) ? cols[9].ToUpperInvariant() : null;
+            var vtoLicencia = cols.Length > 10 ? ParsearFechaOpcional(cols[10]) : null;
+            var libretaOk = cols.Length <= 11 || ParsearBoolSiNo(cols[11], true);
+            var antecedentesOk = cols.Length <= 12 || ParsearBoolSiNo(cols[12], true);
 
             try
             {
@@ -229,18 +241,18 @@ public sealed class IndexModel : PageModel
                     apellido,
                     dniDigitos,
                     cuit,
-                    TipoTitular.PersonaFisica,
+                    tipo,
                     RolPadron.Titular,
-                    null,
+                    fechaNac,
                     domicilio,
-                    partido,
+                    localidad,
                     partido,
                     correo,
                     telefono,
                     licencia,
-                    null,
-                    true,
-                    true));
+                    vtoLicencia,
+                    libretaOk,
+                    antecedentesOk));
                 importadas++;
             }
             catch
@@ -252,9 +264,27 @@ public sealed class IndexModel : PageModel
         if (importadas > 0)
             MensajeExito = $"Se importaron {importadas} persona(s) al padrón." + (omitidas > 0 ? $" ({omitidas} fila(s) omitidas)." : "");
         else
-            MensajeError = "No se pudo importar ninguna fila. Verificá el formato: Nombre Apellido; DNI; Correo; Teléfono; Domicilio; Licencia.";
+            MensajeError = "No se pudo importar ninguna fila. Descargá la plantilla de muestra para respetar las columnas.";
 
         return RedirectToPage();
+    }
+
+    private static DateOnly? ParsearFechaOpcional(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        string[] formatos = ["dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy"];
+        return DateOnly.TryParseExact(raw.Trim(), formatos, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d)
+            ? d
+            : null;
+    }
+
+    private static bool ParsearBoolSiNo(string? raw, bool valorPorDefecto)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return valorPorDefecto;
+        var v = raw.Trim().ToUpperInvariant();
+        if (v is "NO" or "FALSE" or "0" or "N") return false;
+        if (v is "SI" or "SÍ" or "TRUE" or "1" or "S") return true;
+        return valorPorDefecto;
     }
 
     private static (string PrimerNombre, string? SegundoNombre, string Apellido) SepararNombre(string texto)

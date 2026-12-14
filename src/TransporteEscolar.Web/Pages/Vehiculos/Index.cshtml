@@ -33,6 +33,33 @@
 
     @if (puedeEditar)
     {
+        <!-- Carga masiva de flota (Excel / CSV) -->
+        <details class="bg-white rounded-[20px] border border-[#DCE3E8] p-5">
+            <summary class="cursor-pointer font-bold text-sm text-[#00699C] select-none">
+                📋 Carga masiva de vehículos (descargar plantilla Excel/CSV o subir archivo)
+            </summary>
+            <form method="post" asp-page-handler="ImportarMasivo" enctype="multipart/form-data" class="mt-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs text-[#55616A]">
+                        Incluye todos los datos: <strong>Dominio ; Marca ; Modelo ; Año Inscripción ; Chasis ; Motor ; Asientos ; VTV ; Aseguradora ; Póliza ; Vto. Póliza ; Desinfección ; Renovación</strong>.
+                    </p>
+                    <a asp-page-handler="DescargarPlantillaCsv" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#00699C] text-[#00699C] hover:bg-[#E3F3FB] text-xs font-bold">
+                        ⬇ Descargar plantilla de muestra (.csv para Excel)
+                    </a>
+                </div>
+                <div>
+                    <label for="archivoCsvVeh" class="block text-xs font-semibold text-[#41505A] mb-1">Subir archivo CSV completado (opcional)</label>
+                    <input id="archivoCsvVeh" name="archivoCsv" type="file" accept=".csv,.txt,text/csv" class="text-xs text-[#41505A]" />
+                </div>
+                <textarea name="textoMasivo" rows="3" placeholder="O pegá las filas directo acá (copiadas desde Excel o separadas por ;)&#10;AE512KD; Mercedes-Benz; Sprinter 515 CDI; 2021; 8AC906657ME123456; 65195532145678; 19; 12/08/2027; Federación Patronal; POL-2026-00981; 30/11/2026; 30/06/2026; NO" class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-[#C5D0D6]"></textarea>
+                <div class="flex justify-end">
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-[#1E7A4C] hover:bg-[#165c39] text-white text-xs font-bold">
+                        Importar vehículos a la flota
+                    </button>
+                </div>
+            </form>
+        </details>
+
         <form method="post" asp-page-handler="Crear" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <div class="lg:col-span-2 space-y-5">
                 <div asp-validation-summary="ModelOnly" class="rounded-xl border border-[#F5B4B4] bg-[#FDE8E8] p-4 text-sm text-[#8B1E1E] empty:hidden"></div>

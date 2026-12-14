@@ -192,5 +192,34 @@
             seleccionadosMap = leerSeleccionInicialDesdeDom();
             sincronizarUiDesignacion();
         }
+
+        // Buscador en vivo y contador de Personal (Choferes / Celadores)
+        document.addEventListener("input", function (e) {
+            var input = e.target && e.target.closest("[data-filtro-personal]");
+            if (!input) return;
+            var grupo = input.getAttribute("data-filtro-personal");
+            var q = (input.value || "").trim().toLowerCase();
+            var lista = document.querySelector('[data-lista-personal="' + grupo + '"]');
+            if (!lista) return;
+            lista.querySelectorAll("[data-item-personal]").forEach(function (li) {
+                var texto = li.getAttribute("data-item-personal") || "";
+                li.style.display = (!q || texto.indexOf(q) !== -1) ? "" : "none";
+            });
+        });
+
+        document.addEventListener("change", function (e) {
+            var chk = e.target && e.target.closest("[data-check-personal]");
+            if (!chk) return;
+            var grupo = chk.getAttribute("data-check-personal");
+            var lbl = chk.closest("label");
+            if (lbl) lbl.classList.toggle("bg-[#E3F3FB]/60", chk.checked);
+            var lista = document.querySelector('[data-lista-personal="' + grupo + '"]');
+            var badge = document.querySelector('[data-personal-count="' + grupo + '"]');
+            if (!lista || !badge) return;
+            var total = lista.querySelectorAll('input[type="checkbox"]:checked').length;
+            badge.textContent = total === 0 ? "Sin asignar" : total === 1 ? "1 seleccionado" : total + " seleccionados";
+            badge.className = "inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold " +
+                (total > 0 ? "bg-[#E5F4EC] text-[#1E6B44]" : "bg-[#FFF2DC] text-[#7A4200]");
+        });
     });
 })();

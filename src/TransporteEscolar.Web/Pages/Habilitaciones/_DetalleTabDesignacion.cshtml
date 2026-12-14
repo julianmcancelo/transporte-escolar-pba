@@ -67,46 +67,94 @@
             }
             else
             {
-                <div class="exp-personal-grupos">
-                    <fieldset class="exp-personal-fieldset">
-                        <legend class="exp-personal-legend">Choferes (D2)</legend>
-                        <ul class="exp-personal-checks">
-                            @foreach (var p in Model.PersonasDisponibles)
+                var choferesOrdenados = Model.PersonasDisponibles
+                    .OrderByDescending(p => chSel.Contains($"{p.NombreCompleto} ({p.Dni})"))
+                    .ThenByDescending(p => !string.IsNullOrWhiteSpace(p.LicenciaCategoria))
+                    .ThenBy(p => p.NombreCompleto)
+                    .ToList();
+                var celadoresOrdenados = Model.PersonasDisponibles
+                    .OrderByDescending(p => ceSel.Contains($"{p.NombreCompleto} ({p.Dni})"))
+                    .ThenBy(p => p.NombreCompleto)
+                    .ToList();
+
+                <div class="space-y-4">
+                    <!-- Choferes (D2) -->
+                    <div class="rounded-2xl border border-[#DCE3E8] bg-[#F7FAFB]/70 p-4 space-y-3" data-personal-grupo="choferes">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-[#1B2328]">Choferes (D2)</span>
+                            <span data-personal-count="choferes" class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold @(chSel.Count > 0 ? "bg-[#E5F4EC] text-[#1E6B44]" : "bg-[#FFF2DC] text-[#7A4200]")">
+                                @(chSel.Count == 0 ? "Sin asignar" : chSel.Count == 1 ? "1 seleccionado" : $"{chSel.Count} seleccionados")
+                            </span>
+                        </div>
+                        <input type="search"
+                               data-filtro-personal="choferes"
+                               placeholder="Buscar chofer por nombre o DNI…"
+                               class="w-full px-3 py-2 text-xs rounded-lg border border-[#C5D0D6] bg-white focus:outline-none focus:border-[#009FE3]" />
+                        <ul class="max-h-52 overflow-y-auto divide-y divide-[#E6ECEF] rounded-xl border border-[#DCE3E8] bg-white" data-lista-personal="choferes">
+                            @foreach (var p in choferesOrdenados)
                             {
                                 var valor = $"{p.NombreCompleto} ({p.Dni})";
                                 var marcado = chSel.Contains(valor);
-                                <li>
-                                    <label class="exp-persona-check @(marcado ? "is-selected" : "")">
+                                <li data-item-personal="@($"{p.NombreCompleto} {p.Dni}".ToLowerInvariant())">
+                                    <label class="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-[#F2F6F8] @(marcado ? "bg-[#E3F3FB]/60" : "")">
                                         <input type="checkbox"
                                                name="conductores"
                                                value="@valor"
-                                               checked="@marcado" />
-                                        <span>@p.NombreCompleto <span class="exp-mono text-[12px] text-[#55616A]">(@p.Dni)</span></span>
+                                               checked="@marcado"
+                                               data-check-personal="choferes"
+                                               class="h-4 w-4 rounded text-[#00699C]" />
+                                        <span class="flex-1 min-w-0 text-xs">
+                                            <span class="font-semibold text-[#1B2328] block truncate">@p.NombreCompleto</span>
+                                            <span class="font-mono text-[11px] text-[#55616A]">DNI @p.Dni</span>
+                                        </span>
+                                        @if (!string.IsNullOrWhiteSpace(p.LicenciaCategoria))
+                                        {
+                                            <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F4EC] text-[#1E6B44]">@p.LicenciaCategoria</span>
+                                        }
                                     </label>
                                 </li>
                             }
                         </ul>
-                    </fieldset>
+                    </div>
 
-                    <fieldset class="exp-personal-fieldset">
-                        <legend class="exp-personal-legend">Celadores / acompañantes</legend>
-                        <ul class="exp-personal-checks">
-                            @foreach (var p in Model.PersonasDisponibles)
+                    <!-- Celadores / acompañantes -->
+                    <div class="rounded-2xl border border-[#DCE3E8] bg-[#F7FAFB]/70 p-4 space-y-3" data-personal-grupo="celadores">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-[#1B2328]">Celadores / acompañantes</span>
+                            <span data-personal-count="celadores" class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold @(ceSel.Count > 0 ? "bg-[#E5F4EC] text-[#1E6B44]" : "bg-[#FFF2DC] text-[#7A4200]")">
+                                @(ceSel.Count == 0 ? "Sin asignar" : ceSel.Count == 1 ? "1 seleccionado" : $"{ceSel.Count} seleccionados")
+                            </span>
+                        </div>
+                        <input type="search"
+                               data-filtro-personal="celadores"
+                               placeholder="Buscar celador por nombre o DNI…"
+                               class="w-full px-3 py-2 text-xs rounded-lg border border-[#C5D0D6] bg-white focus:outline-none focus:border-[#009FE3]" />
+                        <ul class="max-h-52 overflow-y-auto divide-y divide-[#E6ECEF] rounded-xl border border-[#DCE3E8] bg-white" data-lista-personal="celadores">
+                            @foreach (var p in celadoresOrdenados)
                             {
                                 var valor = $"{p.NombreCompleto} ({p.Dni})";
                                 var marcado = ceSel.Contains(valor);
-                                <li>
-                                    <label class="exp-persona-check @(marcado ? "is-selected" : "")">
+                                <li data-item-personal="@($"{p.NombreCompleto} {p.Dni}".ToLowerInvariant())">
+                                    <label class="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-[#F2F6F8] @(marcado ? "bg-[#E3F3FB]/60" : "")">
                                         <input type="checkbox"
                                                name="celadores"
                                                value="@valor"
-                                               checked="@marcado" />
-                                        <span>@p.NombreCompleto <span class="exp-mono text-[12px] text-[#55616A]">(@p.Dni)</span></span>
+                                               checked="@marcado"
+                                               data-check-personal="celadores"
+                                               class="h-4 w-4 rounded text-[#00699C]" />
+                                        <span class="flex-1 min-w-0 text-xs">
+                                            <span class="font-semibold text-[#1B2328] block truncate">@p.NombreCompleto</span>
+                                            <span class="font-mono text-[11px] text-[#55616A]">DNI @p.Dni</span>
+                                        </span>
+                                        @if (p.LibretaSanitariaVigente && p.AntecedentesPenalesOk)
+                                        {
+                                            <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E3F3FB] text-[#00699C]">Apto</span>
+                                        }
                                     </label>
                                 </li>
                             }
                         </ul>
-                    </fieldset>
+                    </div>
                 </div>
             }
 

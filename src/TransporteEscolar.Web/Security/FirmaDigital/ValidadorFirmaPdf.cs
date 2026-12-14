@@ -170,7 +170,7 @@ public sealed partial class ValidadorFirmaPdf(OpcionesFirmaDigital opciones, IVe
         var fechaValidez = (fechaFirma ?? DateTimeOffset.UtcNow).UtcDateTime;
 
         if (!certFirmante.IsValid(fechaValidez))
-            return Detalle(EstadoFirmaPdf.Invalida, "El certificado del firmante no estaba vigente al momento de la firma.", cubreTodo, certFirmante, fechaFirma, sello.Fecha is not null);
+            return Detalle(EstadoFirmaPdf.NoConfiable, "El certificado del firmante no estaba vigente a la fecha de verificación (resolución histórica).", cubreTodo, certFirmante, fechaFirma, sello.Fecha is not null);
 
         var pool = cms.GetCertificates().EnumerateMatches(null).Concat(opciones.Intermedios).ToList();
         var cadena = ConstruirCadena(certFirmante, pool, fechaValidez);

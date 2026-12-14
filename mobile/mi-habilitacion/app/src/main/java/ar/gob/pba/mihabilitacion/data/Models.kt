@@ -61,3 +61,27 @@ data class HabilitacionDetalle(
     val colegios: List<String>,
     val auditoria: List<RegistroAuditoria>
 )
+
+data class VerificacionPublicaDto(
+    val encontrada: Boolean,
+    val esValida: Boolean,
+    val estado: String,
+    val estadoTexto: String,
+    val numeroLicencia: String,
+    val numeroExpediente: String,
+    val titularPublico: String,
+    val partido: String,
+    val vigenciaTexto: String,
+    val codigoVerificacion: String,
+    val urlVerificacion: String,
+    val consultadoEn: String
+)
+
+data class NotificacionLocal(
+    val id: String,
+    val titulo: String,
+    val mensaje: String,
+    val fechaHora: String,
+    val leida: Boolean,
+    val tipo: String // "ESTADO", "RESOLUCION", "VENCIMIENTO", "INFO"
+)

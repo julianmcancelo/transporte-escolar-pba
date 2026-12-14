@@ -80,6 +80,7 @@ public sealed class HeaderViewComponent(IHabilitacionesWebService habilitaciones
                 if (puedeGestionarUsuarios)
                 {
                     items.Add(new("/Usuarios/Index", "Usuarios", "usuarios", EsRuta("/Usuarios")));
+                    items.Add(new("/Notificaciones/Index", "Notificaciones", "notificaciones", EsRuta("/Notificaciones")));
                 }
 
                 if (ServicioAutorizacion.TienePermiso(UserClaimsPrincipal, PermisosSistema.ExpedientesCrear))

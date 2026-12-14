@@ -35,6 +35,10 @@ fun DetalleScreen(
     habilitacionInicial: HabilitacionDetalle,
     sesion: SesionContribuyente,
     apiClient: ApiClient,
+    onAbrirVerificacionQr: (HabilitacionDetalle) -> Unit,
+    onAbrirConstanciaQr: (HabilitacionDetalle) -> Unit,
+    onAbrirVisorResolucion: (HabilitacionDetalle) -> Unit,
+    onAbrirDocumentacionArt4: (HabilitacionDetalle) -> Unit,
     onVolver: () -> Unit
 ) {
     val context = LocalContext.current
@@ -218,12 +222,9 @@ fun DetalleScreen(
                             }
                         }
 
-                        // Botones QR y Constancia
+                        // Botones QR, Constancia y Visor de Resolución PDF (100% nativos en la app)
                         Button(
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(apiClient.urlVerificacionPublica(detalle.id)))
-                                context.startActivity(intent)
-                            },
+                            onClick = { onAbrirVerificacionQr(detalle) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp),
@@ -239,10 +240,7 @@ fun DetalleScreen(
                         }
 
                         OutlinedButton(
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(apiClient.urlConstancia(detalle.id)))
-                                context.startActivity(intent)
-                            },
+                            onClick = { onAbrirConstanciaQr(detalle) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp),
@@ -253,6 +251,20 @@ fun DetalleScreen(
                             Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Constancia QR imprimible", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        OutlinedButton(
+                            onClick = { onAbrirVisorResolucion(detalle) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.5.dp, CelesteClaro.copy(alpha = 0.65f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = CelesteClaro)
+                        ) {
+                            Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Ver Resolución PDF", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -325,7 +337,7 @@ fun DetalleScreen(
                 }
             }
 
-            // 4. DOCUMENTACIÓN ART. 4
+            // 4. DOCUMENTACIÓN ART. 4 (Tarjeta resumen compacta -> abre apartado dedicado)
             if (detalle.checklist.isNotEmpty()) {
                 val total = detalle.checklist.size
                 val presentados = detalle.checklist.count { it.presentado }
@@ -336,7 +348,7 @@ fun DetalleScreen(
                     icono = Icons.Rounded.CheckCircleOutline,
                     titulo = "DOCUMENTACIÓN ART. 4"
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -369,60 +381,18 @@ fun DetalleScreen(
                                     .background(if (faltantes == 0) VerdeDot else AzulBoton)
                             )
                         }
-                    }
-
-                    Column {
-                        detalle.checklist.forEachIndexed { idx, doc ->
-                            if (idx > 0) {
-                                HorizontalDivider(color = BordeSuave)
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Icon(
-                                    imageVector = if (doc.presentado) Icons.Rounded.CheckCircleOutline else Icons.Rounded.RadioButtonUnchecked,
-                                    contentDescription = null,
-                                    tint = if (doc.presentado) VerdeDot else AmbarDot,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        text = "Inc. ${doc.inciso})",
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 11.sp,
-                                        color = TextoMuted
-                                    )
-                                    Text(
-                                        text = doc.descripcion,
-                                        fontSize = 14.sp,
-                                        lineHeight = 19.sp,
-                                        color = TextoPrincipal
-                                    )
-                                    if (!doc.observacion.isNullOrBlank()) {
-                                        Box(
-                                            modifier = Modifier
-                                                .padding(top = 4.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(AmbarBg)
-                                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                                        ) {
-                                            Text(
-                                                text = "Observación: ${doc.observacion}",
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = AmbarFg
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                        OutlinedButton(
+                            onClick = { onAbrirDocumentacionArt4(detalle) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, BordeBotonSecundario)
+                        ) {
+                            Text(
+                                text = "Ver detalle de requisitos Art. 4 →",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AzulBoton
+                            )
                         }
                     }
                 }

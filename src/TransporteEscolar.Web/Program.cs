@@ -152,6 +152,8 @@ if (usaDynamo)
         new PadronService(sp.GetRequiredService<ITransporteDynamoStore>()));
     builder.Services.AddSingleton<IContribuyenteOtpService>(sp =>
         new ContribuyenteOtpService(sp.GetRequiredService<ITransporteDynamoStore>()));
+    builder.Services.AddSingleton<INotificacionesPushService>(sp =>
+        new NotificacionesPushService(sp.GetRequiredService<ITransporteDynamoStore>()));
 }
 else
 {
@@ -159,6 +161,7 @@ else
     builder.Services.AddSingleton<IUsuariosService, UsuariosService>();
     builder.Services.AddSingleton<IPadronService, PadronService>();
     builder.Services.AddSingleton<IContribuyenteOtpService, ContribuyenteOtpService>();
+    builder.Services.AddSingleton<INotificacionesPushService, NotificacionesPushService>();
 }
 
 builder.Services.AddSingleton<IQrVerificacionService, QrVerificacionService>();
@@ -482,6 +485,108 @@ app.MapGet("/api/v1/habilitaciones/{id}", (
 
     return Results.Ok(item);
 }).RequireAuthorization("ApiAuth");
+
+app.MapGet("/api/v1/notificaciones", (
+    ClaimsPrincipal user,
+    INotificacionesPushService notifService) =>
+{
+    var ctx = ServicioAutorizacion.ObtenerContexto(user);
+    if (ctx.EsContribuyente)
+    {
+        var cuit = user.ObtenerCuitCuil();
+        return Results.Ok(notifService.ListarParaContribuyente(cuit, ctx.Partido));
+    }
+
+    var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(user);
+    return Results.Ok(notifService.ListarTodas(partidoEfectivo));
+}).RequireAuthorization("ApiAuth");
+
+app.MapGet("/api/v1/habilitaciones/{id}/resolucion-pdf", (
+    ClaimsPrincipal user,
+    IHabilitacionesWebService servicio,
+    IAlmacenamientoResoluciones almacenamiento,
+    string id) =>
+{
+    var item = servicio.ObtenerPorId(id);
+    if (item is null)
+    {
+        return Results.Json(new { mensaje = "Habilitación no encontrada." }, statusCode: StatusCodes.Status404NotFound);
+    }
+
+    if (!ServicioAutorizacion.PuedeVerHabilitacion(user, item))
+    {
+        return Results.Forbid();
+    }
+
+    if (string.IsNullOrWhiteSpace(item.ResolucionPdfClave))
+    {
+        return Results.Json(new { mensaje = "Esta habilitación todavía no tiene un PDF de resolución adjunto." }, statusCode: StatusCodes.Status404NotFound);
+    }
+
+    var bytes = almacenamiento.ObtenerPdf(item.ResolucionPdfClave);
+    if (bytes is null || bytes.Length == 0)
+    {
+        return Results.Json(new { mensaje = "No se pudo recuperar el archivo PDF de la resolución." }, statusCode: StatusCodes.Status404NotFound);
+    }
+
+    var nombre = string.IsNullOrWhiteSpace(item.ResolucionPdfNombre)
+        ? $"resolucion-{item.Id}.pdf"
+        : item.ResolucionPdfNombre;
+
+    return Results.File(bytes, "application/pdf", nombre);
+}).RequireAuthorization("ApiAuth");
+
+app.MapGet("/api/v1/verificar/{codigo}", (
+    HttpContext httpContext,
+    IHabilitacionesWebService servicio,
+    string codigo) =>
+{
+    var hab = servicio.ObtenerPorCodigoVerificacion(codigo) ?? servicio.ObtenerPorId(codigo);
+    if (hab is null)
+    {
+        return Results.Json(
+            new
+            {
+                encontrada = false,
+                esValida = false,
+                mensaje = "No se encontró ninguna habilitación para el código ingresado."
+            },
+            statusCode: StatusCodes.Status404NotFound);
+    }
+
+    var eval = TransporteEscolar.Web.Models.CredencialHabilitacionUi.Evaluar(hab);
+    var insignia = TransporteEscolar.Web.Models.EstadoHabilitacionUi.ObtenerInsignia(hab.Estado);
+    var esValida = hab.Estado == EstadoHabilitacion.HABILITADA &&
+                   (!hab.VencimientoHabilitacion.HasValue || hab.VencimientoHabilitacion.Value >= DateOnly.FromDateTime(DateTime.Today));
+
+    var scheme = string.IsNullOrWhiteSpace(httpContext.Request.Scheme) ? "https" : httpContext.Request.Scheme;
+    var host = httpContext.Request.Host.HasValue ? httpContext.Request.Host.Value : "transporte.juliancancelo.com.ar";
+    var urlVerificacion = $"{scheme}://{host}/Verificar/{eval.CodigoVerificacion}";
+
+    return Results.Ok(new
+    {
+        encontrada = true,
+        esValida,
+        estado = hab.Estado.ToString(),
+        estadoTexto = insignia.Texto,
+        numeroLicencia = string.IsNullOrWhiteSpace(hab.NumeroLicencia) ? "Sin asignar" : hab.NumeroLicencia,
+        numeroExpediente = hab.NumeroExpediente,
+        titularPublico = TransporteEscolar.Web.Models.CredencialHabilitacionUi.OcultarTitularParaPublico(hab.TitularNombre, hab.TipoTitular),
+        partido = hab.Partido ?? "Lanús",
+        vigenciaTexto = hab.VencimientoHabilitacion?.ToString("dd/MM/yyyy") ?? "Sin definir",
+        codigoVerificacion = eval.CodigoVerificacion,
+        urlVerificacion,
+        consultadoEn = DateTimeOffset.UtcNow.ToString("O"),
+        unidades = hab.Unidades.Select(u => new
+        {
+            dominio = u.Dominio,
+            marcaModelo = u.MarcaModelo,
+            anioFabricacion = u.AnioFabricacion,
+            capacidadAsientos = u.CapacidadAsientos,
+            apta = u.Apta
+        })
+    });
+}).AllowAnonymous();
 
 app.Run();
 

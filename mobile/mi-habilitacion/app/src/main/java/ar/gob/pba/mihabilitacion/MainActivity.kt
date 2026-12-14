@@ -1,30 +1,51 @@
 package ar.gob.pba.mihabilitacion
 
-import android.graphics.Color
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.Crossfade
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import ar.gob.pba.mihabilitacion.data.ApiClient
 import ar.gob.pba.mihabilitacion.data.HabilitacionDetalle
 import ar.gob.pba.mihabilitacion.data.SessionStore
-import ar.gob.pba.mihabilitacion.ui.DetalleScreen
-import ar.gob.pba.mihabilitacion.ui.HomeScreen
-import ar.gob.pba.mihabilitacion.ui.LoginScreen
-import ar.gob.pba.mihabilitacion.ui.MiHabilitacionTheme
+import ar.gob.pba.mihabilitacion.notifications.NotificacionHelper
+import ar.gob.pba.mihabilitacion.ui.*
+import kotlinx.coroutines.delay
+
+private sealed interface PantallaApp {
+    data object Inicio : PantallaApp
+    data object Notificaciones : PantallaApp
+    data class Detalle(val hab: HabilitacionDetalle) : PantallaApp
+    data class VerificacionQr(val hab: HabilitacionDetalle) : PantallaApp
+    data class ConstanciaQr(val hab: HabilitacionDetalle) : PantallaApp
+    data class VisorResolucion(val hab: HabilitacionDetalle) : PantallaApp
+    data class DocumentacionArt4(val hab: HabilitacionDetalle) : PantallaApp
+}
 
 class MainActivity : ComponentActivity() {
+
+    private val permisoNotifLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* manejado por NotificacionHelper.tienePermiso */ }
+
+    private fun solicitarPermisoNotificacionesSiHaceFalta() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !NotificacionHelper.tienePermiso(this)
+        ) {
+            permisoNotifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Todas las pantallas tienen el encabezado carbón de la web arriba:
-        // íconos claros en la barra de estado y dibujo de borde a borde (obligatorio en Android 15).
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(0xFFF2F6F8.toInt(), 0x33000000)
-        )
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#2B3034"))
+        )
+        NotificacionHelper.crearCanal(applicationContext)
 
         val sessionStore = SessionStore(applicationContext)
         val apiClient = ApiClient { sessionStore.obtenerBaseUrl() }
@@ -33,56 +54,128 @@ class MainActivity : ComponentActivity() {
             MiHabilitacionTheme {
                 var baseUrl by remember { mutableStateOf(sessionStore.obtenerBaseUrl()) }
                 var sesion by remember { mutableStateOf(sessionStore.obtenerSesion()) }
-                var seleccionada by remember { mutableStateOf<HabilitacionDetalle?>(null) }
+                var pantalla by remember { mutableStateOf<PantallaApp>(PantallaApp.Inicio) }
+                var noLeidas by remember { mutableIntStateOf(sessionStore.obtenerNotificaciones().count { !it.leida }) }
 
-                val pantalla = when {
-                    sesion == null -> "login"
-                    seleccionada != null -> "detalle"
-                    else -> "inicio"
+                LaunchedEffect(sesion) {
+                    val sesionActual = sesion ?: return@LaunchedEffect
+                    if (sessionStore.notificacionesActivas()) {
+                        solicitarPermisoNotificacionesSiHaceFalta()
+                        NotificacionHelper.programarSincronizacion(applicationContext)
+                    }
+                    // Sincronización en vivo cada 15 segundos mientras la app está abierta
+                    while (true) {
+                        if (sessionStore.notificacionesActivas()) {
+                            val idsConocidos = sessionStore.obtenerNotificaciones().map { it.id }.toSet()
+                            val remotas = apiClient.obtenerNotificacionesServidor(sesionActual.token).getOrNull().orEmpty()
+                            for (remota in remotas.reversed()) {
+                                if (remota.id !in idsConocidos) {
+                                    NotificacionHelper.emitirYGuardar(
+                                        context = applicationContext,
+                                        titulo = remota.titulo,
+                                        mensaje = remota.mensaje,
+                                        tipo = remota.tipo,
+                                        idFijo = remota.id
+                                    )
+                                }
+                            }
+                            noLeidas = sessionStore.obtenerNotificaciones().count { !it.leida }
+                        }
+                        delay(15_000L)
+                    }
                 }
 
-                Crossfade(targetState = pantalla, label = "navegacion") { destino ->
-                    when (destino) {
-                        "login" -> LoginScreen(
-                            apiClient = apiClient,
-                            baseUrlActual = baseUrl,
-                            onCambiarBaseUrl = { nuevaUrl ->
-                                sessionStore.guardarBaseUrl(nuevaUrl)
-                                baseUrl = sessionStore.obtenerBaseUrl()
-                            },
-                            onLoginExitoso = { nuevaSesion ->
-                                sessionStore.guardarSesion(nuevaSesion)
-                                sesion = nuevaSesion
-                            }
-                        )
-
-                        "detalle" -> {
-                            val hab = seleccionada
-                            val ses = sesion
-                            if (hab != null && ses != null) {
-                                DetalleScreen(
-                                    habilitacionInicial = hab,
-                                    sesion = ses,
-                                    apiClient = apiClient,
-                                    onVolver = { seleccionada = null }
-                                )
-                            }
+                if (sesion == null) {
+                    LoginScreen(
+                        apiClient = apiClient,
+                        baseUrlActual = baseUrl,
+                        onCambiarBaseUrl = { nuevaUrl ->
+                            sessionStore.guardarBaseUrl(nuevaUrl)
+                            baseUrl = sessionStore.obtenerBaseUrl()
+                        },
+                        onLoginExitoso = { nuevaSesion ->
+                            sessionStore.guardarSesion(nuevaSesion)
+                            sesion = nuevaSesion
+                            pantalla = PantallaApp.Inicio
+                        }
+                    )
+                } else {
+                    val sesionActiva = sesion!!
+                    when (val p = pantalla) {
+                        PantallaApp.Inicio -> {
+                            HomeScreen(
+                                sesion = sesionActiva,
+                                apiClient = apiClient,
+                                noLeidasCount = noLeidas,
+                                onAbrirNotificaciones = {
+                                    pantalla = PantallaApp.Notificaciones
+                                },
+                                onAbrirDetalle = { hab ->
+                                    pantalla = PantallaApp.Detalle(hab)
+                                },
+                                onCerrarSesion = {
+                                    NotificacionHelper.cancelarSincronizacion(applicationContext)
+                                    sessionStore.limpiarSesion()
+                                    pantalla = PantallaApp.Inicio
+                                    sesion = null
+                                }
+                            )
                         }
 
-                        else -> {
-                            val ses = sesion
-                            if (ses != null) {
-                                HomeScreen(
-                                    sesion = ses,
-                                    apiClient = apiClient,
-                                    onAbrirDetalle = { hab -> seleccionada = hab },
-                                    onCerrarSesion = {
-                                        sessionStore.limpiarSesion()
-                                        seleccionada = null
-                                        sesion = null
-                                    }
-                                )
-                            }
+                        PantallaApp.Notificaciones -> {
+                            NotificacionesScreen(
+                                sessionStore = sessionStore,
+                                onSolicitarPermiso = { solicitarPermisoNotificacionesSiHaceFalta() },
+                                onVolver = {
+                                    noLeidas = sessionStore.obtenerNotificaciones().count { !it.leida }
+                                    pantalla = PantallaApp.Inicio
+                                }
+                            )
+                        }
+
+                        is PantallaApp.Detalle -> {
+                            DetalleScreen(
+                                habilitacionInicial = p.hab,
+                                sesion = sesionActiva,
+                                apiClient = apiClient,
+                                onAbrirVerificacionQr = { h -> pantalla = PantallaApp.VerificacionQr(h) },
+                                onAbrirConstanciaQr = { h -> pantalla = PantallaApp.ConstanciaQr(h) },
+                                onAbrirVisorResolucion = { h -> pantalla = PantallaApp.VisorResolucion(h) },
+                                onAbrirDocumentacionArt4 = { h -> pantalla = PantallaApp.DocumentacionArt4(h) },
+                                onVolver = { pantalla = PantallaApp.Inicio }
+                            )
+                        }
+
+                        is PantallaApp.VerificacionQr -> {
+                            VerificacionQrScreen(
+                                habilitacion = p.hab,
+                                apiClient = apiClient,
+                                onVolver = { pantalla = PantallaApp.Detalle(p.hab) }
+                            )
+                        }
+
+                        is PantallaApp.ConstanciaQr -> {
+                            ConstanciaCredencialScreen(
+                                habilitacion = p.hab,
+                                apiClient = apiClient,
+                                onVolver = { pantalla = PantallaApp.Detalle(p.hab) }
+                            )
+                        }
+
+                        is PantallaApp.VisorResolucion -> {
+                            VisorResolucionScreen(
+                                habilitacion = p.hab,
+                                sesion = sesionActiva,
+                                apiClient = apiClient,
+                                onVolver = { pantalla = PantallaApp.Detalle(p.hab) }
+                            )
+                        }
+
+                        is PantallaApp.DocumentacionArt4 -> {
+                            DocumentacionArt4Screen(
+                                habilitacion = p.hab,
+                                onVolver = { pantalla = PantallaApp.Detalle(p.hab) }
+                            )
                         }
                     }
                 }

@@ -1,0 +1,109 @@
+@page
+@model TransporteEscolar.Web.Pages.Notificaciones.IndexModel
+@{
+    ViewData["Title"] = "Notificaciones Push";
+}
+
+<section class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-sky-700">App móvil · Mi Habilitación</p>
+            <h1 class="text-2xl font-bold text-slate-900">Envío de Notificaciones Push</h1>
+            <p class="text-sm text-slate-600">Enviá avisos oficiales a los transportistas en la app Android (general o por DNI/CUIT).</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ExitoMensaje))
+    {
+        <div class="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+            @Model.ExitoMensaje
+        </div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMensaje))
+    {
+        <div class="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-900">
+            @Model.ErrorMensaje
+        </div>
+    }
+
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+        <h2 class="text-base font-bold text-slate-900 mb-4">Nueva notificación</h2>
+        <form method="post" asp-page-handler="Enviar" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label asp-for="AlcanceDestino" class="block text-sm font-semibold text-slate-700 mb-1">Destinatario</label>
+                    <select asp-for="AlcanceDestino" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                        <option value="TODOS">Todos los transportistas</option>
+                        <option value="INDIVIDUAL">Un transportista específico (DNI / CUIT)</option>
+                    </select>
+                </div>
+                <div>
+                    <label asp-for="Tipo" class="block text-sm font-semibold text-slate-700 mb-1">Categoría</label>
+                    <select asp-for="Tipo" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                        <option value="INFO">Aviso general</option>
+                        <option value="ESTADO">Cambio de estado</option>
+                        <option value="RESOLUCION">Resolución emitida</option>
+                        <option value="VENCIMIENTO">Recordatorio de vencimiento</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label asp-for="DestinatarioCuit" class="block text-sm font-semibold text-slate-700 mb-1">DNI o CUIT/CUIL (solo si elegiste destinatario específico)</label>
+                <input asp-for="DestinatarioCuit" type="text" placeholder="Ej: 35230531 o 20-35230531-4"
+                       class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+            </div>
+
+            <div>
+                <label asp-for="Titulo" class="block text-sm font-semibold text-slate-700 mb-1">Título</label>
+                <input asp-for="Titulo" type="text" required maxlength="100" placeholder="Ej: Renovación ciclo lectivo 2026"
+                       class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+            </div>
+
+            <div>
+                <label asp-for="Mensaje" class="block text-sm font-semibold text-slate-700 mb-1">Mensaje</label>
+                <textarea asp-for="Mensaje" rows="3" required maxlength="500" placeholder="Escribí el aviso que recibirán los transportistas en su celular..."
+                          class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></textarea>
+            </div>
+
+            <div class="pt-2">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-semibold text-sm px-5 py-2.5 transition">
+                    Enviar notificación push
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+        <h2 class="text-base font-bold text-slate-900 mb-4">Historial de notificaciones enviadas (@Model.Historial.Count)</h2>
+        @if (Model.Historial.Count == 0)
+        {
+            <p class="text-sm text-slate-500">Todavía no se enviaron notificaciones desde este panel.</p>
+        }
+        else
+        {
+            <div class="divide-y divide-slate-200">
+                @foreach (var n in Model.Historial)
+                {
+                    <div class="py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200">@n.Tipo</span>
+                                <span class="text-xs font-mono text-slate-600">
+                                    @(n.DestinatarioCuit == "TODOS" ? $"Todos ({n.Partido})" : $"DNI/CUIT: {n.DestinatarioCuit}")
+                                </span>
+                            </div>
+                            <p class="text-sm font-bold text-slate-900">@n.Titulo</p>
+                            <p class="text-sm text-slate-600">@n.Mensaje</p>
+                        </div>
+                        <div class="text-xs text-slate-500 whitespace-nowrap">
+                            <div>@n.FechaUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                            <div>por @n.EnviadaPor</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

@@ -2,6 +2,8 @@ package ar.gob.pba.mihabilitacion.data
 
 import android.content.Context
 import ar.gob.pba.mihabilitacion.BuildConfig
+import org.json.JSONArray
+import org.json.JSONObject
 
 class SessionStore(context: Context) {
     private val prefs = context.getSharedPreferences("mi_habilitacion_prefs", Context.MODE_PRIVATE)
@@ -53,6 +55,85 @@ class SessionStore(context: Context) {
             .apply()
     }
 
+    fun notificacionesActivas(): Boolean = prefs.getBoolean(KEY_NOTIF_ACTIVAS, true)
+
+    fun setNotificacionesActivas(activas: Boolean) {
+        prefs.edit().putBoolean(KEY_NOTIF_ACTIVAS, activas).apply()
+    }
+
+    fun obtenerSnapshotEstados(): Map<String, String> {
+        val raw = prefs.getString(KEY_SNAPSHOT_ESTADOS, null) ?: return emptyMap()
+        return try {
+            val obj = JSONObject(raw)
+            buildMap {
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    put(k, obj.optString(k, ""))
+                }
+            }
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun guardarSnapshotEstados(mapa: Map<String, String>) {
+        val obj = JSONObject()
+        mapa.forEach { (k, v) -> obj.put(k, v) }
+        prefs.edit().putString(KEY_SNAPSHOT_ESTADOS, obj.toString()).apply()
+    }
+
+    fun obtenerNotificaciones(): List<NotificacionLocal> {
+        val raw = prefs.getString(KEY_NOTIFICACIONES, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    add(
+                        NotificacionLocal(
+                            id = o.optString("id", "$i"),
+                            titulo = o.optString("titulo", ""),
+                            mensaje = o.optString("mensaje", ""),
+                            fechaHora = o.optString("fechaHora", ""),
+                            leida = o.optBoolean("leida", false),
+                            tipo = o.optString("tipo", "INFO")
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun agregarNotificacion(notif: NotificacionLocal) {
+        val actuales = obtenerNotificaciones().toMutableList()
+        actuales.add(0, notif)
+        guardarNotificaciones(actuales.take(40))
+    }
+
+    fun marcarTodasLeidas() {
+        val actualizadas = obtenerNotificaciones().map { it.copy(leida = true) }
+        guardarNotificaciones(actualizadas)
+    }
+
+    private fun guardarNotificaciones(lista: List<NotificacionLocal>) {
+        val arr = JSONArray()
+        lista.forEach { n ->
+            arr.put(
+                JSONObject()
+                    .put("id", n.id)
+                    .put("titulo", n.titulo)
+                    .put("mensaje", n.mensaje)
+                    .put("fechaHora", n.fechaHora)
+                    .put("leida", n.leida)
+                    .put("tipo", n.tipo)
+            )
+        }
+        prefs.edit().putString(KEY_NOTIFICACIONES, arr.toString()).apply()
+    }
+
     companion object {
         private const val KEY_BASE_URL = "base_url"
         private const val KEY_TOKEN = "token"
@@ -62,5 +143,8 @@ class SessionStore(context: Context) {
         private const val KEY_ROL = "user_rol"
         private const val KEY_PARTIDO = "user_partido"
         private const val KEY_CUIT = "user_cuit"
+        private const val KEY_NOTIF_ACTIVAS = "notif_activas"
+        private const val KEY_SNAPSHOT_ESTADOS = "snapshot_estados"
+        private const val KEY_NOTIFICACIONES = "notificaciones_lista"
     }
 }

@@ -75,6 +75,79 @@ class ApiClient(private val baseUrlProvider: () -> String) {
             }
         }
 
+    suspend fun obtenerNotificacionesServidor(token: String): Result<List<NotificacionLocal>> =
+        withContext(Dispatchers.IO) {
+            ejecutarGet("/api/v1/notificaciones", token) { body ->
+                val trimmed = body.trim()
+                val arr = if (trimmed.startsWith("[")) JSONArray(trimmed) else JSONArray()
+                buildList {
+                    for (i in 0 until arr.length()) {
+                        val o = arr.optJSONObject(i) ?: continue
+                        add(
+                            NotificacionLocal(
+                                id = o.optString("id", "$i"),
+                                titulo = o.optString("titulo", "Aviso oficial"),
+                                mensaje = o.optString("mensaje", ""),
+                                fechaHora = o.optString("fechaUtc", "").take(16).replace('T', ' '),
+                                leida = false,
+                                tipo = o.optString("tipo", "INFO")
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+    suspend fun verificarPublicamente(codigo: String): Result<VerificacionPublicaDto> =
+        withContext(Dispatchers.IO) {
+            ejecutarGet("/api/v1/verificar/${codigo.trim()}", token = null) { body ->
+                val obj = JSONObject(body)
+                VerificacionPublicaDto(
+                    encontrada = obj.optBoolean("encontrada", false),
+                    esValida = obj.optBoolean("esValida", false),
+                    estado = obj.optString("estado", ""),
+                    estadoTexto = obj.optString("estadoTexto", obj.optString("estado", "")),
+                    numeroLicencia = obj.optString("numeroLicencia", "Sin asignar"),
+                    numeroExpediente = obj.optString("numeroExpediente", "-"),
+                    titularPublico = obj.optString("titularPublico", "-"),
+                    partido = obj.optString("partido", "Lanús"),
+                    vigenciaTexto = obj.optString("vigenciaTexto", "Sin definir"),
+                    codigoVerificacion = obj.optString("codigoVerificacion", codigo),
+                    urlVerificacion = obj.optString("urlVerificacion", urlVerificacionPublica(codigo)),
+                    consultadoEn = obj.optString("consultadoEn", "")
+                )
+            }
+        }
+
+    suspend fun descargarResolucionPdf(token: String, id: String): Result<ByteArray> =
+        withContext(Dispatchers.IO) {
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (URL("$baseUrl/api/v1/habilitaciones/$id/resolucion-pdf").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 20_000
+                    readTimeout = 25_000
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("Accept", "application/pdf")
+                }
+                val status = conn.responseCode
+                if (status !in 200..299) {
+                    val body = leerCuerpo(conn, status)
+                    val msg = extraerError(body) ?: "No se pudo descargar el PDF (HTTP $status)."
+                    return@withContext Result.failure(Exception(msg))
+                }
+                val bytes = conn.inputStream.use { it.readBytes() }
+                if (bytes.isEmpty()) {
+                    return@withContext Result.failure(Exception("El archivo PDF recibido está vacío."))
+                }
+                Result.success(bytes)
+            } catch (e: Exception) {
+                Result.failure(Exception("Error al descargar PDF: ${e.message ?: "verificá tu conexión."}"))
+            } finally {
+                conn?.disconnect()
+            }
+        }
+
     fun urlVerificacionPublica(id: String): String = "$baseUrl/Verificar/$id"
 
     fun urlConstancia(id: String): String = "$baseUrl/Habilitaciones/Constancia/$id"
@@ -114,7 +187,7 @@ class ApiClient(private val baseUrlProvider: () -> String) {
 
     private fun <T> ejecutarGet(
         path: String,
-        token: String,
+        token: String?,
         parser: (String) -> T
     ): Result<T> {
         var conn: HttpURLConnection? = null
@@ -123,7 +196,9 @@ class ApiClient(private val baseUrlProvider: () -> String) {
                 requestMethod = "GET"
                 connectTimeout = 15_000
                 readTimeout = 15_000
-                setRequestProperty("Authorization", "Bearer $token")
+                if (!token.isNullOrBlank()) {
+                    setRequestProperty("Authorization", "Bearer $token")
+                }
                 setRequestProperty("Accept", "application/json")
             }
             val status = conn.responseCode

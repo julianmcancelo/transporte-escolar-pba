@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,6 +33,8 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     sesion: SesionContribuyente,
     apiClient: ApiClient,
+    noLeidasCount: Int,
+    onAbrirNotificaciones: () -> Unit,
     onAbrirDetalle: (HabilitacionDetalle) -> Unit,
     onCerrarSesion: () -> Unit
 ) {
@@ -101,6 +104,32 @@ fun HomeScreen(
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold
                         )
+                    }
+                    Surface(
+                        onClick = onAbrirNotificaciones,
+                        color = Color.White.copy(alpha = 0.08f),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, Color(0x5994A3B8)),
+                        modifier = Modifier.size(42.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Notifications,
+                                contentDescription = "Notificaciones",
+                                tint = Color.White,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            if (noLeidasCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(6.dp)
+                                        .size(8.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(CelesteLanus)
+                                )
+                            }
+                        }
                     }
                     Surface(
                         onClick = { if (!cargando) recargar() },

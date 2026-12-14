@@ -184,6 +184,20 @@ public sealed class FirmaDigitalResolucionTests
     }
 
     [Fact]
+    public void SinListaDeFirmantes_CualquierFirmaValidaDeLaCadenaOficialSeAcepta()
+    {
+        var pki = Pki.Instancia;
+        var pdf = PdfFirmado.Crear(pki.Funcionario, pki.ClaveFuncionario, [pki.Funcionario, pki.Intermedia]);
+        var validador = CrearValidador(pki, new RevocacionFija(EstadoRevocacion.Vigente), exigir: true);
+
+        var decision = validador.EvaluarParaCarga(pdf);
+
+        Assert.True(decision.Aceptada);
+        Assert.StartsWith("Firma digital verificada: CANCELO Julian Manuel", decision.Mensaje);
+        Assert.Null(Assert.Single(decision.Resultado.Firmas).FirmanteAutorizado);
+    }
+
+    [Fact]
     public void FirmanteAutorizado_SeAcepta()
     {
         var pki = Pki.Instancia;

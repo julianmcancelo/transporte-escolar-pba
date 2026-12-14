@@ -1,7 +1,13 @@
 # Cadena de confianza de firma digital
 
-El sistema valida la firma digital de las resoluciones contra los certificados de esta carpeta.
-Sin ellos, toda firma figura como "No confiable".
+## Cómo se usa
+
+1. El funcionario firma el PDF de la resolución por fuera del sistema (token o Firmar.gob.ar).
+2. Se carga el PDF firmado en el expediente.
+3. El sistema valida la firma solo: que el documento no se haya modificado, que el certificado
+   venga de la cadena oficial (AC Raíz) y que no esté revocado. La app muestra quién firmó.
+
+Lo único que hay que configurar es esta carpeta. Sin los certificados oficiales, toda firma figura como "No confiable".
 
 Descargá estos archivos de las páginas oficiales y guardalos acá, con extensión `.crt`:
 
@@ -19,10 +25,13 @@ Antes de confiar en un certificado raíz, compará su huella SHA-256
 Los certificados autofirmados se toman como raíz; el resto, como intermedios.
 Se puede usar otra carpeta con la variable `FIRMA_DIGITAL_CADENA_DIR`.
 
-## Variables de entorno
+## Opcional
+
+Nada de esto hace falta para que funcione:
 
 - `FIRMA_DIGITAL_EXIGIR=true`: rechaza resoluciones sin firma digital válida. Por defecto `false`: acepta el PDF y avisa.
-- `FIRMA_DIGITAL_FIRMANTES=20123456789,27123456780`: CUIL de los funcionarios que pueden firmar resoluciones (opcional).
+- `FIRMA_DIGITAL_FIRMANTES=20123456789,27123456780`: control extra para aceptar solo a ciertos funcionarios por CUIL.
+  Si no se define, se acepta cualquier firma válida de la cadena oficial.
 - `FIRMA_DIGITAL_OCSP=false`: no consulta la revocación en línea.
 
 Un PDF con la firma rota o modificado después de firmarse se rechaza siempre.

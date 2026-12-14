@@ -15,7 +15,7 @@
         <div>
             <p class="text-xs font-medium text-[#55616A] mb-1">Padrón / Personas</p>
             <h1 class="text-[30px] leading-tight font-bold tracking-tight text-[#1B2328]" style="font-family: Sora, sans-serif;">Padrón de Personas</h1>
-            <p class="text-sm text-[#55616A] mt-1">Registro detallado de titulares, conductores (D2) y celadores / acompañantes.</p>
+            <p class="text-sm text-[#55616A] mt-1">Registro único de personas. El rol (titular, chofer o celador) se designa en cada trámite.</p>
         </div>
         <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E3F3FB] text-[#00699C] text-xs font-bold">
             @Model.Personas.Count persona(s) en padrón
@@ -37,27 +37,25 @@
             <div class="lg:col-span-2 space-y-5">
                 <div asp-validation-summary="ModelOnly" class="rounded-xl border border-[#F5B4B4] bg-[#FDE8E8] p-4 text-sm text-[#8B1E1E] empty:hidden"></div>
 
-                <!-- Paso 1: Rol y datos personales -->
+                <!-- Paso 1: Datos personales -->
                 <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
                         <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">1</span>
-                        <h2 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Rol y datos personales</h2>
+                        <h2 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Datos personales</h2>
                     </div>
+                    <input type="hidden" asp-for="Alta.Rol" value="@RolPadron.Titular" />
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label asp-for="Alta.Rol" class="block text-xs font-semibold text-[#41505A] mb-1">Rol en el servicio</label>
-                            <select asp-for="Alta.Rol" class="w-full px-3 py-2 text-sm">
-                                <option value="@RolPadron.Titular">Titular habilitado</option>
-                                <option value="@RolPadron.Conductor">Conductor / Chofer (Lic. D2)</option>
-                                <option value="@RolPadron.Celador">Celador / Acompañante</option>
-                            </select>
-                        </div>
                         <div>
                             <label asp-for="Alta.TipoTitular" class="block text-xs font-semibold text-[#41505A] mb-1">Tipo de persona</label>
                             <select asp-for="Alta.TipoTitular" class="w-full px-3 py-2 text-sm">
-                                <option value="@TipoTitular.PersonaFisica">Persona física (hasta 2 unidades)</option>
+                                <option value="@TipoTitular.PersonaFisica">Persona física (hasta 2 unidades como titular)</option>
                                 <option value="@TipoTitular.PersonaJuridica">Persona jurídica (empresa / sociedad)</option>
                             </select>
+                        </div>
+                        <div class="flex items-end">
+                            <p class="text-xs text-[#55616A] bg-[#F7FAFB] border border-[#DCE3E8] rounded-lg px-3 py-2 w-full">
+                                <strong>Roles flexibles:</strong> cualquier persona del padrón puede ser designada como <strong>Titular</strong>, <strong>Chofer</strong> o <strong>Celador</strong> al cargar un trámite.
+                            </p>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -207,25 +205,16 @@
         </form>
     }
 
-    <!-- Buscador y filtros del padrón -->
+    <!-- Buscador del padrón -->
     <form method="get" class="bg-white rounded-[20px] border border-[#DCE3E8] p-4 flex flex-wrap items-end gap-3">
-        <div class="flex-1 min-w-[220px]">
+        <div class="flex-1 min-w-[240px]">
             <label asp-for="Busqueda" class="block text-xs font-semibold text-[#41505A] mb-1">Buscar en el padrón</label>
             <input asp-for="Busqueda" placeholder="Nombre, apellido, DNI o CUIT/CUIL…" class="w-full px-3 py-2 text-sm" />
         </div>
-        <div class="w-full sm:w-52">
-            <label asp-for="RolFiltro" class="block text-xs font-semibold text-[#41505A] mb-1">Filtrar por rol</label>
-            <select asp-for="RolFiltro" class="w-full px-3 py-2 text-sm">
-                <option value="">Todos los roles</option>
-                <option value="@RolPadron.Titular">Titular</option>
-                <option value="@RolPadron.Conductor">Conductor</option>
-                <option value="@RolPadron.Celador">Celador</option>
-            </select>
-        </div>
         <button type="submit" class="px-4 py-2 rounded-lg bg-[#00699C] hover:bg-[#004A70] text-white text-sm font-semibold">
-            Filtrar
+            Buscar
         </button>
-        @if (!string.IsNullOrWhiteSpace(Model.Busqueda) || Model.RolFiltro.HasValue)
+        @if (!string.IsNullOrWhiteSpace(Model.Busqueda))
         {
             <a asp-page="/Personas/Index" class="px-3 py-2 rounded-lg border border-[#DCE3E8] text-sm font-medium text-[#41505A] hover:bg-[#F7FAFB]">
                 Limpiar
@@ -239,7 +228,7 @@
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Apellido y Nombre</th>
                     <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">DNI / CUIT</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Rol / Tipo</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Tipo y Aptitudes</th>
                     <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Contacto y Domicilio</th>
                     <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Licencia y Requisitos</th>
                 </tr>
@@ -257,6 +246,8 @@
                 {
                     @foreach (var p in Model.Personas)
                     {
+                        var aptoChofer = !string.IsNullOrWhiteSpace(p.LicenciaCategoria);
+                        var aptoCelador = p.LibretaSanitariaVigente && p.AntecedentesPenalesOk;
                         <tr class="hover:bg-[#F7FAFB]">
                             <td class="px-4 py-3">
                                 <div class="font-semibold text-[#1B2328]">@p.NombreCompleto</div>
@@ -269,9 +260,19 @@
                                 <div>DNI @p.Dni</div>
                                 <div class="text-[#55616A]">CUIT @p.CuitCuil</div>
                             </td>
-                            <td class="px-4 py-3 space-y-1">
-                                <div><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E3F3FB] text-[#00699C]">@p.Rol</span></div>
-                                <div class="text-xs text-[#55616A]">@(p.TipoTitular == TipoTitular.PersonaJuridica ? "Persona jurídica" : "Persona física")</div>
+                            <td class="px-4 py-3 space-y-1.5">
+                                <div class="text-xs font-semibold text-[#1B2328]">@(p.TipoTitular == TipoTitular.PersonaJuridica ? "Persona jurídica" : "Persona física")</div>
+                                <div class="flex flex-wrap gap-1">
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E3F3FB] text-[#00699C]">Titular</span>
+                                    @if (aptoChofer)
+                                    {
+                                        <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E5F4EC] text-[#1E6B44]">Chofer (@p.LicenciaCategoria)</span>
+                                    }
+                                    @if (aptoCelador)
+                                    {
+                                        <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F2F6F8] text-[#41505A]">Celador</span>
+                                    }
+                                </div>
                             </td>
                             <td class="px-4 py-3 text-xs text-[#41505A] space-y-0.5">
                                 <div class="font-medium text-[#1B2328]">@p.CorreoElectronico</div>

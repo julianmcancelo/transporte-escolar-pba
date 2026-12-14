@@ -295,6 +295,7 @@ try {
         TZ = "America/Argentina/Buenos_Aires"
         JWT_SIGNING_KEY = $jwtSigningKey
         RESOLUCIONES_S3_BUCKET = $resolucionesBucket
+        PUBLIC_BASE_HOST = "transporte.juliancancelo.com.ar"
     }
     if (-not [string]::IsNullOrWhiteSpace($resendKeyFinal)) {
         $envVars["RESEND_API_KEY"] = $resendKeyFinal

@@ -2,9 +2,9 @@
 
 <header class="site-header print:hidden" data-site-header>
     <div class="site-header__inner" data-header-inner>
-        <a asp-page="/Index"
+        <a asp-page="@(Model.EsContribuyente ? "/MiHabilitacion" : "/Index")"
            class="site-header__brand"
-           aria-label="Sistema de Habilitaciones — Dirección General de Movilidad y Transporte, Lanús Gobierno">
+           aria-label="@(Model.EsContribuyente ? "Portal del Transportista — Dirección General de Movilidad y Transporte" : "Sistema de Habilitaciones — Dirección General de Movilidad y Transporte, Lanús Gobierno")">
             <span class="site-header__logo" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 9l8 8 8-8M8 5l4 4 4-4" />
@@ -12,7 +12,7 @@
             </span>
             <span class="site-header__brand-text">
                 <span class="site-header__brand-org">Lanús Gobierno · Movilidad y Transporte</span>
-                <span class="site-header__brand-title">Sistema de Habilitaciones</span>
+                <span class="site-header__brand-title">@(Model.EsContribuyente ? "Portal del Transportista" : "Sistema de Habilitaciones")</span>
             </span>
         </a>
 
@@ -121,20 +121,23 @@
                             </div>
                         </div>
 
-                        <div class="site-header__user-panel-links">
-                            <a asp-page="/Cuenta/SeleccionarPartido" class="site-header__panel-item">
-                                <span>Cambiar partido</span>
-                            </a>
-                            @if (Model.EsAdministrador)
-                            {
-                                <a asp-page="/Usuarios/Index" class="site-header__panel-item">
-                                    <span>Administrar usuarios</span>
+                        @if (!Model.EsContribuyente)
+                        {
+                            <div class="site-header__user-panel-links">
+                                <a asp-page="/Cuenta/SeleccionarPartido" class="site-header__panel-item">
+                                    <span>Cambiar partido</span>
                                 </a>
-                                <a asp-page="/Salud" class="site-header__panel-item">
-                                    <span>Estado del servicio</span>
-                                </a>
-                            }
-                        </div>
+                                @if (Model.EsAdministrador)
+                                {
+                                    <a asp-page="/Usuarios/Index" class="site-header__panel-item">
+                                        <span>Administrar usuarios</span>
+                                    </a>
+                                    <a asp-page="/Salud" class="site-header__panel-item">
+                                        <span>Estado del servicio</span>
+                                    </a>
+                                }
+                            </div>
+                        }
 
                         <form method="post" asp-page="/Cuenta/Salir" class="site-header__user-panel-footer">
                             <button type="submit" class="site-header__logout-btn">Cerrar sesión</button>

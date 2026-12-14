@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Threading.RateLimiting;
 using Amazon;
 using Amazon.DynamoDBv2;
 using Amazon.S3;
@@ -40,6 +41,51 @@ builder.Services.AddAntiforgery(options =>
     options.HeaderName = "RequestVerificationToken";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, ct) =>
+    {
+        context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        await context.HttpContext.Response.WriteAsync(
+            "Demasiadas solicitudes en poco tiempo. Esperá un minuto e intentá nuevamente.", ct);
+    };
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+    {
+        var path = httpContext.Request.Path.Value ?? "/";
+        var esAuthPost = HttpMethods.IsPost(httpContext.Request.Method) && (
+            path.StartsWith("/Cuenta/Ingresar", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Cuenta/AccesoContribuyente", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Cuenta/ConfigurarInicial", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/v1/auth/login", StringComparison.OrdinalIgnoreCase));
+        var esVerificar = path.StartsWith("/Verificar", StringComparison.OrdinalIgnoreCase);
+
+        if (!esAuthPost && !esVerificar)
+        {
+            return RateLimitPartition.GetNoLimiter("general");
+        }
+
+        var ip = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim()
+            ?? httpContext.Connection.RemoteIpAddress?.ToString()
+            ?? "unknown";
+
+        var clave = esAuthPost ? $"auth:{ip}" : $"verif:{ip}";
+        var limite = esAuthPost ? 10 : 30;
+
+        return RateLimitPartition.GetFixedWindowLimiter(clave, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limite,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        });
+    });
 });
 
 var jwtService = new JwtTokenService(builder.Configuration["JWT_SIGNING_KEY"] ?? string.Empty);
@@ -51,7 +97,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.Name = "TransporteEscolar.Auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
         options.LoginPath = "/Cuenta/Ingresar";
         options.AccessDeniedPath = "/Cuenta/Denegado";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
@@ -137,6 +185,17 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 
+var publicBaseHost = builder.Configuration["PUBLIC_BASE_HOST"]?.Trim();
+if (!string.IsNullOrWhiteSpace(publicBaseHost))
+{
+    app.Use(async (context, next) =>
+    {
+        context.Request.Host = new HostString(publicBaseHost);
+        context.Request.Scheme = "https";
+        await next();
+    });
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
@@ -182,8 +241,48 @@ app.Use(async (context, next) =>
 });
 
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Aislamiento estricto del portal Contribuyente: bloquea cualquier ruta administrativa
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true
+        && context.User.IsInRole(RolesSistema.Contribuyente))
+    {
+        var path = context.Request.Path.Value ?? "/";
+        var handler = context.Request.Query["handler"].ToString();
+        var esDescargaPdf = HttpMethods.IsGet(context.Request.Method)
+            && path.StartsWith("/Habilitaciones/Detalle/", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(handler, "DescargarResolucion", StringComparison.OrdinalIgnoreCase);
+
+        var permitida = esDescargaPdf
+            || path.StartsWith("/MiHabilitacion", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Habilitaciones/Constancia", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Habilitaciones/Credencial", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Verificar", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Cuenta/Salir", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Cuenta/Denegado", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Cuenta/AccesoContribuyente", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Cuenta/Ingresar", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/v1/mi-habilitacion", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/v1/auth", StringComparison.OrdinalIgnoreCase);
+
+        if (!permitida)
+        {
+            if (HttpMethods.IsGet(context.Request.Method))
+            {
+                context.Response.Redirect("/MiHabilitacion");
+                return;
+            }
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+    }
+
+    await next();
+});
 
 app.MapRazorPages();
 

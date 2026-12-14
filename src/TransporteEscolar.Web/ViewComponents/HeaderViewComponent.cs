@@ -20,7 +20,8 @@ public sealed record HeaderViewModel(
     string Iniciales,
     bool EsAdministrador,
     bool EstaEnIngresar,
-    IReadOnlyList<HeaderNavItem> Navegacion);
+    IReadOnlyList<HeaderNavItem> Navegacion,
+    bool EsContribuyente = false);
 
 /// <summary>
 /// Complemento independiente del encabezado institucional y navegación principal.
@@ -99,7 +100,8 @@ public sealed class HeaderViewComponent(IHabilitacionesWebService habilitaciones
             ObtenerIniciales(nombre),
             puedeGestionarUsuarios,
             estaEnIngresar,
-            navegacion);
+            navegacion,
+            ctx.EsContribuyente);
 
         return View(modelo);
     }

@@ -48,6 +48,15 @@ public sealed class AccesoContribuyenteModel(
             return Page();
         }
 
+        if (otpService.EstaEnCooldown(primeroConCorreo.CuitCuil))
+        {
+            PasoCodigo = true;
+            DniCuit = primeroConCorreo.CuitCuil;
+            CorreoEnmascarado = otpService.EnmascararCorreo(primeroConCorreo.CorreoElectronico);
+            InfoMensaje = $"Ya te enviamos un código a {CorreoEnmascarado} hace menos de 1 minuto. Revisá tu correo o esperá unos segundos.";
+            return Page();
+        }
+
         var codigo = otpService.GenerarYGuardar(
             primeroConCorreo.CuitCuil,
             primeroConCorreo.TitularNombre,

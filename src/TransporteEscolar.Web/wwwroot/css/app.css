@@ -40,28 +40,47 @@ button:active, a.btn-animado:active {
     opacity: 1;
 }
 
-/* Estética refinada para formularios institucionales */
-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(.exp-no-default-input),
-form select:not(.exp-no-default-input),
-form textarea:not(.exp-no-default-input) {
-    background-color: #f8fafc;
-    border-color: #cbd5e1;
-    border-radius: 0.5rem;
+/* Estética institucional de formularios (misma que el ingreso: .ing-input) */
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not(.exp-no-default-input):not([class^="ing-"]):not([class*=" ing-"]):not([class^="asist-"]):not([class*=" asist-"]):not([class^="auth-"]):not([class*=" auth-"]):not([class^="colegios"]):not([class*=" colegios"]),
+form select:not(.exp-no-default-input):not([class^="ing-"]):not([class*=" ing-"]):not([class^="asist-"]):not([class*=" asist-"]):not([class^="auth-"]):not([class*=" auth-"]):not([class^="colegios"]):not([class*=" colegios"]),
+form textarea:not(.exp-no-default-input):not([class^="ing-"]):not([class*=" ing-"]):not([class^="asist-"]):not([class*=" asist-"]):not([class^="auth-"]):not([class*=" auth-"]):not([class^="colegios"]):not([class*=" colegios"]) {
+    min-height: 44px;
+    background-color: #ffffff;
+    color: #1B2328;
+    border: 2px solid #C5D0D6;
+    border-radius: 12px;
     transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(.exp-no-default-input):focus,
-form select:not(.exp-no-default-input):focus,
-form textarea:not(.exp-no-default-input):focus {
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not(.exp-no-default-input):not([class^="ing-"]):not([class*=" ing-"]):not([class^="asist-"]):not([class*=" asist-"]):not([class^="auth-"]):not([class*=" auth-"]):not([class^="colegios"]):not([class*=" colegios"]):hover,
+form select:not(.exp-no-default-input):not([class^="ing-"]):not([class*=" ing-"]):not([class^="asist-"]):not([class*=" asist-"]):not([class^="auth-"]):not([class*=" auth-"]):not([class^="colegios"]):not([class*=" colegios"]):hover,
+form textarea:not(.exp-no-default-input):not([class^="ing-"]):not([class*=" ing-"]):not([class^="asist-"]):not([class*=" asist-"]):not([class^="auth-"]):not([class*=" auth-"]):not([class^="colegios"]):not([class*=" colegios"]):hover {
+    border-color: #A9B6BE;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(.exp-no-default-input):not([class^="ing-"]):not([class*=" ing-"]):not([class^="asist-"]):not([class*=" asist-"]):not([class^="auth-"]):not([class*=" auth-"]):not([class^="colegios"]):not([class*=" colegios"]):focus,
+form select:not(.exp-no-default-input):not([class^="ing-"]):not([class*=" ing-"]):not([class^="asist-"]):not([class*=" asist-"]):not([class^="auth-"]):not([class*=" auth-"]):not([class^="colegios"]):not([class*=" colegios"]):focus,
+form textarea:not(.exp-no-default-input):not([class^="ing-"]):not([class*=" ing-"]):not([class^="asist-"]):not([class*=" asist-"]):not([class^="auth-"]):not([class*=" auth-"]):not([class^="colegios"]):not([class*=" colegios"]):focus {
     background-color: #ffffff;
     border-color: #009FE3;
     outline: none;
-    box-shadow: 0 0 0 3px rgba(0, 159, 227, 0.18);
+    box-shadow: 0 0 0 4px rgba(0, 159, 227, 0.18);
+}
+
+form input::placeholder,
+form textarea::placeholder {
+    color: #8A969E;
+}
+
+form input[type="checkbox"],
+form input[type="radio"] {
+    accent-color: #00699C;
 }
 
 form h2 {
     border-left: 4px solid #009FE3;
     padding-left: 0.75rem;
+    font-family: Sora, Figtree, system-ui, sans-serif;
 }
 
 form h2.exp-heading-sin-borde {

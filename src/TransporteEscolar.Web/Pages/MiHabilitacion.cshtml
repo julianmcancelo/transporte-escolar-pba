@@ -6,183 +6,194 @@
 }
 
 <div class="space-y-6">
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Portal del Contribuyente</p>
-            <h1 class="mt-1 text-2xl font-bold text-slate-900">Mi Habilitación</h1>
-            <p class="mt-1 text-sm text-slate-600">
+    <!-- Cabecera -->
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="space-y-1">
+            <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#00699C]">Portal del Transportista</p>
+            <h1 class="text-[30px] leading-tight font-bold tracking-tight text-[#1B2328]" style="font-family: Sora, sans-serif;">Mi Habilitación</h1>
+            <p class="text-[15px] text-[#41505A]">
                 Consultá el estado de tus expedientes, unidades habilitadas, vencimientos y credenciales oficiales.
             </p>
         </div>
         @if (!string.IsNullOrWhiteSpace(Model.CuitCuilUsuario))
         {
-            <div class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm">
-                <span class="text-slate-500">CUIT/CUIL vinculado:</span>
-                <span class="font-mono font-semibold text-slate-900">@Model.CuitCuilUsuario</span>
+            <div class="inline-flex items-center gap-2 rounded-xl border border-[#DCE3E8] bg-white px-3.5 py-2">
+                <span class="text-xs font-medium text-[#55616A]">CUIT/CUIL vinculado:</span>
+                <span class="font-mono text-sm font-semibold text-[#1B2328]">@Model.CuitCuilUsuario</span>
             </div>
         }
     </div>
 
     @if (Model.SinCuitVinculado)
     {
-        <div role="alert" class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-amber-900 shadow-sm">
-            <h2 class="text-base font-semibold">Cuenta sin CUIT/CUIL vinculado</h2>
-            <p class="mt-1 text-sm text-amber-800">
-                Tu usuario aún no tiene un CUIT/CUIL asociado para consultar expedientes de transporte escolar.
-                Solicitá al administrador de tu partido que vincule tu CUIT/CUIL o DNI en tu cuenta.
-            </p>
+        <div role="alert" class="flex gap-3 rounded-2xl border border-[#F0C27A] bg-[#FFF2DC] p-5">
+            <svg aria-hidden="true" class="flex-none mt-0.5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A4200" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+            <div>
+                <h2 class="text-base font-bold text-[#7A4200]">Cuenta sin CUIT/CUIL vinculado</h2>
+                <p class="mt-1 text-sm text-[#7A4200]">
+                    Tu usuario aún no tiene un CUIT/CUIL asociado para consultar expedientes de transporte escolar.
+                    Solicitá al administrador de tu partido que vincule tu CUIT/CUIL o DNI en tu cuenta.
+                </p>
+            </div>
         </div>
     }
     else if (Model.Expedientes.Count == 0)
     {
-        <div class="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <h2 class="text-base font-semibold text-slate-900">No encontramos expedientes para tu CUIT/CUIL</h2>
-            <p class="mt-1 text-sm text-slate-600">
-                Todavía no hay trámites registrados a nombre del CUIT/CUIL <span class="font-mono font-medium">@Model.CuitCuilUsuario</span>.
+        <div class="rounded-[20px] border border-[#DCE3E8] bg-white p-10 text-center">
+            <span aria-hidden="true" class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#E3F3FB]">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00699C" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4-4"></path></svg>
+            </span>
+            <h2 class="text-lg font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">No encontramos expedientes para tu CUIT/CUIL</h2>
+            <p class="mx-auto mt-1.5 max-w-xl text-sm text-[#41505A]">
+                Todavía no hay trámites registrados a nombre del CUIT/CUIL <span class="font-mono font-semibold">@Model.CuitCuilUsuario</span>.
                 Si ya iniciaste un trámite, verificá con la Dirección de Transporte de tu municipio que el documento coincida.
             </p>
         </div>
     }
     else
     {
-        <div class="space-y-5">
+        <div class="space-y-6">
             @foreach (var item in Model.Expedientes)
             {
                 var h = item.Habilitacion;
                 var eval = item.Evaluacion;
                 var vencHabVencido = h.VencimientoHabilitacion.HasValue && h.VencimientoHabilitacion.Value < hoy;
+                var completo = item.DocumentosPresentados == item.DocumentosTotal;
 
-                <article class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h2 class="text-lg font-bold text-slate-900">Expediente @h.NumeroExpediente</h2>
-                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                                      style="background-color: @item.PillEstado.BgHex; color: @item.PillEstado.FgHex;">
-                                    @item.PillEstado.Texto
-                                </span>
+                <article class="overflow-hidden rounded-[20px] border border-[#DCE3E8] bg-white">
+                    <!-- Credencial carbón -->
+                    <div class="relative overflow-hidden bg-[#2B3034] text-white">
+                        <svg aria-hidden="true" viewBox="0 0 400 400" class="pointer-events-none absolute -right-24 -bottom-28 h-[300px] w-[300px]">
+                            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M60 150l140 140 140-140" stroke="#353B40" stroke-width="44"></path>
+                                <path d="M130 80l70 70 70-70" stroke="#353B40" stroke-width="44"></path>
+                                <path d="M60 150l140 140 140-140" stroke="#009FE3" stroke-width="6"></path>
+                            </g>
+                        </svg>
+                        <div class="flex h-[5px]"><span class="flex-[3] bg-[#009FE3]"></span><span class="flex-1 bg-white"></span><span class="flex-[3] bg-[#009FE3]"></span></div>
+                        <div class="relative flex flex-wrap items-start justify-between gap-5 px-6 py-5">
+                            <div class="space-y-2">
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-[#7FD3F7]">Expediente</span>
+                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold"
+                                          style="background-color: @item.PillEstado.BgHex; color: @item.PillEstado.FgHex;">
+                                        <span aria-hidden="true" class="h-2 w-2 rounded-full" style="background-color: @item.PillEstado.FgHex;"></span>
+                                        @item.PillEstado.Texto
+                                    </span>
+                                </div>
+                                <h2 class="font-mono text-2xl font-semibold">@h.NumeroExpediente</h2>
+                                <p class="text-sm text-[#D5DCE0]">
+                                    <span class="font-bold text-white" style="font-family: Sora, sans-serif;">@h.TitularNombre</span>
+                                    · Jurisdicción: <span class="font-semibold text-white">@eval.AlcanceTexto</span>
+                                </p>
                             </div>
-                            <p class="mt-1 text-xs text-slate-600">
-                                Titular: <span class="font-medium text-slate-800">@h.TitularNombre</span>
-                                · Jurisdicción: <span class="font-medium text-slate-800">@eval.AlcanceTexto</span>
-                            </p>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2">
-                            <a asp-page="/Habilitaciones/Constancia"
-                               asp-route-id="@h.Id"
-                               class="inline-flex items-center rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800">
-                                Constancia QR imprimible
-                            </a>
-                            @if (!string.IsNullOrWhiteSpace(h.ResolucionPdfClave))
-                            {
-                                <a asp-page="/Habilitaciones/Detalle"
-                                   asp-page-handler="DescargarResolucion"
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a asp-page="/Habilitaciones/Credencial"
                                    asp-route-id="@h.Id"
-                                   class="inline-flex items-center rounded-lg border border-blue-300 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100">
-                                    Descargar PDF Resolución
+                                   class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#009FE3] px-4 text-sm font-bold text-[#0B1E28] transition hover:brightness-110">
+                                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="11" r="2"></circle><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M15 10h3M15 13h3"></path></svg>
+                                    Ver credencial
                                 </a>
-                            }
-                            <a asp-page="/Habilitaciones/Credencial"
-                               asp-route-id="@h.Id"
-                               class="inline-flex items-center rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800">
-                                Ver credencial
-                            </a>
-                            <a asp-page="/Verificar"
-                               asp-route-codigo="@eval.CodigoVerificacion"
-                               class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-                                Verificación pública (@eval.CodigoVerificacion)
-                            </a>
+                                <a asp-page="/Habilitaciones/Constancia"
+                                   asp-route-id="@h.Id"
+                                   class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/45 px-4 text-sm font-bold text-white transition hover:bg-white/10">
+                                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"></path><rect x="3" y="9" width="18" height="8" rx="2"></rect><path d="M7 14h10v7H7z"></path></svg>
+                                    Constancia QR
+                                </a>
+                                @if (!string.IsNullOrWhiteSpace(h.ResolucionPdfClave))
+                                {
+                                    <a asp-page="/Habilitaciones/Detalle"
+                                       asp-page-handler="DescargarResolucion"
+                                       asp-route-id="@h.Id"
+                                       class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/45 px-4 text-sm font-bold text-white transition hover:bg-white/10">
+                                        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"></path></svg>
+                                        Resolución PDF
+                                    </a>
+                                }
+                                <a asp-page="/Verificar"
+                                   asp-route-codigo="@eval.CodigoVerificacion"
+                                   class="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-bold text-[#7FD3F7] transition hover:bg-white/10">
+                                    Verificación <span class="font-mono font-semibold">@eval.CodigoVerificacion</span>
+                                </a>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-4 p-6 sm:grid-cols-3">
-                        <div class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
-                            <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Licencia Art. 10</p>
-                            <p class="mt-1 font-mono text-base font-bold text-slate-900">@eval.NumeroLicenciaTexto</p>
-                            <p class="mt-1 text-xs text-slate-600">
+                    <!-- Datos clave -->
+                    <div class="grid grid-cols-1 gap-3 p-5 sm:grid-cols-3">
+                        <div class="rounded-2xl border border-[#DCE3E8] bg-[#F7FAFB] p-4">
+                            <p class="text-[11px] font-bold uppercase tracking-[0.07em] text-[#55616A]">Licencia Art. 10</p>
+                            <p class="mt-1 font-mono text-lg font-semibold text-[#1B2328]">@eval.NumeroLicenciaTexto</p>
+                            <p class="mt-1 text-xs text-[#41505A]">
                                 @(eval.EsValida ? "Habilitación oficial vigente" : "Aguardando emisión definitiva")
                             </p>
                         </div>
 
-                        <div class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
-                            <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Vencimiento habilitación</p>
-                            <p class="mt-1 text-base font-bold @(vencHabVencido ? "text-red-700" : "text-slate-900")">
+                        <div class="rounded-2xl border @(vencHabVencido ? "border-[#F5B4B4] bg-[#FDE8E8]" : "border-[#DCE3E8] bg-[#F7FAFB]") p-4">
+                            <p class="text-[11px] font-bold uppercase tracking-[0.07em] text-[#55616A]">Vencimiento habilitación</p>
+                            <p class="mt-1 text-lg font-bold @(vencHabVencido ? "text-[#8B1E1E]" : "text-[#1B2328]")" style="font-family: Sora, sans-serif;">
                                 @(h.VencimientoHabilitacion.HasValue ? h.VencimientoHabilitacion.Value.ToString("dd/MM/yyyy") : "Pendiente")
                             </p>
-                            <p class="mt-1 text-xs text-slate-600">@eval.VigenciaTexto</p>
+                            <p class="mt-1 text-xs text-[#41505A]">@eval.VigenciaTexto</p>
                         </div>
 
-                        <div class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
-                            <div class="flex items-center justify-between text-xs">
-                                <span class="font-medium uppercase tracking-wide text-slate-500">Checklist documental</span>
-                                <span class="font-semibold text-slate-800">@item.DocumentosPresentados / @item.DocumentosTotal (@item.PorcentajeChecklist%)</span>
+                        <div class="rounded-2xl border border-[#DCE3E8] bg-[#F7FAFB] p-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-[0.07em] text-[#55616A]">Checklist documental</span>
+                                <span class="text-xs font-bold text-[#1B2328]">@item.DocumentosPresentados / @item.DocumentosTotal (@item.PorcentajeChecklist%)</span>
                             </div>
-                            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                                <div class="h-full rounded-full @(item.PorcentajeChecklist == 100 ? "bg-emerald-600" : "bg-blue-600")"
+                            <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#DCE3E8]">
+                                <div class="h-full rounded-full @(item.PorcentajeChecklist == 100 ? "bg-[#1E7A4C]" : "bg-[#00699C]")"
                                      style="width: @item.PorcentajeChecklist%"></div>
                             </div>
-                            <p class="mt-1.5 text-xs text-slate-600">
-                                @(item.DocumentosPresentados == item.DocumentosTotal
-                                    ? "Documentación completa"
-                                    : $"Faltan {item.DocumentosTotal - item.DocumentosPresentados} requisito(s)")
+                            <p class="mt-2 text-xs font-semibold @(completo ? "text-[#1E6B44]" : "text-[#7A4200]")">
+                                @(completo ? "Documentación completa" : $"Faltan {item.DocumentosTotal - item.DocumentosPresentados} requisito(s)")
                             </p>
                         </div>
                     </div>
 
-                    <div class="border-t border-slate-200 px-6 py-4">
-                        <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <!-- Unidades -->
+                    <div class="border-t border-[#DCE3E8] px-5 py-5">
+                        <h3 class="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-[#41505A]">
+                            <span aria-hidden="true" class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E3F3FB]">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#00699C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="2"></rect><path d="M4 11h16M8 21v-4M16 21v-4"></path></svg>
+                            </span>
                             Unidades vinculadas (@h.Unidades.Count)
                         </h3>
 
                         @if (h.Unidades.Count == 0)
                         {
-                            <p class="mt-2 text-sm text-slate-600">Sin unidades registradas en el expediente.</p>
+                            <p class="mt-3 text-sm text-[#41505A]">Sin unidades registradas en el expediente.</p>
                         }
                         else
                         {
-                            <div class="mt-3 overflow-x-auto">
-                                <table class="min-w-full divide-y divide-slate-200 text-sm">
-                                    <thead class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                        <tr>
-                                            <th class="py-2 pr-4">Dominio</th>
-                                            <th class="py-2 pr-4">Marca / Modelo</th>
-                                            <th class="py-2 pr-4">Año / Asientos</th>
-                                            <th class="py-2 pr-4">Vencimiento VTV</th>
-                                            <th class="py-2 pr-4">Vencimiento Póliza</th>
-                                            <th class="py-2">Aptitud</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100">
-                                        @foreach (var u in h.Unidades)
-                                        {
-                                            var vtvVencida = u.VencimientoVtv < hoy;
-                                            var polizaVencida = u.VencimientoPoliza < hoy;
-                                            <tr>
-                                                <td class="py-2.5 pr-4 font-mono font-semibold text-slate-900">@u.Dominio</td>
-                                                <td class="py-2.5 pr-4 text-slate-700">@u.MarcaModelo</td>
-                                                <td class="py-2.5 pr-4 text-slate-600">@u.AnioFabricacion · @u.CapacidadAsientos asientos</td>
-                                                <td class="py-2.5 pr-4 @(vtvVencida ? "font-semibold text-red-700" : "text-slate-700")">
-                                                    @u.VencimientoVtv.ToString("dd/MM/yyyy")
-                                                </td>
-                                                <td class="py-2.5 pr-4 @(polizaVencida ? "font-semibold text-red-700" : "text-slate-700")">
-                                                    @u.VencimientoPoliza.ToString("dd/MM/yyyy")
-                                                </td>
-                                                <td class="py-2.5">
-                                                    @if (u.Apta)
-                                                    {
-                                                        <span class="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Apta</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Revisar</span>
-                                                    }
-                                                </td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
+                            <ul class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                                @foreach (var u in h.Unidades)
+                                {
+                                    var vtvVencida = u.VencimientoVtv < hoy;
+                                    var polizaVencida = u.VencimientoPoliza < hoy;
+                                    <li class="flex items-center gap-4 rounded-2xl border border-[#DCE3E8] p-4">
+                                        <div class="w-[112px] flex-none overflow-hidden rounded-md border-2 border-[#1B2328] bg-white text-center" aria-label="Dominio @u.Dominio">
+                                            <div class="bg-[#003F9E] py-0.5 text-[7px] font-bold tracking-[0.16em] text-white">REPÚBLICA ARGENTINA</div>
+                                            <div class="py-1 font-mono text-base font-semibold tracking-wide text-[#1B2328]">@u.Dominio</div>
+                                        </div>
+                                        <div class="min-w-0 space-y-0.5">
+                                            @if (u.Apta)
+                                            {
+                                                <span class="inline-flex items-center gap-1.5 rounded-full border border-[#8FD0AC] bg-[#E5F4EC] px-2.5 py-0.5 text-xs font-bold text-[#1E6B44]"><span aria-hidden="true" class="h-2 w-2 rounded-full bg-[#1E7A4C]"></span>Apta</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="inline-flex items-center gap-1.5 rounded-full border border-[#F0C27A] bg-[#FFF2DC] px-2.5 py-0.5 text-xs font-bold text-[#7A4200]"><span aria-hidden="true" class="h-2 w-2 rounded-full bg-[#C27A12]"></span>Revisar</span>
+                                            }
+                                            <p class="truncate text-sm font-bold text-[#1B2328]">@u.MarcaModelo</p>
+                                            <p class="text-xs text-[#41505A]">Año @u.AnioFabricacion · @u.CapacidadAsientos asientos</p>
+                                            <p class="text-xs font-semibold @(vtvVencida ? "text-[#8B1E1E]" : "text-[#1E6B44]")">VTV @u.VencimientoVtv.ToString("dd/MM/yyyy")@(vtvVencida ? " · vencida" : "")</p>
+                                            <p class="text-xs font-semibold @(polizaVencida ? "text-[#8B1E1E]" : "text-[#1E6B44]")">Póliza @u.VencimientoPoliza.ToString("dd/MM/yyyy")@(polizaVencida ? " · vencida" : "")</p>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
                         }
                     </div>
                 </article>

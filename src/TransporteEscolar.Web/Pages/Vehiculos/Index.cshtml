@@ -9,100 +9,100 @@
 
 <section class="space-y-6">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Padrón de Vehículos (Flota)</h1>
-        <p class="text-sm text-slate-700 mt-1">Registro detallado de unidades con chasis, motor, póliza, VTV y desinfección.</p>
+        <h1 class="text-[30px] leading-tight font-bold tracking-tight text-[#1B2328]" style="font-family: Sora, sans-serif;">Padrón de Vehículos (Flota)</h1>
+        <p class="text-sm text-[#41505A] mt-1">Registro detallado de unidades con chasis, motor, póliza, VTV y desinfección.</p>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Model.MensajeExito))
     {
-        <div role="status" class="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">@Model.MensajeExito</div>
+        <div role="status" class="rounded-xl border border-[#8FD0AC] bg-[#E5F4EC] p-4 text-sm text-[#1E6B44]">@Model.MensajeExito</div>
     }
     @if (!string.IsNullOrWhiteSpace(Model.MensajeError))
     {
-        <div role="alert" class="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900">@Model.MensajeError</div>
+        <div role="alert" class="rounded-xl border border-[#F5B4B4] bg-[#FDE8E8] p-4 text-sm text-[#8B1E1E]">@Model.MensajeError</div>
     }
 
     @if (User.IsInRole(RolesSistema.Administrador))
     {
         <form method="post" asp-page-handler="Crear" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <div class="lg:col-span-2 space-y-5">
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 card-elevada">
+                <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
-                        <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">1</span>
-                        <h3 class="text-base font-bold text-slate-900">Identificación de la unidad</h3>
+                        <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">1</span>
+                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Identificación de la unidad</h3>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                         <div>
-                            <label asp-for="Alta.Dominio" class="block text-xs font-semibold text-slate-700 mb-1">Dominio</label>
+                            <label asp-for="Alta.Dominio" class="block text-xs font-semibold text-[#41505A] mb-1">Dominio</label>
                             <input asp-for="Alta.Dominio" data-formato="dominio" placeholder="AA123BB" class="w-full px-3 py-2 text-sm font-mono uppercase" required />
                         </div>
                         <div>
-                            <label asp-for="Alta.Marca" class="block text-xs font-semibold text-slate-700 mb-1">Marca</label>
+                            <label asp-for="Alta.Marca" class="block text-xs font-semibold text-[#41505A] mb-1">Marca</label>
                             <input asp-for="Alta.Marca" placeholder="Mercedes-Benz" class="w-full px-3 py-2 text-sm" required />
                         </div>
                         <div>
-                            <label asp-for="Alta.Modelo" class="block text-xs font-semibold text-slate-700 mb-1">Modelo</label>
+                            <label asp-for="Alta.Modelo" class="block text-xs font-semibold text-[#41505A] mb-1">Modelo</label>
                             <input asp-for="Alta.Modelo" placeholder="Sprinter 415" class="w-full px-3 py-2 text-sm" required />
                         </div>
                         <div>
-                            <label asp-for="Alta.AnioInscripcion" class="block text-xs font-semibold text-slate-700 mb-1">Año inscripción</label>
+                            <label asp-for="Alta.AnioInscripcion" class="block text-xs font-semibold text-[#41505A] mb-1">Año inscripción</label>
                             <input asp-for="Alta.AnioInscripcion" type="number" class="w-full px-3 py-2 text-sm" required />
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 card-elevada">
+                <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
-                        <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">2</span>
-                        <h3 class="text-base font-bold text-slate-900">Chasis, motor y capacidad</h3>
+                        <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">2</span>
+                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Chasis, motor y capacidad</h3>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label asp-for="Alta.NumeroChasis" class="block text-xs font-semibold text-slate-700 mb-1">N° Chasis</label>
+                            <label asp-for="Alta.NumeroChasis" class="block text-xs font-semibold text-[#41505A] mb-1">N° Chasis</label>
                             <input asp-for="Alta.NumeroChasis" class="w-full px-3 py-2 text-sm font-mono" />
                         </div>
                         <div>
-                            <label asp-for="Alta.NumeroMotor" class="block text-xs font-semibold text-slate-700 mb-1">N° Motor</label>
+                            <label asp-for="Alta.NumeroMotor" class="block text-xs font-semibold text-[#41505A] mb-1">N° Motor</label>
                             <input asp-for="Alta.NumeroMotor" class="w-full px-3 py-2 text-sm font-mono" />
                         </div>
                         <div>
-                            <label asp-for="Alta.CapacidadAsientos" class="block text-xs font-semibold text-slate-700 mb-1">Asientos</label>
+                            <label asp-for="Alta.CapacidadAsientos" class="block text-xs font-semibold text-[#41505A] mb-1">Asientos</label>
                             <input asp-for="Alta.CapacidadAsientos" type="number" min="1" class="w-full px-3 py-2 text-sm" required />
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 card-elevada">
+                <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
-                        <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">3</span>
-                        <h3 class="text-base font-bold text-slate-900">VTV, seguro y desinfección</h3>
+                        <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">3</span>
+                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">VTV, seguro y desinfección</h3>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label asp-for="Alta.VencimientoVtv" class="block text-xs font-semibold text-slate-700 mb-1">Vencimiento VTV</label>
+                            <label asp-for="Alta.VencimientoVtv" class="block text-xs font-semibold text-[#41505A] mb-1">Vencimiento VTV</label>
                             <input asp-for="Alta.VencimientoVtv" type="date" class="w-full px-3 py-2 text-sm" />
                         </div>
                         <div>
-                            <label asp-for="Alta.CompaniaSeguro" class="block text-xs font-semibold text-slate-700 mb-1">Aseguradora</label>
+                            <label asp-for="Alta.CompaniaSeguro" class="block text-xs font-semibold text-[#41505A] mb-1">Aseguradora</label>
                             <input asp-for="Alta.CompaniaSeguro" class="w-full px-3 py-2 text-sm" />
                         </div>
                         <div>
-                            <label asp-for="Alta.NumeroPoliza" class="block text-xs font-semibold text-slate-700 mb-1">N° Póliza</label>
+                            <label asp-for="Alta.NumeroPoliza" class="block text-xs font-semibold text-[#41505A] mb-1">N° Póliza</label>
                             <input asp-for="Alta.NumeroPoliza" class="w-full px-3 py-2 text-sm font-mono" />
                         </div>
                         <div>
-                            <label asp-for="Alta.VencimientoPoliza" class="block text-xs font-semibold text-slate-700 mb-1">Vencimiento Póliza</label>
+                            <label asp-for="Alta.VencimientoPoliza" class="block text-xs font-semibold text-[#41505A] mb-1">Vencimiento Póliza</label>
                             <input asp-for="Alta.VencimientoPoliza" type="date" class="w-full px-3 py-2 text-sm" />
                         </div>
                         <div>
-                            <label asp-for="Alta.VencimientoDesinfeccion" class="block text-xs font-semibold text-slate-700 mb-1">Venc. Desinfección</label>
+                            <label asp-for="Alta.VencimientoDesinfeccion" class="block text-xs font-semibold text-[#41505A] mb-1">Venc. Desinfección</label>
                             <input asp-for="Alta.VencimientoDesinfeccion" type="date" class="w-full px-3 py-2 text-sm" />
                         </div>
                     </div>
                 </div>
 
                 <div class="flex justify-end gap-3">
-                    <button type="reset" class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
+                    <button type="reset" class="px-4 py-2.5 rounded-lg border border-[#DCE3E8] bg-white text-sm font-medium text-[#41505A] hover:bg-[#F7FAFB]">
                         Limpiar
                     </button>
                     <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#0077B6] hover:bg-[#005f92] text-white text-sm font-semibold shadow-sm">
@@ -113,64 +113,64 @@
 
             <aside class="space-y-5 lg:sticky lg:top-6">
                 <div class="bg-[#0F172A] text-white rounded-2xl p-6 shadow-md space-y-4">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Reglas de la unidad</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#8A969E]">Reglas de la unidad</p>
                     <dl class="space-y-2.5 text-sm">
                         <div class="flex justify-between">
-                            <dt class="text-slate-400">Antigüedad ingreso</dt>
+                            <dt class="text-[#8A969E]">Antigüedad ingreso</dt>
                             <dd class="font-semibold">Máx. 16 años</dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt class="text-slate-400">Vida útil máxima</dt>
+                            <dt class="text-[#8A969E]">Vida útil máxima</dt>
                             <dd class="font-semibold">22 años</dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt class="text-slate-400">Normativa</dt>
-                            <dd class="font-semibold text-emerald-400">Res. 122/2018</dd>
+                            <dt class="text-[#8A969E]">Normativa</dt>
+                            <dd class="font-semibold text-[#5FD39A]">Res. 122/2018</dd>
                         </div>
                     </dl>
-                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                        <div class="h-full bg-emerald-500 w-full rounded-full"></div>
+                    <div class="w-full h-1.5 bg-[#2B3034] rounded-full overflow-hidden">
+                        <div class="h-full bg-[#1E7A4C] w-full rounded-full"></div>
                     </div>
                 </div>
             </aside>
         </form>
     }
 
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50">
+    <div class="bg-white rounded-[20px] border border-[#DCE3E8] overflow-x-auto">
+        <table class="min-w-full divide-y divide-[#DCE3E8] text-sm">
+            <thead class="bg-[#F7FAFB]">
                 <tr>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-900">Dominio</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-900">Marca / Modelo</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-900">Chasis / Motor</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-900">Año / Asientos</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-900">VTV / Seguro</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-900">Estado</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Dominio</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Marca / Modelo</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Chasis / Motor</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Año / Asientos</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">VTV / Seguro</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Estado</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-[#DCE3E8]">
                 @foreach (var v in Model.Vehiculos)
                 {
                     var antiguedad = anioActual - v.AnioInscripcion;
                     var vtvVencida = v.VencimientoVtv < hoy;
-                    <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-mono font-bold text-slate-900">@v.Dominio</td>
-                        <td class="px-4 py-3 text-slate-900">@v.MarcaModelo</td>
-                        <td class="px-4 py-3 font-mono text-xs text-slate-700">@(v.NumeroChasis ?? "—")<br />@(v.NumeroMotor ?? "—")</td>
-                        <td class="px-4 py-3 text-slate-700">@v.AnioInscripcion (@antiguedad a.) · @v.CapacidadAsientos as.</td>
-                        <td class="px-4 py-3 text-xs text-slate-700">VTV: @v.VencimientoVtv.ToString("dd/MM/yyyy")<br />@(v.CompaniaSeguro ?? "—") (@v.NumeroPoliza)</td>
+                    <tr class="hover:bg-[#F7FAFB]">
+                        <td class="px-4 py-3 font-mono font-bold text-[#1B2328]">@v.Dominio</td>
+                        <td class="px-4 py-3 text-[#1B2328]">@v.MarcaModelo</td>
+                        <td class="px-4 py-3 font-mono text-xs text-[#41505A]">@(v.NumeroChasis ?? "—")<br />@(v.NumeroMotor ?? "—")</td>
+                        <td class="px-4 py-3 text-[#41505A]">@v.AnioInscripcion (@antiguedad a.) · @v.CapacidadAsientos as.</td>
+                        <td class="px-4 py-3 text-xs text-[#41505A]">VTV: @v.VencimientoVtv.ToString("dd/MM/yyyy")<br />@(v.CompaniaSeguro ?? "—") (@v.NumeroPoliza)</td>
                         <td class="px-4 py-3">
                             @if (antiguedad >= 22)
                             {
-                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-900">Baja definitiva (&ge;22 a.)</span>
+                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FDE8E8] text-[#8B1E1E]">Baja definitiva (&ge;22 a.)</span>
                             }
                             else if (vtvVencida)
                             {
-                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">VTV vencida</span>
+                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFF2DC] text-[#7A4200]">VTV vencida</span>
                             }
                             else
                             {
-                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900">Apto</span>
+                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E5F4EC] text-[#1E6B44]">Apto</span>
                             }
                         </td>
                     </tr>

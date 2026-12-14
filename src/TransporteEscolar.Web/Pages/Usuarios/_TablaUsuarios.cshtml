@@ -5,21 +5,21 @@
 <div id="usuarios-contenedor" class="space-y-4">
     @if (!string.IsNullOrEmpty(Model.MensajeExito))
     {
-        <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+        <div role="status" class="rounded-lg border border-[#8FD0AC] bg-[#E5F4EC] p-3 text-sm text-[#1E6B44]">
             @Model.MensajeExito
         </div>
     }
 
     @if (!string.IsNullOrEmpty(Model.MensajeError))
     {
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" class="rounded-lg border border-[#F5B4B4] bg-[#FDE8E8] p-3 text-sm text-[#8B1E1E]">
             @Model.MensajeError
         </div>
     }
 
-    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+    <div class="overflow-x-auto rounded-[20px] border border-[#DCE3E8] bg-white">
+        <table class="min-w-full divide-y divide-[#DCE3E8] text-sm">
+            <thead class="bg-[#F7FAFB] text-left text-xs font-semibold uppercase tracking-wide text-[#55616A]">
                 <tr>
                     <th class="px-4 py-3">Nombre</th>
                     <th class="px-4 py-3">Correo electrónico</th>
@@ -29,18 +29,18 @@
                     <th class="px-4 py-3 text-right">Acciones</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-200">
+            <tbody class="divide-y divide-[#DCE3E8]">
                 @foreach (var u in Model.Usuarios)
                 {
-                    <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-medium text-slate-900">
+                    <tr class="hover:bg-[#F7FAFB]">
+                        <td class="px-4 py-3 font-medium text-[#1B2328]">
                             <div>@u.Nombre</div>
                             @if (!string.IsNullOrWhiteSpace(u.CuitCuil))
                             {
-                                <div class="font-mono text-xs text-slate-500">CUIT/CUIL: @u.CuitCuil</div>
+                                <div class="font-mono text-xs text-[#55616A]">CUIT/CUIL: @u.CuitCuil</div>
                             }
                         </td>
-                        <td class="px-4 py-3 text-slate-600">@u.Email</td>
+                        <td class="px-4 py-3 text-[#55616A]">@u.Email</td>
                         <td class="px-4 py-3">
                             <form method="post"
                                   asp-page-handler="CambiarRol"
@@ -52,14 +52,14 @@
                                 <input type="hidden" name="id" value="@u.Id" />
                                 <select name="rol"
                                         aria-label="Rol de @u.Email"
-                                        class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-blue-600 focus:outline-none">
+                                        class="rounded-md border border-[#DCE3E8] bg-white px-2 py-1 text-xs text-[#41505A] focus:border-[#009FE3] focus:outline-none">
                                     @foreach (var rol in Model.RolesPermitidos)
                                     {
                                         <option value="@rol" selected="@(u.Rol == rol)">@rol</option>
                                     }
                                 </select>
                                 <button type="submit"
-                                        class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                                        class="rounded-md border border-[#DCE3E8] bg-white px-2.5 py-1 text-xs font-medium text-[#41505A] hover:bg-[#F2F6F8]">
                                     Guardar
                                 </button>
                             </form>
@@ -77,7 +77,7 @@
                                     <input type="hidden" name="id" value="@u.Id" />
                                     <select name="partido"
                                             aria-label="Partido de @u.Email"
-                                            class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-blue-600 focus:outline-none">
+                                            class="rounded-md border border-[#DCE3E8] bg-white px-2 py-1 text-xs text-[#41505A] focus:border-[#009FE3] focus:outline-none">
                                         <option value="" selected="@(string.IsNullOrWhiteSpace(u.Partido))">Todos (Provincia)</option>
                                         @foreach (var partido in CrearModel.PartidosPba)
                                         {
@@ -85,26 +85,26 @@
                                         }
                                     </select>
                                     <button type="submit"
-                                            class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                                            class="rounded-md border border-[#DCE3E8] bg-white px-2.5 py-1 text-xs font-medium text-[#41505A] hover:bg-[#F2F6F8]">
                                         Guardar
                                     </button>
                                 </form>
                             }
                             else
                             {
-                                <span class="text-xs font-medium text-slate-700">@(string.IsNullOrWhiteSpace(u.Partido) ? "Provincia" : u.Partido)</span>
+                                <span class="text-xs font-medium text-[#41505A]">@(string.IsNullOrWhiteSpace(u.Partido) ? "Provincia" : u.Partido)</span>
                             }
                         </td>
                         <td class="px-4 py-3">
                             @if (u.Activo)
                             {
-                                <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                                <span class="inline-flex items-center rounded-full bg-[#E5F4EC] px-2.5 py-0.5 text-xs font-medium text-[#1E6B44]">
                                     Activo
                                 </span>
                             }
                             else
                             {
-                                <span class="inline-flex items-center rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                                <span class="inline-flex items-center rounded-full bg-[#DCE3E8] px-2.5 py-0.5 text-xs font-medium text-[#41505A]">
                                     Inactivo
                                 </span>
                             }
@@ -120,7 +120,7 @@
                                 <input type="hidden" name="id" value="@u.Id" />
                                 <input type="hidden" name="activo" value="@(!u.Activo ? "true" : "false")" />
                                 <button type="submit"
-                                        class="rounded-md px-3 py-1 text-xs font-semibold @(u.Activo ? "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100" : "border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100")">
+                                        class="rounded-md px-3 py-1 text-xs font-semibold @(u.Activo ? "border border-[#F0C27A] bg-[#FFF2DC] text-[#7A4200] hover:bg-[#FFF2DC]" : "border border-[#8FD0AC] bg-[#E5F4EC] text-[#1E6B44] hover:bg-[#E5F4EC]")">
                                     @(u.Activo ? "Desactivar" : "Activar")
                                 </button>
                             </form>

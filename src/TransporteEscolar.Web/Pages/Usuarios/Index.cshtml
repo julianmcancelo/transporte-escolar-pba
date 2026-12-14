@@ -8,14 +8,14 @@
 
 <div class="space-y-8">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">Gestión de Usuarios</h1>
-        <p class="mt-1 text-sm text-slate-600">
+        <h1 class="text-[30px] leading-tight font-bold tracking-tight text-[#1B2328]" style="font-family: Sora, sans-serif;">Gestión de Usuarios</h1>
+        <p class="mt-1 text-sm text-[#55616A]">
             Administrá las cuentas, roles y estado de acceso al sistema.
         </p>
     </div>
 
-    <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="titulo-alta-usuario">
-        <h2 id="titulo-alta-usuario" class="text-base font-semibold text-slate-900">Alta de usuario</h2>
+    <section class="rounded-[20px] border border-[#DCE3E8] bg-white p-6" aria-labelledby="titulo-alta-usuario">
+        <h2 id="titulo-alta-usuario" class="text-base font-semibold text-[#1B2328]">Alta de usuario</h2>
         <form method="post"
               asp-page-handler="Crear"
               hx-post="?handler=Crear"
@@ -24,26 +24,26 @@
               class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-7">
             @Html.AntiForgeryToken()
             <div>
-                <label asp-for="NuevoUsuario.Nombre" class="block text-xs font-medium text-slate-700">Nombre completo</label>
+                <label asp-for="NuevoUsuario.Nombre" class="block text-xs font-medium text-[#41505A]">Nombre completo</label>
                 <input asp-for="NuevoUsuario.Nombre"
                        required
                        placeholder="Ej. Laura Gómez"
-                       class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none" />
+                       class="mt-1 block w-full rounded-lg border border-[#DCE3E8] px-3 py-2 text-sm focus:border-[#009FE3] focus:outline-none" />
             </div>
 
             <div>
-                <label asp-for="NuevoUsuario.Email" class="block text-xs font-medium text-slate-700">Correo electrónico</label>
+                <label asp-for="NuevoUsuario.Email" class="block text-xs font-medium text-[#41505A]">Correo electrónico</label>
                 <input asp-for="NuevoUsuario.Email"
                        type="email"
                        required
                        placeholder="usuario@transporte.gba.gob.ar"
-                       class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none" />
+                       class="mt-1 block w-full rounded-lg border border-[#DCE3E8] px-3 py-2 text-sm focus:border-[#009FE3] focus:outline-none" />
             </div>
 
             <div>
-                <label asp-for="NuevoUsuario.Rol" class="block text-xs font-medium text-slate-700">Rol</label>
+                <label asp-for="NuevoUsuario.Rol" class="block text-xs font-medium text-[#41505A]">Rol</label>
                 <select asp-for="NuevoUsuario.Rol"
-                        class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none">
+                        class="mt-1 block w-full rounded-lg border border-[#DCE3E8] bg-white px-3 py-2 text-sm focus:border-[#009FE3] focus:outline-none">
                     @foreach (var rol in Model.RolesPermitidos)
                     {
                         <option value="@rol">@rol</option>
@@ -52,11 +52,11 @@
             </div>
 
             <div>
-                <label asp-for="NuevoUsuario.Partido" class="block text-xs font-medium text-slate-700">Partido / Jurisdicción</label>
+                <label asp-for="NuevoUsuario.Partido" class="block text-xs font-medium text-[#41505A]">Partido / Jurisdicción</label>
                 @if (Model.EsSuperAdmin)
                 {
                     <select asp-for="NuevoUsuario.Partido"
-                            class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none">
+                            class="mt-1 block w-full rounded-lg border border-[#DCE3E8] bg-white px-3 py-2 text-sm focus:border-[#009FE3] focus:outline-none">
                         <option value="">Todos (Provincia)</option>
                         @foreach (var partido in CrearModel.PartidosPba)
                         {
@@ -70,29 +70,29 @@
                            name="NuevoUsuario.Partido"
                            value="@Model.PartidoRestringido"
                            readonly
-                           class="mt-1 block w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700 focus:outline-none" />
+                           class="mt-1 block w-full rounded-lg border border-[#DCE3E8] bg-[#F2F6F8] px-3 py-2 text-sm text-[#41505A] focus:outline-none" />
                 }
             </div>
 
             <div>
-                <label asp-for="NuevoUsuario.CuitCuil" class="block text-xs font-medium text-slate-700">CUIT/CUIL (obligatorio para Contribuyente)</label>
+                <label asp-for="NuevoUsuario.CuitCuil" class="block text-xs font-medium text-[#41505A]">CUIT/CUIL (obligatorio para Contribuyente)</label>
                 <input asp-for="NuevoUsuario.CuitCuil"
                        placeholder="20-12345678-9"
-                       class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none" />
+                       class="mt-1 block w-full rounded-lg border border-[#DCE3E8] px-3 py-2 text-sm focus:border-[#009FE3] focus:outline-none" />
             </div>
 
             <div>
-                <label asp-for="NuevoUsuario.Password" class="block text-xs font-medium text-slate-700">Contraseña (mín. 8)</label>
+                <label asp-for="NuevoUsuario.Password" class="block text-xs font-medium text-[#41505A]">Contraseña (mín. 8)</label>
                 <input asp-for="NuevoUsuario.Password"
                        type="password"
                        minlength="8"
                        required
-                       class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none" />
+                       class="mt-1 block w-full rounded-lg border border-[#DCE3E8] px-3 py-2 text-sm focus:border-[#009FE3] focus:outline-none" />
             </div>
 
             <div class="flex items-end">
                 <button type="submit"
-                        class="w-full rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2">
+                        class="w-full rounded-xl min-h-[44px] bg-[#00699C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00699C] focus:outline-none focus:ring-2 focus:ring-[#009FE3]/30 focus:ring-offset-2">
                     Crear usuario
                 </button>
             </div>

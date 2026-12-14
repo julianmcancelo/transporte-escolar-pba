@@ -7,18 +7,18 @@
 
 <section class="space-y-6">
     <div>
-        <p class="text-xs font-medium text-slate-500 mb-1">Personas / Alta</p>
-        <h1 class="text-2xl font-bold text-slate-900">Padrón de Personas</h1>
-        <p class="text-sm text-slate-600 mt-1">Registro detallado de titulares, conductores (D2) y celadores.</p>
+        <p class="text-xs font-medium text-[#55616A] mb-1">Personas / Alta</p>
+        <h1 class="text-[30px] leading-tight font-bold tracking-tight text-[#1B2328]" style="font-family: Sora, sans-serif;">Padrón de Personas</h1>
+        <p class="text-sm text-[#55616A] mt-1">Registro detallado de titulares, conductores (D2) y celadores.</p>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Model.MensajeExito))
     {
-        <div role="status" class="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">@Model.MensajeExito</div>
+        <div role="status" class="rounded-xl border border-[#8FD0AC] bg-[#E5F4EC] p-4 text-sm text-[#1E6B44]">@Model.MensajeExito</div>
     }
     @if (!string.IsNullOrWhiteSpace(Model.MensajeError))
     {
-        <div role="alert" class="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900">@Model.MensajeError</div>
+        <div role="alert" class="rounded-xl border border-[#F5B4B4] bg-[#FDE8E8] p-4 text-sm text-[#8B1E1E]">@Model.MensajeError</div>
     }
 
     @if (User.IsInRole(RolesSistema.Administrador))
@@ -26,103 +26,103 @@
         <form method="post" asp-page-handler="Crear" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <div class="lg:col-span-2 space-y-5">
                 <!-- Paso 1 -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 card-elevada">
+                <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
-                        <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">1</span>
-                        <h3 class="text-base font-bold text-slate-900">Datos personales</h3>
+                        <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">1</span>
+                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Datos personales</h3>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label asp-for="Alta.PrimerNombre" class="block text-xs font-semibold text-slate-700 mb-1">Primer nombre</label>
+                            <label asp-for="Alta.PrimerNombre" class="block text-xs font-semibold text-[#41505A] mb-1">Primer nombre</label>
                             <input asp-for="Alta.PrimerNombre" class="w-full px-3 py-2 text-sm" required />
                         </div>
                         <div>
-                            <label asp-for="Alta.SegundoNombre" class="block text-xs font-semibold text-slate-700 mb-1">Segundo nombre (opcional)</label>
+                            <label asp-for="Alta.SegundoNombre" class="block text-xs font-semibold text-[#41505A] mb-1">Segundo nombre (opcional)</label>
                             <input asp-for="Alta.SegundoNombre" class="w-full px-3 py-2 text-sm" />
                         </div>
                         <div>
-                            <label asp-for="Alta.Apellido" class="block text-xs font-semibold text-slate-700 mb-1">Apellido / Razón Social</label>
+                            <label asp-for="Alta.Apellido" class="block text-xs font-semibold text-[#41505A] mb-1">Apellido / Razón Social</label>
                             <input asp-for="Alta.Apellido" class="w-full px-3 py-2 text-sm" required />
                         </div>
                         <div>
-                            <label asp-for="Alta.Dni" class="block text-xs font-semibold text-slate-700 mb-1">DNI</label>
+                            <label asp-for="Alta.Dni" class="block text-xs font-semibold text-[#41505A] mb-1">DNI</label>
                             <input asp-for="Alta.Dni" data-formato="dni" placeholder="35.230.531" class="w-full px-3 py-2 text-sm font-mono" required />
                         </div>
                         <div>
-                            <label asp-for="Alta.CuitCuil" class="block text-xs font-semibold text-slate-700 mb-1">CUIT / CUIL</label>
+                            <label asp-for="Alta.CuitCuil" class="block text-xs font-semibold text-[#41505A] mb-1">CUIT / CUIL</label>
                             <input asp-for="Alta.CuitCuil" data-formato="cuit" placeholder="20-35230531-9" class="w-full px-3 py-2 text-sm font-mono" required />
                         </div>
                         <div>
-                            <label asp-for="Alta.FechaNacimiento" class="block text-xs font-semibold text-slate-700 mb-1">Fecha de nacimiento</label>
+                            <label asp-for="Alta.FechaNacimiento" class="block text-xs font-semibold text-[#41505A] mb-1">Fecha de nacimiento</label>
                             <input asp-for="Alta.FechaNacimiento" type="date" class="w-full px-3 py-2 text-sm" />
                         </div>
                     </div>
                 </div>
 
                 <!-- Paso 3 -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 card-elevada">
+                <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
-                        <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">2</span>
-                        <h3 class="text-base font-bold text-slate-900">Contacto y domicilio</h3>
+                        <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">2</span>
+                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Contacto y domicilio</h3>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label asp-for="Alta.Telefono" class="block text-xs font-semibold text-slate-700 mb-1">Teléfono</label>
+                            <label asp-for="Alta.Telefono" class="block text-xs font-semibold text-[#41505A] mb-1">Teléfono</label>
                             <input asp-for="Alta.Telefono" placeholder="11-4229-2500" class="w-full px-3 py-2 text-sm" />
                         </div>
                         <div class="sm:col-span-2">
-                            <label asp-for="Alta.CorreoElectronico" class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
+                            <label asp-for="Alta.CorreoElectronico" class="block text-xs font-semibold text-[#41505A] mb-1">Correo electrónico</label>
                             <input asp-for="Alta.CorreoElectronico" type="email" placeholder="nombre@correo.com" class="w-full px-3 py-2 text-sm" required />
                         </div>
                         <div>
-                            <label asp-for="Alta.DomicilioLegal" class="block text-xs font-semibold text-slate-700 mb-1">Domicilio legal</label>
+                            <label asp-for="Alta.DomicilioLegal" class="block text-xs font-semibold text-[#41505A] mb-1">Domicilio legal</label>
                             <input asp-for="Alta.DomicilioLegal" placeholder="Calle y número" class="w-full px-3 py-2 text-sm" required />
                         </div>
                         <div>
-                            <label asp-for="Alta.Localidad" class="block text-xs font-semibold text-slate-700 mb-1">Localidad</label>
+                            <label asp-for="Alta.Localidad" class="block text-xs font-semibold text-[#41505A] mb-1">Localidad</label>
                             <input asp-for="Alta.Localidad" class="w-full px-3 py-2 text-sm" required />
                         </div>
                         <div>
-                            <label asp-for="Alta.Partido" class="block text-xs font-semibold text-slate-700 mb-1">Partido</label>
+                            <label asp-for="Alta.Partido" class="block text-xs font-semibold text-[#41505A] mb-1">Partido</label>
                             <input asp-for="Alta.Partido" class="w-full px-3 py-2 text-sm" required />
                         </div>
                     </div>
                 </div>
 
                 <!-- Paso 4 -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 card-elevada">
+                <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
-                        <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">3</span>
-                        <h3 class="text-base font-bold text-slate-900">Licencia y requisitos</h3>
+                        <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">3</span>
+                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Licencia y requisitos</h3>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label asp-for="Alta.LicenciaCategoria" class="block text-xs font-semibold text-slate-700 mb-1">Licencia</label>
+                            <label asp-for="Alta.LicenciaCategoria" class="block text-xs font-semibold text-[#41505A] mb-1">Licencia</label>
                             <input asp-for="Alta.LicenciaCategoria" placeholder="D2" class="w-full px-3 py-2 text-sm" />
                         </div>
                         <div>
-                            <label asp-for="Alta.VencimientoLicencia" class="block text-xs font-semibold text-slate-700 mb-1">Vencimiento licencia</label>
+                            <label asp-for="Alta.VencimientoLicencia" class="block text-xs font-semibold text-[#41505A] mb-1">Vencimiento licencia</label>
                             <input asp-for="Alta.VencimientoLicencia" type="date" class="w-full px-3 py-2 text-sm" />
                         </div>
-                        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-sky-200 bg-sky-50/50 cursor-pointer">
+                        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#7CC8EE] bg-[#E3F3FB]/60 cursor-pointer">
                             <input asp-for="Alta.LibretaSanitariaVigente" type="checkbox" class="mt-0.5 h-4 w-4 rounded text-[#009FE3]" />
                             <span>
-                                <strong class="block text-sm font-semibold text-slate-900">Libreta sanitaria vigente</strong>
-                                <span class="text-xs text-slate-600">Verificar fecha de vencimiento</span>
+                                <strong class="block text-sm font-semibold text-[#1B2328]">Libreta sanitaria vigente</strong>
+                                <span class="text-xs text-[#55616A]">Verificar fecha de vencimiento</span>
                             </span>
                         </label>
-                        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-sky-200 bg-sky-50/50 cursor-pointer">
+                        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#7CC8EE] bg-[#E3F3FB]/60 cursor-pointer">
                             <input asp-for="Alta.AntecedentesPenalesOk" type="checkbox" class="mt-0.5 h-4 w-4 rounded text-[#009FE3]" />
                             <span>
-                                <strong class="block text-sm font-semibold text-slate-900">Sin antecedentes penales</strong>
-                                <span class="text-xs text-slate-600">Certificado emitido hace &lt; 90 días</span>
+                                <strong class="block text-sm font-semibold text-[#1B2328]">Sin antecedentes penales</strong>
+                                <span class="text-xs text-[#55616A]">Certificado emitido hace &lt; 90 días</span>
                             </span>
                         </label>
                     </div>
                 </div>
 
                 <div class="flex justify-end gap-3">
-                    <button type="reset" class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
+                    <button type="reset" class="px-4 py-2.5 rounded-lg border border-[#DCE3E8] bg-white text-sm font-medium text-[#41505A] hover:bg-[#F7FAFB]">
                         Limpiar
                     </button>
                     <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#0077B6] hover:bg-[#005f92] text-white text-sm font-semibold shadow-sm">
@@ -134,29 +134,29 @@
             <!-- Columna derecha: Resumen y Documentación -->
             <aside class="space-y-5 lg:sticky lg:top-6">
                 <div class="bg-[#0F172A] text-white rounded-2xl p-6 shadow-md space-y-4">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Resumen del alta</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#8A969E]">Resumen del alta</p>
                     <dl class="space-y-2.5 text-sm">
                         <div class="flex justify-between">
-                            <dt class="text-slate-400">Cupo Persona Física</dt>
+                            <dt class="text-[#8A969E]">Cupo Persona Física</dt>
                             <dd class="font-semibold">Máx. 2 unidades</dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt class="text-slate-400">Normativa</dt>
+                            <dt class="text-[#8A969E]">Normativa</dt>
                             <dd class="font-semibold">Res. 122/2018</dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt class="text-slate-400">Requisitos</dt>
-                            <dd class="font-semibold text-emerald-400">2 de 2</dd>
+                            <dt class="text-[#8A969E]">Requisitos</dt>
+                            <dd class="font-semibold text-[#5FD39A]">2 de 2</dd>
                         </div>
                     </dl>
-                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                        <div class="h-full bg-emerald-500 w-full rounded-full"></div>
+                    <div class="w-full h-1.5 bg-[#2B3034] rounded-full overflow-hidden">
+                        <div class="h-full bg-[#1E7A4C] w-full rounded-full"></div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
-                    <h3 class="text-sm font-bold text-slate-900">Documentación a adjuntar</h3>
-                    <ul class="text-xs text-slate-600 space-y-2 list-disc list-inside">
+                <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-3">
+                    <h3 class="text-sm font-bold text-[#1B2328]">Documentación a adjuntar</h3>
+                    <ul class="text-xs text-[#55616A] space-y-2 list-disc list-inside">
                         <li>DNI (frente y dorso)</li>
                         <li>Constancia de CUIT / CUIL</li>
                         <li>Licencia de conducir vigente (D2)</li>
@@ -168,26 +168,26 @@
         </form>
     }
 
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50">
+    <div class="bg-white rounded-[20px] border border-[#DCE3E8] overflow-x-auto">
+        <table class="min-w-full divide-y divide-[#DCE3E8] text-sm">
+            <thead class="bg-[#F7FAFB]">
                 <tr>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-900">Apellido y Nombre</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-900">DNI / CUIT</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-900">Rol</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-900">Domicilio / Localidad</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-900">Licencia / Salud</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Apellido y Nombre</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">DNI / CUIT</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Rol</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Domicilio / Localidad</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Licencia / Salud</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-[#DCE3E8]">
                 @foreach (var p in Model.Personas)
                 {
-                    <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-medium text-slate-900">@p.NombreCompleto</td>
-                        <td class="px-4 py-3 font-mono text-xs text-slate-700">@p.Dni <br /> @p.CuitCuil</td>
-                        <td class="px-4 py-3"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-900">@p.Rol</span></td>
-                        <td class="px-4 py-3 text-slate-700">@p.DomicilioLegal, @p.Localidad (@p.Partido)</td>
-                        <td class="px-4 py-3 text-xs text-slate-700">
+                    <tr class="hover:bg-[#F7FAFB]">
+                        <td class="px-4 py-3 font-medium text-[#1B2328]">@p.NombreCompleto</td>
+                        <td class="px-4 py-3 font-mono text-xs text-[#41505A]">@p.Dni <br /> @p.CuitCuil</td>
+                        <td class="px-4 py-3"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E3F3FB] text-[#00699C]">@p.Rol</span></td>
+                        <td class="px-4 py-3 text-[#41505A]">@p.DomicilioLegal, @p.Localidad (@p.Partido)</td>
+                        <td class="px-4 py-3 text-xs text-[#41505A]">
                             @(string.IsNullOrWhiteSpace(p.LicenciaCategoria) ? "—" : $"Cat. {p.LicenciaCategoria}")
                             · @(p.LibretaSanitariaVigente ? "Libreta OK" : "Sin libreta")
                         </td>

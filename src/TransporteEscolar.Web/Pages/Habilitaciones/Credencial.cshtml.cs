@@ -55,6 +55,8 @@ public sealed class CredencialModel(
         var item = servicio.ObtenerPorId(id);
         if (item is null) return NotFound();
         if (!ServicioAutorizacion.PuedeVerHabilitacion(User, item)) return Forbid();
+        var ctx = ServicioAutorizacion.ObtenerContexto(User);
+        if (ctx.Rol.Equals(RolesSistema.Consulta, StringComparison.OrdinalIgnoreCase)) return Forbid();
 
         var conductores = CredencialHabilitacionUi.ResolverVinculos(
             item.ConductoresAsignados,

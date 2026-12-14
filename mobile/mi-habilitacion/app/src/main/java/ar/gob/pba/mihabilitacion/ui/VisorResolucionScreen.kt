@@ -59,7 +59,8 @@ fun VisorResolucionScreen(
                 val nombre = habilitacion.resolucionPdfNombre
                     .ifBlank { "resolucion-${habilitacion.id}.pdf" }
                     .replace(Regex("[^a-zA-Z0-9._-]"), "_")
-                val file = File(context.cacheDir, nombre)
+                val dirResoluciones = File(context.cacheDir, "resoluciones").apply { mkdirs() }
+                val file = File(dirResoluciones, nombre)
                 withContext(Dispatchers.IO) {
                     file.writeBytes(bytes)
                 }

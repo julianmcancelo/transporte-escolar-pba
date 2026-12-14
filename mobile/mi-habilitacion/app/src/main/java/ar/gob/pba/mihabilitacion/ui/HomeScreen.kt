@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ar.gob.pba.mihabilitacion.BuildConfig
 import ar.gob.pba.mihabilitacion.data.ApiClient
 import ar.gob.pba.mihabilitacion.data.HabilitacionDetalle
 import ar.gob.pba.mihabilitacion.data.SesionContribuyente
@@ -33,12 +35,18 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     sesion: SesionContribuyente,
     apiClient: ApiClient,
+    baseUrlActual: String,
+    onCambiarBaseUrl: (String) -> Unit,
     noLeidasCount: Int,
     onAbrirNotificaciones: () -> Unit,
     onAbrirDetalle: (HabilitacionDetalle) -> Unit,
     onCerrarSesion: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val esSuperAdmin = remember(sesion.rol) { sesion.rol.equals("SuperAdmin", ignoreCase = true) }
+    var mostrarDialogoServidor by remember { mutableStateOf(false) }
+    var urlInput by remember(baseUrlActual) { mutableStateOf(baseUrlActual) }
+    var urlError by remember { mutableStateOf<String?>(null) }
     var habilitaciones by remember { mutableStateOf<List<HabilitacionDetalle>>(emptyList()) }
     var cargando by remember { mutableStateOf(true) }
     var errorMensaje by remember { mutableStateOf<String?>(null) }
@@ -104,6 +112,24 @@ fun HomeScreen(
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold
                         )
+                    }
+                    if (esSuperAdmin) {
+                        Surface(
+                            onClick = {
+                                urlError = null
+                                urlInput = baseUrlActual
+                                mostrarDialogoServidor = true
+                            },
+                            color = Color.White.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = "Configurar servidor (SuperAdmin)",
+                                tint = CelesteClaro,
+                                modifier = Modifier.padding(10.dp).size(20.dp)
+                            )
+                        }
                     }
                     Surface(
                         onClick = onAbrirNotificaciones,
@@ -305,6 +331,60 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+        if (esSuperAdmin && mostrarDialogoServidor) {
+            AlertDialog(
+                onDismissRequest = { mostrarDialogoServidor = false },
+                title = { Text("Configurar servidor (SuperAdmin)", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = urlInput,
+                            onValueChange = {
+                                urlInput = it
+                                urlError = null
+                            },
+                            label = { Text("URL base HTTPS") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (urlError != null) {
+                            Text(urlError!!, color = RojoFg, fontSize = 12.sp)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { urlInput = BuildConfig.DEFAULT_BASE_URL; urlError = null },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("AWS Prod", fontSize = 12.sp) }
+                            if (BuildConfig.DEBUG) {
+                                OutlinedButton(
+                                    onClick = { urlInput = "http://10.0.2.2:5080"; urlError = null },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("Emulador", fontSize = 12.sp) }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            val limpia = urlInput.trim().trimEnd('/')
+                            val esValida = limpia.startsWith("https://", ignoreCase = true)
+                                || (BuildConfig.DEBUG && limpia.startsWith("http://", ignoreCase = true))
+                            if (!esValida) {
+                                urlError = "En producción solo se permiten URLs con https://"
+                                return@Button
+                            }
+                            onCambiarBaseUrl(limpia)
+                            mostrarDialogoServidor = false
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = AzulBoton)
+                    ) { Text("Guardar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { mostrarDialogoServidor = false }) { Text("Cancelar") }
+                }
+            )
         }
     }
 }

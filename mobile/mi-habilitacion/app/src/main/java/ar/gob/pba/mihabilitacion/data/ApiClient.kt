@@ -50,6 +50,19 @@ class ApiClient(private val baseUrlProvider: () -> String) {
             }
         }
 
+    suspend fun iniciarAccesoPorQr(codigoQr: String): Result<OtpSolicitarRespuesta> =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject().put("codigo", codigoQr.trim()).toString()
+            ejecutarPost("/api/v1/auth/qr/iniciar", payload) { body ->
+                val obj = JSONObject(body)
+                OtpSolicitarRespuesta(
+                    cuitCuil = obj.optString("cuitCuil", ""),
+                    correoEnmascarado = obj.optString("correoEnmascarado", ""),
+                    mensaje = obj.optString("mensaje", "Te enviamos un código de 6 dígitos.")
+                )
+            }
+        }
+
     suspend fun obtenerMisHabilitaciones(token: String): Result<List<HabilitacionDetalle>> =
         withContext(Dispatchers.IO) {
             ejecutarGet("/api/v1/mi-habilitacion", token) { body ->
@@ -70,7 +83,7 @@ class ApiClient(private val baseUrlProvider: () -> String) {
 
     suspend fun obtenerDetalleHabilitacion(token: String, id: String): Result<HabilitacionDetalle> =
         withContext(Dispatchers.IO) {
-            ejecutarGet("/api/v1/habilitaciones/$id", token) { body ->
+            ejecutarGet("/api/v1/habilitaciones/${android.net.Uri.encode(id)}", token) { body ->
                 parsearHabilitacion(JSONObject(body))
             }
         }
@@ -100,7 +113,7 @@ class ApiClient(private val baseUrlProvider: () -> String) {
 
     suspend fun verificarPublicamente(codigo: String): Result<VerificacionPublicaDto> =
         withContext(Dispatchers.IO) {
-            ejecutarGet("/api/v1/verificar/${codigo.trim()}", token = null) { body ->
+            ejecutarGet("/api/v1/verificar/${android.net.Uri.encode(codigo.trim())}", token = null) { body ->
                 val obj = JSONObject(body)
                 VerificacionPublicaDto(
                     encontrada = obj.optBoolean("encontrada", false),
@@ -123,7 +136,8 @@ class ApiClient(private val baseUrlProvider: () -> String) {
         withContext(Dispatchers.IO) {
             var conn: HttpURLConnection? = null
             try {
-                conn = (URL("$baseUrl/api/v1/habilitaciones/$id/resolucion-pdf").openConnection() as HttpURLConnection).apply {
+                val encodedId = android.net.Uri.encode(id)
+                conn = (URL("$baseUrl/api/v1/habilitaciones/$encodedId/resolucion-pdf").openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = 20_000
                     readTimeout = 25_000
@@ -136,7 +150,22 @@ class ApiClient(private val baseUrlProvider: () -> String) {
                     val msg = extraerError(body) ?: "No se pudo descargar el PDF (HTTP $status)."
                     return@withContext Result.failure(Exception(msg))
                 }
-                val bytes = conn.inputStream.use { it.readBytes() }
+                val maxPdfBytes = 20 * 1024 * 1024
+                val buffer = java.io.ByteArrayOutputStream()
+                conn.inputStream.use { input ->
+                    val chunk = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val read = input.read(chunk)
+                        if (read == -1) break
+                        total += read
+                        if (total > maxPdfBytes) {
+                            return@withContext Result.failure(Exception("El archivo PDF supera el límite permitido (20 MB)."))
+                        }
+                        buffer.write(chunk, 0, read)
+                    }
+                }
+                val bytes = buffer.toByteArray()
                 if (bytes.isEmpty()) {
                     return@withContext Result.failure(Exception("El archivo PDF recibido está vacío."))
                 }
@@ -148,9 +177,9 @@ class ApiClient(private val baseUrlProvider: () -> String) {
             }
         }
 
-    fun urlVerificacionPublica(id: String): String = "$baseUrl/Verificar/$id"
+    fun urlVerificacionPublica(id: String): String = "$baseUrl/Verificar/${android.net.Uri.encode(id)}"
 
-    fun urlConstancia(id: String): String = "$baseUrl/Habilitaciones/Constancia/$id"
+    fun urlConstancia(id: String): String = "$baseUrl/Habilitaciones/Constancia/${android.net.Uri.encode(id)}"
 
     private fun <T> ejecutarPost(
         path: String,

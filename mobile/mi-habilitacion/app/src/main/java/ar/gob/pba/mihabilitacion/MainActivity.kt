@@ -42,6 +42,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setFlags(
+            android.view.WindowManager.LayoutParams.FLAG_SECURE,
+            android.view.WindowManager.LayoutParams.FLAG_SECURE
+        )
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#2B3034"))
         )
@@ -88,11 +92,6 @@ class MainActivity : ComponentActivity() {
                 if (sesion == null) {
                     LoginScreen(
                         apiClient = apiClient,
-                        baseUrlActual = baseUrl,
-                        onCambiarBaseUrl = { nuevaUrl ->
-                            sessionStore.guardarBaseUrl(nuevaUrl)
-                            baseUrl = sessionStore.obtenerBaseUrl()
-                        },
                         onLoginExitoso = { nuevaSesion ->
                             sessionStore.guardarSesion(nuevaSesion)
                             sesion = nuevaSesion
@@ -106,6 +105,13 @@ class MainActivity : ComponentActivity() {
                             HomeScreen(
                                 sesion = sesionActiva,
                                 apiClient = apiClient,
+                                baseUrlActual = baseUrl,
+                                onCambiarBaseUrl = { nuevaUrl ->
+                                    if (sesionActiva.rol.equals("SuperAdmin", ignoreCase = true)) {
+                                        sessionStore.guardarBaseUrl(nuevaUrl)
+                                        baseUrl = sessionStore.obtenerBaseUrl()
+                                    }
+                                },
                                 noLeidasCount = noLeidas,
                                 onAbrirNotificaciones = {
                                     pantalla = PantallaApp.Notificaciones

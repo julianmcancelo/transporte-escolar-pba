@@ -49,9 +49,10 @@ public sealed class S3AlmacenamientoResoluciones(IAmazonS3 s3Client, string buck
 {
     public ResultadoGuardadoPdf GuardarPdf(string habilitacionId, string nombreArchivo, byte[] contenido)
     {
+        var idLimpio = SanitizarId(habilitacionId);
         var sha256 = ValidadorPdfResolucion.ValidarYCalcularSha256(contenido);
         var nombreLimpio = ValidadorPdfResolucion.SanitizarNombre(nombreArchivo);
-        var clave = $"resoluciones/{habilitacionId}/{DateTimeOffset.UtcNow:yyyyMMddHHmmss}-{nombreLimpio}";
+        var clave = $"resoluciones/{idLimpio}/{DateTimeOffset.UtcNow:yyyyMMddHHmmss}-{nombreLimpio}";
 
         using var ms = new MemoryStream(contenido);
         var req = new PutObjectRequest
@@ -65,6 +66,14 @@ public sealed class S3AlmacenamientoResoluciones(IAmazonS3 s3Client, string buck
         s3Client.PutObjectAsync(req).GetAwaiter().GetResult();
 
         return new ResultadoGuardadoPdf(clave, nombreLimpio, sha256, contenido.Length);
+    }
+
+    private static string SanitizarId(string habilitacionId)
+    {
+        var limpio = new string((habilitacionId ?? string.Empty).Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray());
+        if (string.IsNullOrWhiteSpace(limpio))
+            throw new ArgumentException("Identificador de habilitación inválido.", nameof(habilitacionId));
+        return limpio;
     }
 
     public byte[]? ObtenerPdf(string clave)
@@ -88,15 +97,29 @@ public sealed class LocalAlmacenamientoResoluciones(string carpetaBase) : IAlmac
 {
     public ResultadoGuardadoPdf GuardarPdf(string habilitacionId, string nombreArchivo, byte[] contenido)
     {
+        var idLimpio = new string((habilitacionId ?? string.Empty).Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray());
+        if (string.IsNullOrWhiteSpace(idLimpio))
+            throw new ArgumentException("Identificador de habilitación inválido.", nameof(habilitacionId));
         var sha256 = ValidadorPdfResolucion.ValidarYCalcularSha256(contenido);
         var nombreLimpio = ValidadorPdfResolucion.SanitizarNombre(nombreArchivo);
-        var clave = $"{habilitacionId}_{DateTimeOffset.UtcNow:yyyyMMddHHmmss}_{nombreLimpio}";
+        var clave = $"{idLimpio}_{DateTimeOffset.UtcNow:yyyyMMddHHmmss}_{nombreLimpio}";
 
         Directory.CreateDirectory(carpetaBase);
-        var ruta = Path.Combine(carpetaBase, clave);
+        var baseFull = Path.GetFullPath(carpetaBase);
+        var ruta = Path.GetFullPath(Path.Combine(baseFull, clave));
+        if (!ruta.StartsWith(baseFull, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Ruta de archivo fuera del directorio permitido.");
         File.WriteAllBytes(ruta, contenido);
 
         return new ResultadoGuardadoPdf(clave, nombreLimpio, sha256, contenido.Length);
+    }
+
+    private static string SanitizarId(string habilitacionId)
+    {
+        var limpio = new string((habilitacionId ?? string.Empty).Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray());
+        if (string.IsNullOrWhiteSpace(limpio))
+            throw new ArgumentException("Identificador de habilitación inválido.", nameof(habilitacionId));
+        return limpio;
     }
 
     public byte[]? ObtenerPdf(string clave)

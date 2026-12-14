@@ -142,6 +142,17 @@ fn generar_pdf_resolucion(req: &CrearResolucionRequest, codigo: &str, firma: &st
         .map_err(|e| format!("error extrayendo bytes PDF: {e}"))
 }
 
+fn comparar_tiempo_constante(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff: u8 = 0;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
 async fn autenticar_servicio(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -153,7 +164,9 @@ async fn autenticar_servicio(
         .and_then(|v| v.to_str().ok());
 
     match token {
-        Some(t) if t == state.servicio_token => next.run(request).await,
+        Some(t) if comparar_tiempo_constante(t.as_bytes(), state.servicio_token.as_bytes()) => {
+            next.run(request).await
+        }
         _ => (
             StatusCode::UNAUTHORIZED,
             Json(ErrorResponse {
@@ -316,10 +329,10 @@ fn build_router(state: AppState) -> Router {
 
 #[tokio::main]
 async fn main() {
-    let servicio_token =
-        std::env::var("SERVICIO_TOKEN").unwrap_or_else(|_| "dev-token-local".to_string());
+    let servicio_token = std::env::var("SERVICIO_TOKEN")
+        .expect("SERVICIO_TOKEN es obligatoria para iniciar rust-documentos");
     let hmac_secret = std::env::var("HMAC_SECRET")
-        .unwrap_or_else(|_| "dev-hmac-secret-local".to_string())
+        .expect("HMAC_SECRET es obligatoria para iniciar rust-documentos")
         .into_bytes();
     let puerto: u16 = std::env::var("PUERTO")
         .ok()

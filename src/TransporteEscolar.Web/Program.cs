@@ -23,6 +23,7 @@ builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
     options.KnownNetworks.Clear();
     options.KnownProxies.Clear();
 });
@@ -63,16 +64,18 @@ builder.Services.AddRateLimiter(options =>
             path.StartsWith("/Cuenta/Ingresar", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/Cuenta/AccesoContribuyente", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/Cuenta/ConfigurarInicial", StringComparison.OrdinalIgnoreCase)
-            || path.StartsWith("/api/v1/auth/login", StringComparison.OrdinalIgnoreCase));
-        var esVerificar = path.StartsWith("/Verificar", StringComparison.OrdinalIgnoreCase);
+            || path.StartsWith("/api/v1/auth/login", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/v1/auth/otp/", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/v1/auth/qr/", StringComparison.OrdinalIgnoreCase));
+        var esVerificar = path.StartsWith("/Verificar", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/v1/verificar", StringComparison.OrdinalIgnoreCase);
 
         if (!esAuthPost && !esVerificar)
         {
             return RateLimitPartition.GetNoLimiter("general");
         }
 
-        var ip = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim()
-            ?? httpContext.Connection.RemoteIpAddress?.ToString()
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString()
             ?? "unknown";
 
         var clave = esAuthPost ? $"auth:{ip}" : $"verif:{ip}";
@@ -88,7 +91,9 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 
-var jwtService = new JwtTokenService(builder.Configuration["JWT_SIGNING_KEY"] ?? string.Empty);
+var jwtService = new JwtTokenService(
+    builder.Configuration["JWT_SIGNING_KEY"] ?? string.Empty,
+    esDesarrollo: builder.Environment.IsDevelopment());
 builder.Services.AddSingleton(jwtService);
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -240,6 +245,16 @@ app.Use(async (context, next) =>
         $"base-uri 'self'; " +
         $"form-action 'self';";
 
+    context.Response.OnStarting(() =>
+    {
+        if (context.User?.Identity?.IsAuthenticated == true && !headers.ContainsKey("Cache-Control"))
+        {
+            headers["Cache-Control"] = "no-store, no-cache";
+            headers["Pragma"] = "no-cache";
+        }
+        return Task.CompletedTask;
+    });
+
     await next();
 });
 
@@ -348,9 +363,19 @@ app.MapPost("/api/v1/auth/otp/solicitar", (
     var primeroConCorreo = expedientes.FirstOrDefault(e => !string.IsNullOrWhiteSpace(e.CorreoElectronico));
     if (primeroConCorreo is null)
     {
+        return Results.Ok(new
+        {
+            cuitCuil = entrada,
+            correoEnmascarado = string.Empty,
+            mensaje = "Si el DNI/CUIT tiene una habilitación con correo registrado, te enviamos un código de 6 dígitos."
+        });
+    }
+
+    if (otpService.EstaEnCooldown(primeroConCorreo.CuitCuil))
+    {
         return Results.Json(
-            new { mensaje = "No encontramos una habilitación con correo registrado para ese DNI/CUIT." },
-            statusCode: StatusCodes.Status404NotFound);
+            new { mensaje = "Ya enviamos un código recientemente. Esperá 1 minuto antes de pedir otro." },
+            statusCode: StatusCodes.Status429TooManyRequests);
     }
 
     var codigo = otpService.GenerarYGuardar(
@@ -413,6 +438,79 @@ app.MapPost("/api/v1/auth/otp/verificar", (
             partido = registro.Partido,
             cuitCuil = registro.CuitOriginal
         }
+    });
+}).AllowAnonymous();
+
+app.MapPost("/api/v1/auth/qr/iniciar", (
+    [FromBody] QrIniciarApiRequest request,
+    IHabilitacionesWebService habilitaciones,
+    IContribuyenteOtpService otpService,
+    INotificacionResolucionService notificacionService) =>
+{
+    var crudo = (request?.Codigo ?? string.Empty).Trim();
+    if (string.IsNullOrWhiteSpace(crudo))
+    {
+        return Results.BadRequest(new { mensaje = "No se detectó un código QR válido." });
+    }
+
+    var codigo = crudo;
+    if (Uri.TryCreate(crudo, UriKind.Absolute, out var uri))
+    {
+        var segmentos = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (segmentos.Length > 0)
+        {
+            codigo = Uri.UnescapeDataString(segmentos[^1]).Trim();
+        }
+    }
+    else if (crudo.Contains('/'))
+    {
+        var partes = crudo.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length > 0)
+        {
+            codigo = partes[^1].Trim();
+        }
+    }
+
+    var hab = habilitaciones.ObtenerPorCodigoVerificacion(codigo);
+    if (hab is null || string.IsNullOrWhiteSpace(hab.CorreoElectronico))
+    {
+        return Results.BadRequest(new
+        {
+            mensaje = "El código QR no corresponde a una habilitación con correo electrónico registrado."
+        });
+    }
+
+    if (otpService.EstaEnCooldown(hab.CuitCuil))
+    {
+        return Results.Json(
+            new { mensaje = "Ya enviamos un código recientemente. Esperá 1 minuto antes de pedir otro." },
+            statusCode: StatusCodes.Status429TooManyRequests);
+    }
+
+    var otp = otpService.GenerarYGuardar(
+        hab.CuitCuil,
+        hab.TitularNombre,
+        hab.Partido ?? "Lanús");
+
+    var envio = notificacionService.EnviarCodigoAccesoContribuyente(
+        hab.CorreoElectronico,
+        hab.TitularNombre,
+        otp);
+
+    var correoEnmascarado = otpService.EnmascararCorreo(hab.CorreoElectronico);
+    if (!envio.EnviadoPorCorreo)
+    {
+        return Results.Problem(
+            detail: $"No se pudo enviar el código a {correoEnmascarado}: {envio.Mensaje}",
+            statusCode: StatusCodes.Status502BadGateway);
+    }
+
+    return Results.Ok(new
+    {
+        cuitCuil = hab.CuitCuil,
+        correoEnmascarado,
+        numeroExpediente = hab.NumeroExpediente,
+        mensaje = $"QR reconocido ({hab.NumeroExpediente}). Te enviamos un código de 6 dígitos a {correoEnmascarado}."
     });
 }).AllowAnonymous();
 
@@ -541,7 +639,7 @@ app.MapGet("/api/v1/verificar/{codigo}", (
     IHabilitacionesWebService servicio,
     string codigo) =>
 {
-    var hab = servicio.ObtenerPorCodigoVerificacion(codigo) ?? servicio.ObtenerPorId(codigo);
+    var hab = servicio.ObtenerPorCodigoVerificacion(codigo);
     if (hab is null)
     {
         return Results.Json(
@@ -593,3 +691,4 @@ app.Run();
 internal sealed record LoginApiRequest(string Email, string Password);
 internal sealed record OtpSolicitarApiRequest(string DniCuit);
 internal sealed record OtpVerificarApiRequest(string DniCuit, string Codigo);
+internal sealed record QrIniciarApiRequest(string Codigo);

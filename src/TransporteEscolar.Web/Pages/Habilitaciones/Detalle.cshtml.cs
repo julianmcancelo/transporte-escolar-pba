@@ -268,8 +268,9 @@ public sealed class DetalleModel(
         }
 
         Habilitacion = item;
-        PersonasDisponibles = padron.ListarPersonas();
-        ColegiosDisponibles = padron.ListarColegios();
+        var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
+        PersonasDisponibles = padron.ListarPersonas(partido: partidoEfectivo);
+        ColegiosDisponibles = padron.ListarColegios(partido: partidoEfectivo);
 
         TabActiva = NormalizarTab(tab);
         SoloPendientes = pend;
@@ -344,9 +345,7 @@ public sealed class DetalleModel(
 
     private bool PuedeMutarExpediente()
     {
-        var ctx = ServicioAutorizacion.ObtenerContexto(User);
-        return !ctx.EsContribuyente
-            && !ctx.Rol.Equals(RolesSistema.Consulta, StringComparison.OrdinalIgnoreCase);
+        return ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesRevisar);
     }
 
     private bool EsSolicitudHtmx() => Request?.Headers.ContainsKey("HX-Request") == true;
@@ -361,7 +360,7 @@ public sealed class DetalleModel(
     public IActionResult OnPostEmitirResolucion(string id, string? numeroResolucion, string? motivo, IFormFile? archivoPdf)
     {
         var ctx = ServicioAutorizacion.ObtenerContexto(User);
-        if (ctx.EsContribuyente || !ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesRevisar))
+        if (ctx.EsContribuyente || !ServicioAutorizacion.TienePermiso(User, PermisosSistema.ExpedientesResolver))
             return Forbid();
 
         var hab = servicio.ObtenerPorId(id);
@@ -371,6 +370,12 @@ public sealed class DetalleModel(
         string? pdfClave = null, pdfNombre = null, pdfSha = null;
         if (archivoPdf is { Length: > 0 })
         {
+            if (archivoPdf.Length > ValidadorPdfResolucion.MaxTamanoBytes)
+            {
+                TempData["MensajeError"] = $"El archivo PDF supera el máximo permitido ({ValidadorPdfResolucion.MaxTamanoBytes / (1024 * 1024)} MB).";
+                return RedirectToPage(new { id });
+            }
+
             if (almacenamiento is null)
             {
                 TempData["MensajeError"] = "El almacenamiento de resoluciones no está configurado.";
@@ -379,7 +384,7 @@ public sealed class DetalleModel(
 
             try
             {
-                using var ms = new MemoryStream();
+                using var ms = new MemoryStream((int)archivoPdf.Length);
                 archivoPdf.CopyTo(ms);
                 var guardado = almacenamiento.GuardarPdf(id, archivoPdf.FileName, ms.ToArray());
                 pdfClave = guardado.Clave;

@@ -104,12 +104,12 @@ func ExportarRPTEConStore(ctx context.Context, store RPTEStore, w io.Writer) (in
 
 	for _, r := range registros {
 		fila := []string{
-			r.ID,
-			r.NumeroHabilitacion,
-			r.Estado,
-			r.TitularNombre,
-			r.TitularCUIT,
-			r.VehiculoDominio,
+			neutralizarCeldaCsv(r.ID),
+			neutralizarCeldaCsv(r.NumeroHabilitacion),
+			neutralizarCeldaCsv(r.Estado),
+			neutralizarCeldaCsv(r.TitularNombre),
+			neutralizarCeldaCsv(r.TitularCUIT),
+			neutralizarCeldaCsv(r.VehiculoDominio),
 			r.FechaEmision.UTC().Format("2006-01-02"),
 			r.FechaVencimiento.UTC().Format("2006-01-02"),
 		}
@@ -123,4 +123,16 @@ func ExportarRPTEConStore(ctx context.Context, store RPTEStore, w io.Writer) (in
 		return 0, fmt.Errorf("volcar CSV RPTE: %w", err)
 	}
 	return len(registros), nil
+}
+
+func neutralizarCeldaCsv(valor string) string {
+	if len(valor) == 0 {
+		return valor
+	}
+	switch valor[0] {
+	case '=', '+', '-', '@', '\t', '\r':
+		return "'" + valor
+	default:
+		return valor
+	}
 }

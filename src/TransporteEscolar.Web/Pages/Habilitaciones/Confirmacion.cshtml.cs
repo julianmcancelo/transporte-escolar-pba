@@ -47,7 +47,12 @@ public sealed class ConfirmacionModel(
     {
         var item = servicio.ObtenerPorId(id);
         if (item is null) return NotFound();
-        if (User?.Identity?.IsAuthenticated == true && !ServicioAutorizacion.PuedeVerHabilitacion(User, item))
+        if (!ServicioAutorizacion.PuedeVerHabilitacion(User, item))
+        {
+            return Forbid();
+        }
+        var ctx = ServicioAutorizacion.ObtenerContexto(User);
+        if (ctx.Rol.Equals(RolesSistema.Consulta, StringComparison.OrdinalIgnoreCase))
         {
             return Forbid();
         }

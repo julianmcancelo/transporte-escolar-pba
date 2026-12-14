@@ -203,7 +203,7 @@ public sealed class IndexModel : PageModel
         EsSuperAdmin = ctx.EsSuperAdmin;
         PuedeEditar = ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronEditar);
 
-        var filtro = string.Equals(PartidoFiltro, "__TODOS__", StringComparison.Ordinal)
+        var filtro = ctx.EsSuperAdmin && string.Equals(PartidoFiltro, "__TODOS__", StringComparison.Ordinal)
             ? null
             : ServicioAutorizacion.ObtenerPartidoEfectivo(User, PartidoFiltro);
 

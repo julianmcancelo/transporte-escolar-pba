@@ -15,8 +15,14 @@ public sealed class JwtTokenService
 
     private readonly SymmetricSecurityKey _securityKey;
 
-    public JwtTokenService(string signingKey)
+    public JwtTokenService(string signingKey, bool esDesarrollo = true)
     {
+        if (!esDesarrollo && (string.IsNullOrWhiteSpace(signingKey) || signingKey.Length < 32))
+        {
+            throw new InvalidOperationException(
+                "JWT_SIGNING_KEY es obligatoria fuera de Development y debe tener al menos 32 caracteres.");
+        }
+
         var key = string.IsNullOrWhiteSpace(signingKey) || signingKey.Length < 32
             ? DefaultDevSigningKey
             : signingKey;

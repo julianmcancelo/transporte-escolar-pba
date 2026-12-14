@@ -13,24 +13,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ar.gob.pba.mihabilitacion.BuildConfig
 import ar.gob.pba.mihabilitacion.data.ApiClient
 import ar.gob.pba.mihabilitacion.data.SesionContribuyente
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
     apiClient: ApiClient,
-    baseUrlActual: String,
-    onCambiarBaseUrl: (String) -> Unit,
     onLoginExitoso: (SesionContribuyente) -> Unit
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var modoCorreoClave by remember { mutableStateOf(false) }
 
@@ -47,8 +49,38 @@ fun LoginScreen(
     // Común
     var cargando by remember { mutableStateOf(false) }
     var errorMensaje by remember { mutableStateOf<String?>(null) }
-    var mostrarConfigServidor by remember { mutableStateOf(false) }
-    var urlInput by remember { mutableStateOf(baseUrlActual) }
+
+    fun escanearQrAcceso() {
+        errorMensaje = null
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .enableAutoZoom()
+            .build()
+        val scanner = GmsBarcodeScanning.getClient(context, options)
+        scanner.startScan()
+            .addOnSuccessListener { barcode ->
+                val raw = barcode.rawValue?.trim().orEmpty()
+                if (raw.isBlank()) {
+                    errorMensaje = "No se pudo leer el código QR."
+                    return@addOnSuccessListener
+                }
+                cargando = true
+                scope.launch {
+                    val res = apiClient.iniciarAccesoPorQr(raw)
+                    cargando = false
+                    res.onSuccess { resp ->
+                        dniCuit = resp.cuitCuil
+                        infoMensaje = resp.mensaje
+                        pasoCodigo = true
+                    }.onFailure { err ->
+                        errorMensaje = err.message ?: "No se pudo iniciar sesión con ese código QR."
+                    }
+                }
+            }
+            .addOnFailureListener {
+                errorMensaje = "No se pudo abrir el lector QR en este dispositivo."
+            }
+    }
 
     Column(
         modifier = Modifier
@@ -213,6 +245,25 @@ fun LoginScreen(
                                 unfocusedContainerColor = Color.White
                             ),
                             modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+
+                if (!pasoCodigo) {
+                    OutlinedButton(
+                        onClick = { escanearQrAcceso() },
+                        enabled = !cargando,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.5.dp, AzulBoton)
+                    ) {
+                        Text(
+                            text = "Ingresar escaneando QR de credencial o trámite",
+                            color = AzulBoton,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.5.sp
                         )
                     }
                 }
@@ -449,68 +500,6 @@ fun LoginScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
-
-            // Configuración de servidor (opcional)
-            TextButton(
-                onClick = { mostrarConfigServidor = !mostrarConfigServidor },
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) {
-                Text(
-                    text = if (mostrarConfigServidor) "Ocultar servidor" else "Configurar servidor",
-                    fontSize = 12.sp,
-                    color = TextoMuted
-                )
-            }
-
-            if (mostrarConfigServidor) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, BordeSuave),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("URL del servidor", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TextoPrincipal)
-                        OutlinedTextField(
-                            value = urlInput,
-                            onValueChange = { urlInput = it },
-                            singleLine = true,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = {
-                                    urlInput = BuildConfig.DEFAULT_BASE_URL
-                                    onCambiarBaseUrl(urlInput)
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("AWS Prod", fontSize = 12.sp)
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    urlInput = "http://10.0.2.2:5080"
-                                    onCambiarBaseUrl(urlInput)
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Local Emulador", fontSize = 12.sp)
-                            }
-                        }
-                        Button(
-                            onClick = { onCambiarBaseUrl(urlInput) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = AzulBoton)
-                        ) {
-                            Text("Guardar URL")
-                        }
-                    }
-                }
-            }
         }
     }
 }

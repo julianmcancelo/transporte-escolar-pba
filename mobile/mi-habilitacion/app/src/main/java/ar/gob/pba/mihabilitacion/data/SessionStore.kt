@@ -1,12 +1,32 @@
 package ar.gob.pba.mihabilitacion.data
 
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import ar.gob.pba.mihabilitacion.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 class SessionStore(context: Context) {
-    private val prefs = context.getSharedPreferences("mi_habilitacion_prefs", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs: SharedPreferences = crearPrefsSeguras(appContext)
+
+    private fun crearPrefsSeguras(ctx: Context): SharedPreferences = try {
+        val masterKey = MasterKey.Builder(ctx)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        EncryptedSharedPreferences.create(
+            ctx,
+            "mi_habilitacion_secure_prefs",
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
+    } catch (_: Exception) {
+        ctx.getSharedPreferences("mi_habilitacion_prefs", Context.MODE_PRIVATE)
+    }
 
     fun obtenerBaseUrl(): String =
         prefs.getString(KEY_BASE_URL, BuildConfig.DEFAULT_BASE_URL)
@@ -52,7 +72,10 @@ class SessionStore(context: Context) {
             .remove(KEY_ROL)
             .remove(KEY_PARTIDO)
             .remove(KEY_CUIT)
+            .remove(KEY_SNAPSHOT_ESTADOS)
+            .remove(KEY_NOTIFICACIONES)
             .apply()
+        File(appContext.cacheDir, "resoluciones").deleteRecursively()
     }
 
     fun notificacionesActivas(): Boolean = prefs.getBoolean(KEY_NOTIF_ACTIVAS, true)

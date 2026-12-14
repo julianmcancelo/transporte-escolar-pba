@@ -16,8 +16,14 @@
     <PackageReference Include="Amazon.Lambda.AspNetCoreServer.Hosting" Version="2.2.1" />
     <PackageReference Include="AWSSDK.DynamoDBv2" Version="3.7.513.4" />
     <PackageReference Include="AWSSDK.S3" Version="3.7.416.2" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.5.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.4" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Cadena de confianza de firma digital: certificados de la AC Raíz y certificadores licenciados. -->
+    <None Include="cadena-confianza\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

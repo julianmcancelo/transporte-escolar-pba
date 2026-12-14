@@ -15,6 +15,7 @@ using Microsoft.Extensions.Options;
 using TransporteEscolar.Domain.Habilitaciones;
 using TransporteEscolar.Web.Persistence;
 using TransporteEscolar.Web.Security;
+using TransporteEscolar.Web.Security.FirmaDigital;
 using TransporteEscolar.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -188,6 +189,19 @@ else
     var carpetaLocal = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "resoluciones");
     builder.Services.AddSingleton<IAlmacenamientoResoluciones>(_ => new LocalAlmacenamientoResoluciones(carpetaLocal));
 }
+
+// Firma digital de resoluciones (Ley 25.506): validación de la firma del funcionario en el PDF.
+builder.Services.AddSingleton(sp =>
+    OpcionesFirmaDigital.DesdeConfiguracion(builder.Configuration, sp.GetService<ILoggerFactory>()?.CreateLogger("FirmaDigital")));
+builder.Services.AddSingleton<IVerificadorRevocacion>(sp =>
+{
+    var opciones = sp.GetRequiredService<OpcionesFirmaDigital>();
+    if (!opciones.ConsultarRevocacion) return new VerificadorRevocacionDesactivado();
+    var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+    return new VerificadorRevocacionOcsp(http, sp.GetService<ILogger<VerificadorRevocacionOcsp>>());
+});
+builder.Services.AddSingleton<IValidadorFirmaPdf, ValidadorFirmaPdf>();
+builder.Services.AddSingleton<CacheValidacionFirma>();
 
 var app = builder.Build();
 
@@ -632,6 +646,38 @@ app.MapGet("/api/v1/habilitaciones/{id}/resolucion-pdf", (
         : item.ResolucionPdfNombre;
 
     return Results.File(bytes, "application/pdf", nombre);
+}).RequireAuthorization("ApiAuth");
+
+app.MapGet("/api/v1/habilitaciones/{id}/resolucion-firma", (
+    ClaimsPrincipal user,
+    IHabilitacionesWebService servicio,
+    IAlmacenamientoResoluciones almacenamiento,
+    CacheValidacionFirma validacion,
+    string id) =>
+{
+    var item = servicio.ObtenerPorId(id);
+    if (item is null)
+    {
+        return Results.Json(new { mensaje = "Habilitación no encontrada." }, statusCode: StatusCodes.Status404NotFound);
+    }
+
+    if (!ServicioAutorizacion.PuedeVerHabilitacion(user, item))
+    {
+        return Results.Forbid();
+    }
+
+    if (string.IsNullOrWhiteSpace(item.ResolucionPdfClave))
+    {
+        return Results.Json(new { mensaje = "Esta habilitación todavía no tiene un PDF de resolución adjunto." }, statusCode: StatusCodes.Status404NotFound);
+    }
+
+    var bytes = almacenamiento.ObtenerPdf(item.ResolucionPdfClave);
+    if (bytes is null || bytes.Length == 0)
+    {
+        return Results.Json(new { mensaje = "No se pudo recuperar el archivo PDF de la resolución." }, statusCode: StatusCodes.Status404NotFound);
+    }
+
+    return Results.Ok(RespuestaFirmaResolucion.Desde(validacion.Validar(bytes)));
 }).RequireAuthorization("ApiAuth");
 
 app.MapGet("/api/v1/verificar/{codigo}", (

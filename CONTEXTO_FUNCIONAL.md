@@ -80,6 +80,7 @@ Cada transición registra un evento inmutable en `Auditoria` con usuario, fecha 
 | `GET` | `/api/v1/mi-habilitacion` | Bearer JWT (`ApiAuth`) | Lista habilitaciones visibles para el usuario autenticado. |
 | `GET` | `/api/v1/habilitaciones/{id}` | Bearer JWT (`ApiAuth`) | Detalle de una habilitación autorizada. |
 | `GET` | `/api/v1/habilitaciones/{id}/resolucion-pdf` | Bearer JWT (`ApiAuth`) | Descarga autenticada del PDF de resolución. |
+| `GET` | `/api/v1/habilitaciones/{id}/resolucion-firma` | Bearer JWT (`ApiAuth`) | Valida la firma digital del PDF de resolución (integridad, cadena hasta AC Raíz, revocación, sello de tiempo). Ver `src/TransporteEscolar.Web/cadena-confianza/LEEME.md`. |
 | `GET` | `/api/v1/notificaciones` | Bearer JWT (`ApiAuth`) | Avisos oficiales dirigidos al usuario/partido. |
 | `GET` | `/api/v1/verificar/{codigo}` | Pública (Rate Limited) | Verificación pública por código QR (sin PII ni búsqueda por ID interno). |
 

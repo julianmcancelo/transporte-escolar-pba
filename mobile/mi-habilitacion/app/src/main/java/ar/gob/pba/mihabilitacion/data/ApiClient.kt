@@ -132,6 +132,31 @@ class ApiClient(private val baseUrlProvider: () -> String) {
             }
         }
 
+    suspend fun verificarFirmaResolucion(token: String, id: String): Result<FirmaResolucionDto> =
+        withContext(Dispatchers.IO) {
+            ejecutarGet("/api/v1/habilitaciones/${android.net.Uri.encode(id)}/resolucion-firma", token) { body ->
+                val obj = JSONObject(body)
+                val firmas = obj.optJSONArray("firmas")
+                val principal = if (firmas != null && firmas.length() > 0) firmas.optJSONObject(firmas.length() - 1) else null
+                fun texto(o: JSONObject?, clave: String) =
+                    if (o == null || o.isNull(clave)) "" else o.optString(clave, "")
+                FirmaResolucionDto(
+                    estado = obj.optString("estado", "Error"),
+                    esValida = obj.optBoolean("esValida", false),
+                    mensaje = obj.optString("mensaje", ""),
+                    documentoIntegro = obj.optBoolean("documentoIntegro", false),
+                    sha256 = obj.optString("sha256", ""),
+                    firmante = texto(principal, "firmante"),
+                    cargo = texto(principal, "cargo"),
+                    organizacion = texto(principal, "organizacion"),
+                    certificador = texto(principal, "certificador"),
+                    fechaFirma = texto(principal, "fechaFirma"),
+                    fechaPorSelloDeTiempo = principal?.optBoolean("fechaPorSelloDeTiempo", false) ?: false,
+                    revocacion = texto(principal, "revocacion")
+                )
+            }
+        }
+
     suspend fun descargarResolucionPdf(token: String, id: String): Result<ByteArray> =
         withContext(Dispatchers.IO) {
             var conn: HttpURLConnection? = null

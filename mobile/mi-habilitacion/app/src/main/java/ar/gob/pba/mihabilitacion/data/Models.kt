@@ -85,3 +85,22 @@ data class NotificacionLocal(
     val leida: Boolean,
     val tipo: String // "ESTADO", "RESOLUCION", "VENCIMIENTO", "INFO"
 )
+
+/**
+ * Resultado de la verificación de la firma digital de la resolución, hecha por el servidor.
+ * La app nunca da una firma por válida sin esta respuesta.
+ */
+data class FirmaResolucionDto(
+    val estado: String, // Valida, ValidaSinRevocacion, NoConfiable, Invalida, SinFirma, Error
+    val esValida: Boolean,
+    val mensaje: String,
+    val documentoIntegro: Boolean,
+    val sha256: String,
+    val firmante: String,
+    val cargo: String,
+    val organizacion: String,
+    val certificador: String,
+    val fechaFirma: String,
+    val fechaPorSelloDeTiempo: Boolean,
+    val revocacion: String // Vigente, Revocado, NoVerificado
+)

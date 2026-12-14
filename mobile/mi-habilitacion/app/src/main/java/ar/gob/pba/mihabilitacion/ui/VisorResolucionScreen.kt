@@ -36,6 +36,7 @@ import ar.gob.pba.mihabilitacion.data.SesionContribuyente
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
 
 @Composable
 fun VisorResolucionScreen(
@@ -49,6 +50,7 @@ fun VisorResolucionScreen(
     var errorMensaje by remember { mutableStateOf<String?>(null) }
     var paginas by remember { mutableStateOf<List<ImageBitmap>>(emptyList()) }
     var archivoLocal by remember { mutableStateOf<File?>(null) }
+    var verificacionFirma by remember { mutableStateOf<EstadoVerificacionFirma>(EstadoVerificacionFirma.Verificando) }
 
     LaunchedEffect(habilitacion.id) {
         cargando = true
@@ -66,6 +68,20 @@ fun VisorResolucionScreen(
                 }
                 archivoLocal = file
                 paginas = renderizarPaginasPdf(file)
+                verificacionFirma = EstadoVerificacionFirma.Verificando
+                val hashLocal = withContext(Dispatchers.Default) { sha256Hex(bytes) }
+                apiClient.verificarFirmaResolucion(sesion.token, habilitacion.id)
+                    .onSuccess { firma ->
+                        verificacionFirma = EstadoVerificacionFirma.Resultado(
+                            firma = firma,
+                            copiaCoincide = firma.sha256.equals(hashLocal, ignoreCase = true)
+                        )
+                    }
+                    .onFailure { err ->
+                        verificacionFirma = EstadoVerificacionFirma.SinRespuesta(
+                            err.message ?: "El servidor no respondió. Probá de nuevo más tarde."
+                        )
+                    }
             } catch (e: Exception) {
                 errorMensaje = "No se pudo abrir el PDF: ${e.message ?: "formato inválido."}"
             }
@@ -217,6 +233,9 @@ fun VisorResolucionScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     item {
+                        TarjetaFirmaDigital(verificacionFirma)
+                    }
+                    item {
                         Text(
                             text = "DOCUMENTO OFICIAL (${paginas.size} PÁGINA${if (paginas.size == 1) "" else "S"})",
                             fontSize = 12.sp,
@@ -278,3 +297,6 @@ private suspend fun renderizarPaginasPdf(file: File): List<ImageBitmap> = withCo
     }
     lista
 }
+
+private fun sha256Hex(bytes: ByteArray): String =
+    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

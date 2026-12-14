@@ -6,6 +6,7 @@ using TransporteEscolar.Domain.Habilitaciones;
 using TransporteEscolar.Web.Models;
 using TransporteEscolar.Web.Persistence;
 using TransporteEscolar.Web.Security;
+using TransporteEscolar.Web.Security.FirmaDigital;
 using TransporteEscolar.Web.Services;
 
 namespace TransporteEscolar.Web.Pages.Habilitaciones;
@@ -24,7 +25,8 @@ public sealed class DetalleModel(
     IHabilitacionesWebService servicio,
     IPadronService padron,
     IAlmacenamientoResoluciones? almacenamiento = null,
-    INotificacionResolucionService? notificacion = null) : PageModel
+    INotificacionResolucionService? notificacion = null,
+    IValidadorFirmaPdf? validadorFirma = null) : PageModel
 {
     public HabilitacionDetalleDto Habilitacion { get; private set; } = default!;
     public IReadOnlyList<PersonaPadronDto> PersonasDisponibles { get; private set; } = [];
@@ -367,7 +369,7 @@ public sealed class DetalleModel(
         if (hab is null) return NotFound();
         if (!ServicioAutorizacion.PuedeVerHabilitacion(User, hab)) return Forbid();
 
-        string? pdfClave = null, pdfNombre = null, pdfSha = null;
+        string? pdfClave = null, pdfNombre = null, pdfSha = null, mensajeFirma = null;
         if (archivoPdf is { Length: > 0 })
         {
             if (archivoPdf.Length > ValidadorPdfResolucion.MaxTamanoBytes)
@@ -386,7 +388,16 @@ public sealed class DetalleModel(
             {
                 using var ms = new MemoryStream((int)archivoPdf.Length);
                 archivoPdf.CopyTo(ms);
-                var guardado = almacenamiento.GuardarPdf(id, archivoPdf.FileName, ms.ToArray());
+                var contenido = ms.ToArray();
+                var firma = EvaluarFirmaDigital(contenido);
+                if (firma is { Aceptada: false })
+                {
+                    TempData["MensajeError"] = firma.Mensaje;
+                    return RedirectToPage(new { id });
+                }
+
+                mensajeFirma = firma?.Mensaje;
+                var guardado = almacenamiento.GuardarPdf(id, archivoPdf.FileName, contenido);
                 pdfClave = guardado.Clave;
                 pdfNombre = guardado.NombreArchivo;
                 pdfSha = guardado.HashSha256;
@@ -405,6 +416,7 @@ public sealed class DetalleModel(
             return RedirectToPage(new { id });
         }
 
+        if (!string.IsNullOrWhiteSpace(mensajeFirma)) TempData["Mensaje"] = mensajeFirma;
         return RedirectToPage("/Habilitaciones/Constancia", new { id, emitida = true });
     }
 
@@ -434,10 +446,20 @@ public sealed class DetalleModel(
         {
             using var ms = new MemoryStream();
             archivoPdf.CopyTo(ms);
-            var guardado = almacenamiento.GuardarPdf(id, archivoPdf.FileName, ms.ToArray());
+            var contenido = ms.ToArray();
+            var firma = EvaluarFirmaDigital(contenido);
+            if (firma is { Aceptada: false })
+            {
+                TempData["MensajeError"] = firma.Mensaje;
+                return RedirectToPage(new { id });
+            }
+
+            var guardado = almacenamiento.GuardarPdf(id, archivoPdf.FileName, contenido);
             var usuario = User.Identity?.Name ?? "operador";
             servicio.AdjuntarResolucionPdf(id, numeroResolucion, guardado.Clave, guardado.NombreArchivo, guardado.HashSha256, usuario);
-            TempData["Mensaje"] = $"PDF '{guardado.NombreArchivo}' cargado correctamente.";
+            TempData["Mensaje"] = firma is null
+                ? $"PDF '{guardado.NombreArchivo}' cargado correctamente."
+                : $"PDF '{guardado.NombreArchivo}' cargado. {firma.Mensaje}";
         }
         catch (Exception ex)
         {
@@ -446,6 +468,14 @@ public sealed class DetalleModel(
 
         return RedirectToPage(new { id });
     }
+
+    /// <summary>
+    /// Valida la firma digital del funcionario (Ley 25.506) antes de guardar el PDF.
+    /// Un PDF con la firma rota o modificado después de firmar se rechaza siempre;
+    /// uno sin firma se rechaza solo si FIRMA_DIGITAL_EXIGIR=true.
+    /// </summary>
+    private DecisionCargaResolucion? EvaluarFirmaDigital(byte[] contenido) =>
+        validadorFirma?.EvaluarParaCarga(contenido);
 
     public IActionResult OnGetDescargarResolucion(string id)
     {

@@ -41,20 +41,20 @@
 .cred-topbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: 12px;
+    gap: 16px;
 }
 
 .cred-topbar__titulos {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
 }
 
 .cred-back-link {
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
     color: #00699C;
     text-decoration: none;
 }
@@ -67,8 +67,9 @@
 .cred-topbar__h1 {
     margin: 0;
     font-family: Sora, Figtree, system-ui, sans-serif;
-    font-size: clamp(22px, 3vw, 26px);
+    font-size: clamp(24px, 3vw, 28px);
     font-weight: 700;
+    letter-spacing: -0.01em;
     color: #1B2328;
     line-height: 1.2;
 }
@@ -255,7 +256,7 @@
 
 .cred-head__titulo {
     font-family: Sora, Figtree, system-ui, sans-serif;
-    font-size: 3.1cqw;
+    font-size: 2.65cqw;
     font-weight: 700;
     color: #FFFFFF;
     line-height: 1.1;
@@ -270,28 +271,28 @@
 }
 
 .cred-head__exp-lbl {
-    font-size: 1.3cqw;
-    font-weight: 600;
+    font-size: 1.25cqw;
+    font-weight: 700;
     color: #B9C3C9;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
 }
 
 .cred-head__exp-num {
-    font-size: 2.3cqw;
+    font-size: 1.8cqw;
     font-weight: 600;
     color: #FFFFFF;
 }
 
 .cred-head__dorso-titulo {
     font-family: Sora, Figtree, system-ui, sans-serif;
-    font-size: 2.2cqw;
+    font-size: 2.36cqw;
     font-weight: 700;
     color: #FFFFFF;
 }
 
 .cred-head__dorso-sub {
-    font-size: 1.7cqw;
+    font-size: 1.67cqw;
     font-weight: 600;
     color: #7FD3F7;
 }
@@ -374,14 +375,14 @@
 }
 
 .cred-titular-cuit {
-    font-size: 1.85cqw;
-    font-weight: 500;
-    color: #1B2328;
+    font-size: 1.74cqw;
+    font-weight: 600;
+    color: #41505A;
 }
 
 .cred-titular-dom {
-    font-size: 1.75cqw;
-    color: #41505A;
+    font-size: 1.67cqw;
+    color: #55616A;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -519,7 +520,7 @@
 }
 
 .cred-meta-item dd.is-ok-dark {
-    color: #1B2328;
+    color: #1E6B44;
 }
 
 .cred-meta-item dd.is-warn {
@@ -538,7 +539,7 @@
 }
 
 .cred-foot--dorso {
-    background: #F2F6F8;
+    background: transparent;
 }
 
 /* Marca de agua */

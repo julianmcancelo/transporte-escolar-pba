@@ -1,125 +1,101 @@
-# 🚌 Plataforma de Habilitaciones de Transporte Escolar — PBA / Lanús
+# Plataforma de Habilitaciones de Transporte Escolar — PBA / Lanús
 
-[![.NET 9](https://img.shields.io/badge/.NET-9.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![ASP.NET Core Razor Pages](https://img.shields.io/badge/ASP.NET%20Core-Razor%20Pages%20%2B%20HTMX-00699C)](https://learn.microsoft.com/aspnet/core/razor-pages/)
-[![Android Kotlin](https://img.shields.io/badge/Android-Kotlin%20%2B%20Jetpack%20Compose-3DDC84?logo=android&logoColor=white)](mobile/mi-habilitacion)
-[![AWS Lambda](https://img.shields.io/badge/AWS-Lambda%20%2B%20DynamoDB-FF9900?logo=amazonaws&logoColor=white)](https://aws.amazon.com/lambda/)
-[![Normativa](https://img.shields.io/badge/Normativa-Res.%20122%2F2018%20PBA-1E6B44)](#marco-normativo)
-[![WCAG 2.2 AA](https://img.shields.io/badge/Accesibilidad-WCAG%202.2%20AA-00507A)](#seguridad-y-accesibilidad)
-
-Sistema administrativo integral y app móvil nativa para la gestión de habilitaciones de transporte escolar en la Provincia de Buenos Aires (**Dirección General de Movilidad y Transporte · Lanús Gobierno**), diseñado conforme a la **Resolución N° 122/2018 SSTRANSPMIYSPGP (Anexos I, II y III)**.
-
-> 🌐 **Producción (AWS Lambda + DynamoDB, `us-east-2`):**  
-> **https://transporte.juliancancelo.com.ar/**  
-> *(Lambda URL directa: https://q3wzswn3vtqo4szp4pdwcbmjja0rigea.lambda-url.us-east-2.on.aws/)*
+Sistema administrativo y aplicación móvil nativa para la gestión de habilitaciones de transporte escolar en la Provincia de Buenos Aires (**Dirección General de Movilidad y Transporte · Lanús Gobierno**), diseñado conforme a la **Resolución N° 122/2018 SSTRANSPMIYSPGP (Anexos I, II y III)**.
 
 ---
 
-## ✨ Funcionalidades principales
+## Descripción general
 
-### 🖥️ Plataforma Web (ASP.NET Core 9 Razor Pages + HTMX)
-- **Tablero operativo y flujo completo de trámites:** máquina de estados (`BORRADOR` → `PRESENTADA` → `EN_REVISION` → `OBSERVADA` / `DICTAMEN_FAVORABLE` → `RESOLUCION_EMITIDA` → `HABILITADA` → `SUSPENDIDA` / `VENCIDA` / `FINALIZADA`) con auditoría inmutable.
-- **Asistente guiado de 6 pasos (`/Habilitaciones/Crear`):** carga inteligente de expediente (`L-NNNNNN/AAAA`), búsqueda en padrón con HTMX, vista previa en vivo de **chapa patente argentina** (`ABC 123` y Mercosur `AA 123 BB`), cálculo de antigüedad, designación de choferes/celadores/colegios y checklist documental del Art. 4.
-- **Resoluciones PDF, Credencial CR80 y Constancia QR:** emisión y adjunto de resoluciones en PDF (S3/local con SHA-256), envío por correo vía **Resend API**, credencial frente/dorso con giro 3D, constancia imprimible y verificación pública (`/Verificar/{codigo}`) sin exponer datos personales (Ley 25.326).
-- **Portal del Transportista sin contraseña (`/Cuenta/AccesoContribuyente` y `/MiHabilitacion`):** acceso rápido con DNI o CUIT/CUIL mediante código OTP de 6 dígitos por correo, encapsulado estrictamente para el rol `Contribuyente`.
-- **Panel de Notificaciones Push (`/Notificaciones`):** módulo exclusivo para `Administrador` / `SuperAdmin` para enviar notificaciones push generales o por DNI/CUIT directamente a la app Android, con historial persistido en DynamoDB.
-- **Mapa geolocalizado de colegios y barrios (`/Colegios`):** Leaflet + IGN Argenmap Gris, 41 barrios tradicionales de Lanús, 26 barrios populares RENABAP y 424 establecimientos reales vía API Georef.
-
-### 📱 App Android Nativa — **Mi Habilitación** (`mobile/mi-habilitacion`)
-Desarrollada en **Kotlin + Jetpack Compose + Material 3** con la identidad oficial de **Lanús Gobierno**:
-- **Ingreso sin contraseña (OTP):** autenticación con DNI o CUIT/CUIL y código de 6 dígitos (`/api/v1/auth/otp/solicitar` y `/api/v1/auth/otp/verificar`), más acceso alternativo por correo y clave (`/api/v1/auth/login`) y sesión persistente con JWT.
-- **Mis habilitaciones:** saludo personalizado, CUIT vinculado y tarjetas de expedientes con estado, Licencia Art. 10, vencimiento, progreso documental y **chapas patentes argentinas Mercosur**.
-- **Verificación pública QR en vivo:** genera el código QR oficial nativo (ZXing) y consulta en tiempo real `/api/v1/verificar/{codigo}` para mostrar el estado vigente al instante.
-- **Constancia QR imprimible en la app:** credencial digital oficial con QR integrado y exportación/impresión directa a PDF mediante `PrintManager` + `PrintedPdfDocument` de Android.
-- **Visor nativo de Resoluciones PDF:** descarga el PDF oficial autenticado (`/api/v1/habilitaciones/{id}/resolucion-pdf`), lo renderiza página por página con `PdfRenderer` y permite compartirlo vía `FileProvider`.
-- **Apartado dedicado Documentación Art. 4:** vista compacta en el detalle con acceso a pantalla dedicada y filtros rápidos (*Todos*, *Pendientes*, *Presentados*).
-- **Notificaciones Push nativas:** permiso `POST_NOTIFICATIONS` (Android 13+), centro de notificaciones in-app, sincronización en vivo cada 15 s y `WorkManager` en segundo plano para recibir cambios de estado, resoluciones y avisos del panel Admin.
+La plataforma centraliza el ciclo de vida completo de las habilitaciones de transporte escolar, integrando un portal web de gestión municipal con una aplicación móvil para transportistas y un sistema de verificación pública mediante código QR.
 
 ---
 
-## 🏗️ Arquitectura y stack
+## Funcionalidades principales
+
+### Plataforma Web (ASP.NET Core 9 Razor Pages + HTMX)
+- **Gestión de trámites:** tablero operativo y máquina de estados completa (`BORRADOR`, `PRESENTADA`, `EN_REVISION`, `OBSERVADA`, `DICTAMEN_FAVORABLE`, `RESOLUCION_EMITIDA`, `HABILITADA`, `SUSPENDIDA`, `VENCIDA`, `FINALIZADA`) con registro de auditoría inmutable.
+- **Asistente de carga guiado:** alta de expedientes, búsqueda en padrón, validación de patentes argentinas (formato anterior y Mercosur), control de antigüedad vehicular, asignación de personal y establecimientos, y checklist documental del Art. 4.
+- **Resoluciones, credenciales y verificación pública:** emisión y resguardo de resoluciones en PDF, envío de notificaciones por correo, generación de credenciales oficiales CR80, constancias imprimibles y verificación pública mediante código QR sin exposición de datos personales (Ley 25.326).
+- **Portal del Transportista:** acceso simplificado para contribuyentes mediante DNI o CUIT/CUIL y código de verificación temporal de 6 dígitos enviado por correo electrónico.
+- **Notificaciones Push:** panel administrativo para enviar avisos generales o dirigidos por DNI/CUIT a la aplicación móvil.
+- **Mapa geolocalizado:** visualización de establecimientos educativos y barrios del distrito.
+
+### Aplicación Móvil Android — Mi Habilitación (`mobile/mi-habilitacion`)
+Desarrollada en **Kotlin** con **Jetpack Compose** y **Material 3**:
+- **Ingreso seguro:** autenticación mediante DNI o CUIT/CUIL con código temporal de 6 dígitos, o acceso con correo y contraseña.
+- **Consulta de expedientes:** visualización de estado, Licencia Art. 10, vencimientos, progreso documental y chapas patentes de las unidades habilitadas.
+- **Verificación pública QR en vivo:** generación nativa del código QR y consulta en tiempo real del estado vigente de la habilitación.
+- **Constancia QR imprimible:** credencial digital oficial dentro de la aplicación con exportación e impresión directa en PDF mediante el servicio nativo de Android.
+- **Visor de Resoluciones PDF:** descarga autenticada y lectura página por página del documento oficial dentro de la aplicación.
+- **Documentación Art. 4:** apartado dedicado con filtros por requisitos pendientes y presentados.
+- **Notificaciones:** alertas en tiempo real y en segundo plano ante cambios de estado, emisión de resoluciones y avisos oficiales.
+
+---
+
+## Estructura del repositorio
 
 ```text
 TransporteEscolar/
 ├── src/
-│   ├── TransporteEscolar.Domain/          # Reglas puras Res. 122/2018 (sin dependencias externas)
+│   ├── TransporteEscolar.Domain/          # Reglas de negocio (Res. 122/2018)
 │   ├── TransporteEscolar.Application/     # Casos de uso y contratos
 │   ├── TransporteEscolar.Infrastructure/  # Persistencia EF Core / PostgreSQL
-│   └── TransporteEscolar.Web/             # ASP.NET Core 9 Razor Pages + API REST JWT + DynamoDB + S3
+│   └── TransporteEscolar.Web/             # Aplicación web ASP.NET Core 9 y API REST
 ├── mobile/
-│   └── mi-habilitacion/                   # App Android nativa (Kotlin + Jetpack Compose + Material 3)
+│   └── mi-habilitacion/                   # Aplicación Android nativa (Kotlin + Compose)
 ├── tests/
-│   ├── TransporteEscolar.Domain.Tests/    # 65 pruebas unitarias de dominio
-│   └── TransporteEscolar.Web.Tests/       # 84 pruebas web, seguridad, credencial, OTP y persistencia
+│   ├── TransporteEscolar.Domain.Tests/    # Pruebas unitarias de dominio
+│   └── TransporteEscolar.Web.Tests/       # Pruebas de integración web, seguridad y API
 ├── servicios/
-│   ├── go-tareas/                         # Tareas batch en Go (vencimientos y exportación RPTE)
-│   └── rust-documentos/                   # Servicio Rust para validación y generación de PDF
-├── db/                                    # Esquema PostgreSQL 16 y roles de base de datos
-├── docker/                                # Dockerfiles y docker-compose
-└── scripts/
-    ├── deploy-aws-lambda.ps1              # Despliegue Always Free en AWS Lambda + DynamoDB
-    └── cleanup-aws-lambda.ps1             # Eliminación completa de recursos en AWS
+│   ├── go-tareas/                         # Tareas programadas en Go
+│   └── rust-documentos/                   # Servicio auxiliar de documentos en Rust
+├── db/                                    # Esquema y roles de PostgreSQL
+├── docker/                                # Archivos de contenedores
+└── scripts/                               # Scripts de automatización y despliegue
 ```
 
 ---
 
-## 🚀 Puesta en marcha local
+## Puesta en marcha local
 
-### 1. Aplicación Web (.NET 9)
+### Requisitos
+- **.NET 9 SDK** para la plataforma web y las pruebas.
+- **Android Studio** (JDK 21 y Android SDK 35) para compilar o ejecutar la aplicación móvil.
+
+### Ejecutar la aplicación web
 ```bash
 dotnet run --project src/TransporteEscolar.Web/TransporteEscolar.Web.csproj --urls http://localhost:5080
 ```
-Abrí **http://localhost:5080** e ingresá con cualquiera de los usuarios de demostración:
+Luego abrir `http://localhost:5080` en el navegador. Las credenciales iniciales y variables de entorno deben configurarse según el entorno local o productivo.
 
-| Rol | Correo | Contraseña |
-|---|---|---|
-| **Administrador** | `admin@transporte.gba.gob.ar` | `Admin2026!` |
-| **Revisor** | `revisor@transporte.gba.gob.ar` | `Revisor2026!` |
-| **Consulta** | `consulta@transporte.gba.gob.ar` | `Consulta2026!` |
-
-### 2. Pruebas automatizadas
+### Ejecutar las pruebas automatizadas
 ```bash
 dotnet test tests/TransporteEscolar.Domain.Tests/TransporteEscolar.Domain.Tests.csproj
 dotnet test tests/TransporteEscolar.Web.Tests/TransporteEscolar.Web.Tests.csproj
 ```
 
-### 3. App Android (**Mi Habilitación**)
-- Abrí `mobile/mi-habilitacion` en **Android Studio** (requiere JDK 21 y Android SDK 35) o compilá el APK por consola:
-```powershell
+### Compilar la aplicación Android
+Abrir la carpeta `mobile/mi-habilitacion` desde Android Studio, o compilar desde la terminal:
+```bash
 cd mobile/mi-habilitacion
-.\gradlew.bat :app:assembleDebug
-```
-El APK se genera en `mobile/mi-habilitacion/app/build/outputs/apk/debug/app-debug.apk`.
-
----
-
-## ☁️ Despliegue en AWS (Always Free · `\$0/mes`)
-
-Ejecución en **AWS Lambda (`provided.al2023`, `arm64`)** con **Function URL HTTPS** y persistencia en **Amazon DynamoDB** (`STANDARD`, capacidad fija `20 RCU / 20 WCU` dentro de Always Free):
-
-```powershell
-# Desplegar o actualizar en AWS (us-east-2)
-powershell -ExecutionPolicy Bypass -File scripts/deploy-aws-lambda.ps1 -Profile GestionAWS -Region us-east-2
-
-# Eliminar todos los recursos creados en AWS
-powershell -ExecutionPolicy Bypass -File scripts/cleanup-aws-lambda.ps1
+./gradlew :app:assembleDebug
 ```
 
 ---
 
-## 📜 Marco normativo
+## Marco normativo
 
-Implementa las reglas de la **Resolución N° 122/2018 SSTRANSPMIYSPGP**:
-- **Cupo de unidades (Art. 6):** hasta 2 unidades para persona física; sin límite para persona jurídica.
-- **Antigüedad y vida útil (Arts. 8 y 10):** ingreso máximo 16 años; vida útil máxima 22 años.
-- **Requisitos de presentación (Anexo I, Art. 4, incisos `a` a `m`):** checklist completo de 13 requisitos.
-- **Identificador de licencia (Art. 10 y Anexo III):** 3 dígitos de partido (`168` Lanús) + 4 dígitos correlativos.
-- **Viajes especiales (Anexo I, Art. 3):** hasta 200 km, 1 adulto cada 10 alumnos (redondeo hacia arriba).
+El sistema contempla las disposiciones principales de la **Resolución N° 122/2018 SSTRANSPMIYSPGP**:
+- **Cupo de unidades (Art. 6):** hasta 2 unidades para persona física y sin límite para persona jurídica.
+- **Antigüedad y vida útil (Arts. 8 y 10):** ingreso máximo de 16 años y vida útil máxima de 22 años.
+- **Requisitos documentales (Anexo I, Art. 4, incisos `a` a `m`):** control integral de 13 requisitos obligatorios.
+- **Identificador de licencia (Art. 10 y Anexo III):** código de partido seguido de numeración correlativa.
+- **Viajes especiales (Anexo I, Art. 3):** límite de distancia y proporción de adultos acompañantes por alumnos.
 
 ---
 
-## 🔒 Seguridad y accesibilidad
+## Seguridad y accesibilidad
 
-- **CSP estricta con nonce por solicitud**, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, rate limiting por IP (login/OTP/Verificar) y protección CSRF.
-- **Cookies `HttpOnly` + `SameSite=Lax` + `Secure` en producción**, JWT para API móvil y aislamiento estricto del rol `Contribuyente`.
-- **Accesibilidad WCAG 2.2 AA:** navegación completa por teclado, contraste ≥ 4,5:1, etiquetas explícitas y soporte para `prefers-reduced-motion`.
+- Cabeceras de seguridad HTTP (`Content-Security-Policy` con nonce por solicitud, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`), protección CSRF y limitación de tasa en rutas sensibles.
+- Autenticación con cookies `HttpOnly` / `SameSite=Lax` para la web, tokens JWT para la API móvil y aislamiento estricto de vistas según rol.
+- Diseño accesible conforme a pautas **WCAG 2.2 AA**, con navegación por teclado y contraste adecuado.

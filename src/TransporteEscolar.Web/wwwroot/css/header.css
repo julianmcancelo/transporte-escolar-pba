@@ -623,3 +623,132 @@
         gap: 0;
     }
 }
+
+/* ==========================================================================
+   Refinamiento visual 2026 · barra institucional
+   ========================================================================== */
+.site-header {
+    background: linear-gradient(180deg, #31373B 0%, #2B3034 55%, #262A2D 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -12px rgba(2, 6, 23, 0.55);
+}
+
+.site-header::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 1px;
+    background: linear-gradient(90deg, transparent 0%, rgba(0, 159, 227, 0.55) 50%, transparent 100%);
+    pointer-events: none;
+}
+
+.site-header__logo {
+    background: linear-gradient(145deg, #35B6EC 0%, #009FE3 50%, #0086C3 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 14px -6px rgba(0, 159, 227, 0.8);
+}
+
+.site-header__brand-title {
+    font-family: Sora, Figtree, system-ui, sans-serif;
+    letter-spacing: -0.01em;
+}
+
+.site-header__brand-org {
+    letter-spacing: 0.12em;
+}
+
+.site-header.is-wide .site-header__link {
+    position: relative;
+    color: #C9D2D7;
+    background: transparent;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.site-header.is-wide .site-header__link:hover {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.site-header.is-wide .site-header__link[aria-current="page"] {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.site-header.is-wide .site-header__link[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 12px;
+    inset-block-end: 2px;
+    block-size: 3px;
+    border-radius: 3px;
+    background: #009FE3;
+    box-shadow: 0 0 10px rgba(0, 159, 227, 0.7);
+}
+
+.site-header__link--cta,
+.site-header.is-wide .site-header__link--cta {
+    color: #0B1E28;
+    background: linear-gradient(145deg, #35B6EC 0%, #009FE3 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 16px -8px rgba(0, 159, 227, 0.9);
+}
+
+.site-header__link--cta:hover,
+.site-header.is-wide .site-header__link--cta:hover {
+    color: #0B1E28;
+    background: linear-gradient(145deg, #4CC0EF 0%, #1AAAE8 100%);
+}
+
+.site-header.is-wide .site-header__link--cta[aria-current="page"]::after {
+    display: none;
+}
+
+.site-header__badge {
+    background: #FFFFFF;
+    color: #00699C;
+    font-weight: 800;
+}
+
+.site-header__avatar {
+    background: linear-gradient(145deg, #A6E1FA 0%, #7FD3F7 45%, #009FE3 100%);
+    color: #0B1E28;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14);
+}
+
+.site-header__user-btn {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.site-header__user-panel {
+    border: 1px solid #DCE3E8;
+}
+
+.site-header__user-panel-head,
+.site-header__user-panel-footer {
+    background: #F7FAFB;
+}
+
+.site-header__panel-name {
+    font-family: Sora, Figtree, system-ui, sans-serif;
+    color: #1B2328;
+}
+
+.site-header__panel-email {
+    color: #55616A;
+}
+
+.site-header__role-pill {
+    background: #E3F3FB;
+    color: #00699C;
+}
+
+.site-header__panel-item:hover {
+    background: #F2F6F8;
+}
+
+.site-header__logout-btn {
+    background: #FDE8E8;
+    color: #8B1E1E;
+}
+
+.site-header__logout-btn:hover {
+    background: #FBD5D5;
+}

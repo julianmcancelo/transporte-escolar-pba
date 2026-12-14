@@ -950,3 +950,107 @@
     color: #004A70;
     text-decoration: underline;
 }
+
+/* ==========================================================================
+   Refinamiento visual 2026 · credencial con aspecto de documento oficial
+   ========================================================================== */
+.cred-cara {
+    background:
+        radial-gradient(circle at 88% 115%, rgba(0, 159, 227, 0.09), transparent 46%),
+        radial-gradient(circle at 0% 0%, rgba(0, 105, 156, 0.05), transparent 40%),
+        repeating-linear-gradient(135deg, rgba(0, 105, 156, 0.035) 0 1px, transparent 1px 0.9cqw),
+        #FFFFFF;
+    border-color: #BFCBD2;
+}
+
+.cred-head {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(118deg, #262A2D 0%, #2B3034 45%, #353B40 100%);
+}
+
+.cred-head::after {
+    content: "";
+    position: absolute;
+    inset-block: -55%;
+    inset-inline-end: -4%;
+    inline-size: 34%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 150l140 140 140-140' stroke='%233D4449' stroke-width='44'/%3E%3Cpath d='M130 80l70 70 70-70' stroke='%233D4449' stroke-width='44'/%3E%3Cpath d='M60 150l140 140 140-140' stroke='%23009FE3' stroke-width='6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+    opacity: 0.9;
+    pointer-events: none;
+}
+
+.cred-head > * {
+    position: relative;
+    z-index: 1;
+}
+
+.cred-head__logo {
+    background: linear-gradient(145deg, #35B6EC 0%, #009FE3 50%, #0086C3 100%);
+    box-shadow: inset 0 0.15cqw 0 rgba(255, 255, 255, 0.35), 0 0.8cqw 1.8cqw -0.6cqw rgba(0, 159, 227, 0.9);
+}
+
+.cred-foto {
+    border: 0.35cqw solid #FFFFFF;
+    background: linear-gradient(160deg, #EEF3F5 0%, #DDE5E9 100%);
+    box-shadow: 0 0 0 0.25cqw #009FE3, 0 1.2cqw 2.6cqw -0.8cqw rgba(27, 35, 40, 0.35);
+}
+
+.cred-titular-nombre {
+    font-size: 3.6cqw;
+    letter-spacing: -0.01em;
+}
+
+.cred-patente {
+    box-shadow: 0 0.6cqw 1.4cqw -0.6cqw rgba(27, 35, 40, 0.45);
+}
+
+.cred-qr-box {
+    border: 0.3cqw solid #009FE3;
+    border-radius: 1.4cqw;
+    box-shadow: 0 1cqw 2.2cqw -1cqw rgba(0, 105, 156, 0.45);
+}
+
+.cred-qr-col::before {
+    content: "Escaneá para verificar";
+    order: 3;
+    font-size: 1.05cqw;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #00699C;
+    text-align: center;
+}
+
+.cred-meta-grid {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #DCE3E8;
+    box-shadow: inset 0.5cqw 0 0 #009FE3;
+    padding-left: 3cqw;
+}
+
+.cred-foot {
+    position: relative;
+    padding-top: 2.6cqw;
+}
+
+.cred-foot::before {
+    content: "MUNICIPIO DE LANÚS · TRANSPORTE ESCOLAR · DOCUMENTO OFICIAL · MUNICIPIO DE LANÚS · TRANSPORTE ESCOLAR · DOCUMENTO OFICIAL · MUNICIPIO DE LANÚS · TRANSPORTE ESCOLAR · DOCUMENTO OFICIAL";
+    position: absolute;
+    inset-inline: 3.2cqw;
+    inset-block-start: 0.6cqw;
+    font-size: 0.85cqw;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    color: rgba(0, 105, 156, 0.4);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.cred-head--dorso::after {
+    inline-size: 22%;
+}
+
+.cred-condiciones li::marker {
+    color: #009FE3;
+}

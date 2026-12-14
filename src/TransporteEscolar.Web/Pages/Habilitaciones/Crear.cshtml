@@ -249,14 +249,26 @@
 
                     <div class="asist-grid-2">
                         <div class="asist-campo">
-                            <label asp-for="TitularNombre" class="asist-label">Nombre o razón social</label>
+                            <label asp-for="TitularNombre" class="asist-label">Apellido y nombre / Razón social</label>
                             <input asp-for="TitularNombre"
-                                   placeholder="Apellido, Nombre"
+                                   placeholder="Ej.: PEREZ, MARCELO ANDRÉS"
                                    aria-describedby="msg-TitularNombre"
                                    class="asist-input"
                                    required />
-                            <span id="msg-TitularNombre" data-asist-msg="TitularNombre" data-ayuda="" class="asist-campo__msg"></span>
+                            <span id="msg-TitularNombre" data-asist-msg="TitularNombre" data-ayuda="Tal como figura en el DNI o estatuto." class="asist-campo__msg">Tal como figura en el DNI o estatuto.</span>
                             <span asp-validation-for="TitularNombre" class="asist-campo__val"></span>
+                        </div>
+
+                        <div class="asist-campo">
+                            <label asp-for="TelefonoTitular" class="asist-label">
+                                Teléfono de contacto <span class="asist-label-opc">(opcional)</span>
+                            </label>
+                            <input asp-for="TelefonoTitular"
+                                   type="tel"
+                                   placeholder="Ej.: 11 4567-8900"
+                                   autocomplete="tel"
+                                   class="asist-input" />
+                            <span class="asist-campo__msg">Celular o teléfono fijo del titular.</span>
                         </div>
 
                         <div class="asist-campo">
@@ -269,17 +281,27 @@
                                    required />
                             <span id="msg-CorreoElectronico"
                                   data-asist-msg="CorreoElectronico"
-                                  data-ayuda="Ahí llegan las notificaciones del trámite."
+                                  data-ayuda="Ahí llegan las notificaciones y códigos OTP."
                                   class="asist-campo__msg">
-                                Ahí llegan las notificaciones del trámite.
+                                Ahí llegan las notificaciones y códigos OTP.
                             </span>
                             <span asp-validation-for="CorreoElectronico" class="asist-campo__val"></span>
                         </div>
 
+                        <div class="asist-campo">
+                            <label asp-for="LocalidadTitular" class="asist-label">
+                                Localidad / Barrio <span class="asist-label-opc">(opcional)</span>
+                            </label>
+                            <input asp-for="LocalidadTitular"
+                                   placeholder="Ej.: Lanús Oeste, Valentín Alsina"
+                                   class="asist-input" />
+                            <span class="asist-campo__msg">Localidad del domicilio real/legal.</span>
+                        </div>
+
                         <div class="asist-campo asist-campo--full">
-                            <label asp-for="DomicilioLegal" class="asist-label">Domicilio legal</label>
+                            <label asp-for="DomicilioLegal" class="asist-label">Domicilio legal (calle, altura, piso/depto)</label>
                             <input asp-for="DomicilioLegal"
-                                   placeholder="Calle, número, localidad"
+                                   placeholder="Ej.: Av. Hipólito Yrigoyen 3863"
                                    aria-describedby="msg-DomicilioLegal"
                                    class="asist-input"
                                    required />
@@ -427,13 +449,26 @@
                             </div>
 
                             <div class="asist-campo">
-                                <label asp-for="AnioFabricacion" class="asist-label">Año</label>
+                                <label asp-for="AnioFabricacion" class="asist-label">Año de fabricación</label>
                                 <input asp-for="AnioFabricacion"
                                        type="number"
                                        min="1950"
                                        max="@(anioActual + 1)"
                                        placeholder="2023"
                                        class="asist-input" />
+                            </div>
+
+                            <div class="asist-campo">
+                                <label asp-for="AnioInscripcionInicial" class="asist-label">
+                                    Año de inscripción inicial <span class="asist-label-opc">(título / cédula)</span>
+                                </label>
+                                <input asp-for="AnioInscripcionInicial"
+                                       type="number"
+                                       min="1950"
+                                       max="@(anioActual + 1)"
+                                       placeholder="Ej.: 2023"
+                                       class="asist-input" />
+                                <span class="asist-campo__msg">Año de primera inscripción en el RPA.</span>
                             </div>
 
                             <div class="asist-campo">
@@ -465,28 +500,14 @@
                             </div>
 
                             <div class="asist-campo">
-                                <label asp-for="CapacidadAsientos" id="lbl-asi" class="asist-label">Asientos</label>
-                                <div role="group" aria-labelledby="lbl-asi" class="asist-counter-wrap">
-                                    <button type="button"
-                                            id="btn-menos-asientos"
-                                            aria-label="Quitar un asiento"
-                                            class="asist-counter-btn asist-solo-js">
-                                        &minus;
-                                    </button>
-                                    <input asp-for="CapacidadAsientos"
-                                           type="number"
-                                           min="1"
-                                           max="60"
-                                           aria-live="polite"
-                                           class="asist-counter-input"
-                                           required />
-                                    <button type="button"
-                                            id="btn-mas-asientos"
-                                            aria-label="Sumar un asiento"
-                                            class="asist-counter-btn asist-solo-js">
-                                        +
-                                    </button>
-                                </div>
+                                <label asp-for="CapacidadAsientos" class="asist-label">Capacidad de asientos</label>
+                                <input asp-for="CapacidadAsientos"
+                                       type="number"
+                                       min="1"
+                                       max="60"
+                                       placeholder="Ej.: 15"
+                                       class="asist-input"
+                                       required />
                                 <span asp-validation-for="CapacidadAsientos" class="asist-campo__val"></span>
                             </div>
 

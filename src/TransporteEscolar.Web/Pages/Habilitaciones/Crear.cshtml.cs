@@ -67,6 +67,12 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
     [BindProperty, Required(ErrorMessage = "Falta el domicilio legal.")]
     public string DomicilioLegal { get; set; } = string.Empty;
 
+    [BindProperty]
+    public string? LocalidadTitular { get; set; }
+
+    [BindProperty]
+    public string? TelefonoTitular { get; set; }
+
     [BindProperty, Required(ErrorMessage = "Falta el correo electrónico."), EmailAddress(ErrorMessage = "Ese correo no parece válido.")]
     public string CorreoElectronico { get; set; } = string.Empty;
 
@@ -93,6 +99,9 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
 
     [BindProperty]
     public int AnioFabricacion { get; set; } = DateTime.Today.Year - 2;
+
+    [BindProperty]
+    public int? AnioInscripcionInicial { get; set; }
 
     [BindProperty]
     public int CapacidadAsientos { get; set; } = 15;
@@ -385,9 +394,13 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
             return Page();
         }
 
-        var anioVehiculo = AnioFabricacion is >= 1950 and <= 2100
-            ? AnioFabricacion
-            : DateTime.Today.Year - 2;
+        var anioVehiculo = AnioInscripcionInicial is >= 1950 and <= 2100
+            ? AnioInscripcionInicial.Value
+            : (AnioFabricacion is >= 1950 and <= 2100 ? AnioFabricacion : DateTime.Today.Year - 2);
+        var domicilioCompleto = string.IsNullOrWhiteSpace(LocalidadTitular)
+            || DomicilioLegal.Contains(LocalidadTitular.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? DomicilioLegal.Trim()
+            : $"{DomicilioLegal.Trim()}, {LocalidadTitular.Trim()}";
         var hoy = DateOnly.FromDateTime(DateTime.Today);
         var usuario = User?.Identity?.Name ?? "operador@transporte.gba.gob.ar";
 
@@ -396,7 +409,7 @@ public sealed partial class CrearModel(IHabilitacionesWebService servicio, IPadr
             TipoTramite,
             TitularNombre,
             CuitCuil,
-            DomicilioLegal,
+            domicilioCompleto,
             CorreoElectronico,
             TipoTitular,
             Alcance,

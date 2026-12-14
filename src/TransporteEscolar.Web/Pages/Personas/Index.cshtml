@@ -1,56 +1,89 @@
 @page
 @model TransporteEscolar.Web.Pages.Personas.IndexModel
+@using TransporteEscolar.Domain.Habilitaciones
+@using TransporteEscolar.Web.Models
+@using TransporteEscolar.Web.Pages.Habilitaciones
+@using TransporteEscolar.Web.Security
 @using TransporteEscolar.Web.Services
 @{
     ViewData["Title"] = "Padrón de Personas";
+    var puedeEditar = ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronEditar);
 }
 
 <section class="space-y-6">
-    <div>
-        <p class="text-xs font-medium text-[#55616A] mb-1">Personas / Alta</p>
-        <h1 class="text-[30px] leading-tight font-bold tracking-tight text-[#1B2328]" style="font-family: Sora, sans-serif;">Padrón de Personas</h1>
-        <p class="text-sm text-[#55616A] mt-1">Registro detallado de titulares, conductores (D2) y celadores.</p>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="text-xs font-medium text-[#55616A] mb-1">Padrón / Personas</p>
+            <h1 class="text-[30px] leading-tight font-bold tracking-tight text-[#1B2328]" style="font-family: Sora, sans-serif;">Padrón de Personas</h1>
+            <p class="text-sm text-[#55616A] mt-1">Registro detallado de titulares, conductores (D2) y celadores / acompañantes.</p>
+        </div>
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E3F3FB] text-[#00699C] text-xs font-bold">
+            @Model.Personas.Count persona(s) en padrón
+        </span>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Model.MensajeExito))
     {
-        <div role="status" class="rounded-xl border border-[#8FD0AC] bg-[#E5F4EC] p-4 text-sm text-[#1E6B44]">@Model.MensajeExito</div>
+        <div role="status" class="rounded-xl border border-[#8FD0AC] bg-[#E5F4EC] p-4 text-sm font-medium text-[#1E6B44]">@Model.MensajeExito</div>
     }
     @if (!string.IsNullOrWhiteSpace(Model.MensajeError))
     {
-        <div role="alert" class="rounded-xl border border-[#F5B4B4] bg-[#FDE8E8] p-4 text-sm text-[#8B1E1E]">@Model.MensajeError</div>
+        <div role="alert" class="rounded-xl border border-[#F5B4B4] bg-[#FDE8E8] p-4 text-sm font-medium text-[#8B1E1E]">@Model.MensajeError</div>
     }
 
-    @if (User.IsInRole(RolesSistema.Administrador))
+    @if (puedeEditar)
     {
         <form method="post" asp-page-handler="Crear" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <div class="lg:col-span-2 space-y-5">
-                <!-- Paso 1 -->
+                <div asp-validation-summary="ModelOnly" class="rounded-xl border border-[#F5B4B4] bg-[#FDE8E8] p-4 text-sm text-[#8B1E1E] empty:hidden"></div>
+
+                <!-- Paso 1: Rol y datos personales -->
                 <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
                         <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">1</span>
-                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Datos personales</h3>
+                        <h2 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Rol y datos personales</h2>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label asp-for="Alta.Rol" class="block text-xs font-semibold text-[#41505A] mb-1">Rol en el servicio</label>
+                            <select asp-for="Alta.Rol" class="w-full px-3 py-2 text-sm">
+                                <option value="@RolPadron.Titular">Titular habilitado</option>
+                                <option value="@RolPadron.Conductor">Conductor / Chofer (Lic. D2)</option>
+                                <option value="@RolPadron.Celador">Celador / Acompañante</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label asp-for="Alta.TipoTitular" class="block text-xs font-semibold text-[#41505A] mb-1">Tipo de persona</label>
+                            <select asp-for="Alta.TipoTitular" class="w-full px-3 py-2 text-sm">
+                                <option value="@TipoTitular.PersonaFisica">Persona física (hasta 2 unidades)</option>
+                                <option value="@TipoTitular.PersonaJuridica">Persona jurídica (empresa / sociedad)</option>
+                            </select>
+                        </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label asp-for="Alta.PrimerNombre" class="block text-xs font-semibold text-[#41505A] mb-1">Primer nombre</label>
-                            <input asp-for="Alta.PrimerNombre" class="w-full px-3 py-2 text-sm" required />
+                            <input asp-for="Alta.PrimerNombre" placeholder="Ej.: Marcelo" class="w-full px-3 py-2 text-sm" required />
+                            <span asp-validation-for="Alta.PrimerNombre" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
                             <label asp-for="Alta.SegundoNombre" class="block text-xs font-semibold text-[#41505A] mb-1">Segundo nombre (opcional)</label>
-                            <input asp-for="Alta.SegundoNombre" class="w-full px-3 py-2 text-sm" />
+                            <input asp-for="Alta.SegundoNombre" placeholder="Ej.: Andrés" class="w-full px-3 py-2 text-sm" />
                         </div>
                         <div>
                             <label asp-for="Alta.Apellido" class="block text-xs font-semibold text-[#41505A] mb-1">Apellido / Razón Social</label>
-                            <input asp-for="Alta.Apellido" class="w-full px-3 py-2 text-sm" required />
+                            <input asp-for="Alta.Apellido" placeholder="Ej.: Pérez" class="w-full px-3 py-2 text-sm" required />
+                            <span asp-validation-for="Alta.Apellido" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
                             <label asp-for="Alta.Dni" class="block text-xs font-semibold text-[#41505A] mb-1">DNI</label>
                             <input asp-for="Alta.Dni" data-formato="dni" placeholder="35.230.531" class="w-full px-3 py-2 text-sm font-mono" required />
+                            <span asp-validation-for="Alta.Dni" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
                             <label asp-for="Alta.CuitCuil" class="block text-xs font-semibold text-[#41505A] mb-1">CUIT / CUIL</label>
                             <input asp-for="Alta.CuitCuil" data-formato="cuit" placeholder="20-35230531-9" class="w-full px-3 py-2 text-sm font-mono" required />
+                            <span asp-validation-for="Alta.CuitCuil" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
                             <label asp-for="Alta.FechaNacimiento" class="block text-xs font-semibold text-[#41505A] mb-1">Fecha de nacimiento</label>
@@ -59,49 +92,58 @@
                     </div>
                 </div>
 
-                <!-- Paso 3 -->
+                <!-- Paso 2: Contacto y domicilio -->
                 <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
                         <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">2</span>
-                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Contacto y domicilio</h3>
+                        <h2 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Contacto y domicilio</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label asp-for="Alta.Telefono" class="block text-xs font-semibold text-[#41505A] mb-1">Teléfono</label>
-                            <input asp-for="Alta.Telefono" placeholder="11-4229-2500" class="w-full px-3 py-2 text-sm" />
+                            <input asp-for="Alta.Telefono" type="tel" placeholder="11-4229-2500" class="w-full px-3 py-2 text-sm" />
                         </div>
                         <div class="sm:col-span-2">
                             <label asp-for="Alta.CorreoElectronico" class="block text-xs font-semibold text-[#41505A] mb-1">Correo electrónico</label>
                             <input asp-for="Alta.CorreoElectronico" type="email" placeholder="nombre@correo.com" class="w-full px-3 py-2 text-sm" required />
+                            <span asp-validation-for="Alta.CorreoElectronico" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
                             <label asp-for="Alta.DomicilioLegal" class="block text-xs font-semibold text-[#41505A] mb-1">Domicilio legal</label>
-                            <input asp-for="Alta.DomicilioLegal" placeholder="Calle y número" class="w-full px-3 py-2 text-sm" required />
+                            <input asp-for="Alta.DomicilioLegal" placeholder="Calle, altura, piso/depto" class="w-full px-3 py-2 text-sm" required />
+                            <span asp-validation-for="Alta.DomicilioLegal" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
-                            <label asp-for="Alta.Localidad" class="block text-xs font-semibold text-[#41505A] mb-1">Localidad</label>
-                            <input asp-for="Alta.Localidad" class="w-full px-3 py-2 text-sm" required />
+                            <label asp-for="Alta.Localidad" class="block text-xs font-semibold text-[#41505A] mb-1">Localidad / Barrio</label>
+                            <input asp-for="Alta.Localidad" placeholder="Ej.: Lanús Oeste" class="w-full px-3 py-2 text-sm" required />
+                            <span asp-validation-for="Alta.Localidad" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
-                            <label asp-for="Alta.Partido" class="block text-xs font-semibold text-[#41505A] mb-1">Partido</label>
-                            <input asp-for="Alta.Partido" class="w-full px-3 py-2 text-sm" required />
+                            <label asp-for="Alta.Partido" class="block text-xs font-semibold text-[#41505A] mb-1">Partido (PBA)</label>
+                            <select asp-for="Alta.Partido" class="w-full px-3 py-2 text-sm" required>
+                                @foreach (var partido in CrearModel.PartidosPba)
+                                {
+                                    <option value="@partido">@partido</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Alta.Partido" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Paso 4 -->
+                <!-- Paso 3: Licencia y requisitos -->
                 <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
                         <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">3</span>
-                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Licencia y requisitos</h3>
+                        <h2 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Licencia y requisitos</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label asp-for="Alta.LicenciaCategoria" class="block text-xs font-semibold text-[#41505A] mb-1">Licencia</label>
-                            <input asp-for="Alta.LicenciaCategoria" placeholder="D2" class="w-full px-3 py-2 text-sm" />
+                            <label asp-for="Alta.LicenciaCategoria" class="block text-xs font-semibold text-[#41505A] mb-1">Categoría de licencia</label>
+                            <input asp-for="Alta.LicenciaCategoria" placeholder="Ej.: D2 / D3" class="w-full px-3 py-2 text-sm" />
                         </div>
                         <div>
-                            <label asp-for="Alta.VencimientoLicencia" class="block text-xs font-semibold text-[#41505A] mb-1">Vencimiento licencia</label>
+                            <label asp-for="Alta.VencimientoLicencia" class="block text-xs font-semibold text-[#41505A] mb-1">Vencimiento de licencia</label>
                             <input asp-for="Alta.VencimientoLicencia" type="date" class="w-full px-3 py-2 text-sm" />
                         </div>
                         <label class="flex items-start gap-3 p-3.5 rounded-xl border border-[#7CC8EE] bg-[#E3F3FB]/60 cursor-pointer">
@@ -125,7 +167,7 @@
                     <button type="reset" class="px-4 py-2.5 rounded-lg border border-[#DCE3E8] bg-white text-sm font-medium text-[#41505A] hover:bg-[#F7FAFB]">
                         Limpiar
                     </button>
-                    <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#0077B6] hover:bg-[#005f92] text-white text-sm font-semibold shadow-sm">
+                    <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#00699C] hover:bg-[#004A70] text-white text-sm font-semibold shadow-sm">
                         Registrar persona
                     </button>
                 </div>
@@ -134,33 +176,30 @@
             <!-- Columna derecha: Resumen y Documentación -->
             <aside class="space-y-5 lg:sticky lg:top-6">
                 <div class="bg-[#2B3034] text-white rounded-2xl p-6 shadow-md space-y-4">
-                    <p class="text-xs font-bold uppercase tracking-wider text-[#8A969E]">Resumen del alta</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#7FD3F7]">Guía de alta · Res. 122/2018</p>
                     <dl class="space-y-2.5 text-sm">
                         <div class="flex justify-between">
-                            <dt class="text-[#8A969E]">Cupo Persona Física</dt>
+                            <dt class="text-[#B9C3C9]">Cupo Persona Física</dt>
                             <dd class="font-semibold">Máx. 2 unidades</dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt class="text-[#8A969E]">Normativa</dt>
-                            <dd class="font-semibold">Res. 122/2018</dd>
+                            <dt class="text-[#B9C3C9]">Choferes</dt>
+                            <dd class="font-semibold">Licencia D2 vigente</dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt class="text-[#8A969E]">Requisitos</dt>
-                            <dd class="font-semibold text-[#5FD39A]">2 de 2</dd>
+                            <dt class="text-[#B9C3C9]">Celadores</dt>
+                            <dd class="font-semibold">Libreta + Antecedentes</dd>
                         </div>
                     </dl>
-                    <div class="w-full h-1.5 bg-[#2B3034] rounded-full overflow-hidden">
-                        <div class="h-full bg-[#1E7A4C] w-full rounded-full"></div>
-                    </div>
                 </div>
 
                 <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-3">
-                    <h3 class="text-sm font-bold text-[#1B2328]">Documentación a adjuntar</h3>
+                    <h3 class="text-sm font-bold text-[#1B2328]">Documentación respaldatoria</h3>
                     <ul class="text-xs text-[#55616A] space-y-2 list-disc list-inside">
                         <li>DNI (frente y dorso)</li>
                         <li>Constancia de CUIT / CUIL</li>
                         <li>Licencia de conducir vigente (D2)</li>
-                        <li>Libreta sanitaria</li>
+                        <li>Libreta sanitaria vigente</li>
                         <li>Certificado de antecedentes penales</li>
                     </ul>
                 </div>
@@ -168,30 +207,99 @@
         </form>
     }
 
+    <!-- Buscador y filtros del padrón -->
+    <form method="get" class="bg-white rounded-[20px] border border-[#DCE3E8] p-4 flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[220px]">
+            <label asp-for="Busqueda" class="block text-xs font-semibold text-[#41505A] mb-1">Buscar en el padrón</label>
+            <input asp-for="Busqueda" placeholder="Nombre, apellido, DNI o CUIT/CUIL…" class="w-full px-3 py-2 text-sm" />
+        </div>
+        <div class="w-full sm:w-52">
+            <label asp-for="RolFiltro" class="block text-xs font-semibold text-[#41505A] mb-1">Filtrar por rol</label>
+            <select asp-for="RolFiltro" class="w-full px-3 py-2 text-sm">
+                <option value="">Todos los roles</option>
+                <option value="@RolPadron.Titular">Titular</option>
+                <option value="@RolPadron.Conductor">Conductor</option>
+                <option value="@RolPadron.Celador">Celador</option>
+            </select>
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-lg bg-[#00699C] hover:bg-[#004A70] text-white text-sm font-semibold">
+            Filtrar
+        </button>
+        @if (!string.IsNullOrWhiteSpace(Model.Busqueda) || Model.RolFiltro.HasValue)
+        {
+            <a asp-page="/Personas/Index" class="px-3 py-2 rounded-lg border border-[#DCE3E8] text-sm font-medium text-[#41505A] hover:bg-[#F7FAFB]">
+                Limpiar
+            </a>
+        }
+    </form>
+
     <div class="bg-white rounded-[20px] border border-[#DCE3E8] overflow-x-auto">
         <table class="min-w-full divide-y divide-[#DCE3E8] text-sm">
             <thead class="bg-[#F7FAFB]">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Apellido y Nombre</th>
                     <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">DNI / CUIT</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Rol</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Domicilio / Localidad</th>
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Licencia / Salud</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Rol / Tipo</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Contacto y Domicilio</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-[#1B2328]">Licencia y Requisitos</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-[#DCE3E8]">
-                @foreach (var p in Model.Personas)
+                @if (Model.Personas.Count == 0)
                 {
-                    <tr class="hover:bg-[#F7FAFB]">
-                        <td class="px-4 py-3 font-medium text-[#1B2328]">@p.NombreCompleto</td>
-                        <td class="px-4 py-3 font-mono text-xs text-[#41505A]">@p.Dni <br /> @p.CuitCuil</td>
-                        <td class="px-4 py-3"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E3F3FB] text-[#00699C]">@p.Rol</span></td>
-                        <td class="px-4 py-3 text-[#41505A]">@p.DomicilioLegal, @p.Localidad (@p.Partido)</td>
-                        <td class="px-4 py-3 text-xs text-[#41505A]">
-                            @(string.IsNullOrWhiteSpace(p.LicenciaCategoria) ? "—" : $"Cat. {p.LicenciaCategoria}")
-                            · @(p.LibretaSanitariaVigente ? "Libreta OK" : "Sin libreta")
+                    <tr>
+                        <td colspan="5" class="px-4 py-8 text-center text-sm text-[#55616A]">
+                            No se encontraron personas con los filtros aplicados.
                         </td>
                     </tr>
+                }
+                else
+                {
+                    @foreach (var p in Model.Personas)
+                    {
+                        <tr class="hover:bg-[#F7FAFB]">
+                            <td class="px-4 py-3">
+                                <div class="font-semibold text-[#1B2328]">@p.NombreCompleto</div>
+                                @if (p.FechaNacimiento.HasValue)
+                                {
+                                    <div class="text-xs text-[#55616A]">Nac.: @p.FechaNacimiento.Value.ToString("dd/MM/yyyy")</div>
+                                }
+                            </td>
+                            <td class="px-4 py-3 font-mono text-xs text-[#41505A]">
+                                <div>DNI @p.Dni</div>
+                                <div class="text-[#55616A]">CUIT @p.CuitCuil</div>
+                            </td>
+                            <td class="px-4 py-3 space-y-1">
+                                <div><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E3F3FB] text-[#00699C]">@p.Rol</span></div>
+                                <div class="text-xs text-[#55616A]">@(p.TipoTitular == TipoTitular.PersonaJuridica ? "Persona jurídica" : "Persona física")</div>
+                            </td>
+                            <td class="px-4 py-3 text-xs text-[#41505A] space-y-0.5">
+                                <div class="font-medium text-[#1B2328]">@p.CorreoElectronico</div>
+                                @if (!string.IsNullOrWhiteSpace(p.Telefono))
+                                {
+                                    <div>Tel.: @p.Telefono</div>
+                                }
+                                <div class="text-[#55616A]">@p.DomicilioLegal, @p.Localidad (@p.Partido)</div>
+                            </td>
+                            <td class="px-4 py-3 text-xs text-[#41505A] space-y-1">
+                                <div>
+                                    @(string.IsNullOrWhiteSpace(p.LicenciaCategoria) ? "Sin licencia" : $"Lic. {p.LicenciaCategoria}")
+                                    @if (p.VencimientoLicencia.HasValue)
+                                    {
+                                        <span class="text-[#55616A]">· Vto. @p.VencimientoLicencia.Value.ToString("dd/MM/yyyy")</span>
+                                    }
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold @(p.LibretaSanitariaVigente ? "bg-[#E5F4EC] text-[#1E6B44]" : "bg-[#FFF2DC] text-[#7A4200]")">
+                                        @(p.LibretaSanitariaVigente ? "Libreta OK" : "Sin libreta")
+                                    </span>
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold @(p.AntecedentesPenalesOk ? "bg-[#E5F4EC] text-[#1E6B44]" : "bg-[#FFF2DC] text-[#7A4200]")">
+                                        @(p.AntecedentesPenalesOk ? "Antecedentes OK" : "Sin antecedentes")
+                                    </span>
+                                </div>
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>

@@ -14,3 +14,9 @@ lambda-package.zip
 *.log
 local.properties
 *.tmp
+
+# Android keystores y APKs generados
+*.jks
+*.keystore
+*.apk
+*.idsig

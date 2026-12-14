@@ -489,9 +489,10 @@
     let scanTimer = null;
 
     function parsearDniPdf417(raw) {
+        const sep = String.fromCharCode(64);
         const texto = (raw || '').trim();
-        if (!texto.includes('@')) return null;
-        const p = texto.split('@').map(s => s.trim());
+        if (!texto.includes(sep)) return null;
+        const p = texto.split(sep).map(s => s.trim());
         let apellido = '', nombres = '', sexo = 'M', dni = '', fechaNac = '';
 
         // Formato nuevo (empieza con N° de trámite numérico)
@@ -502,7 +503,7 @@
             dni = (p[4] || '').replace(/\D/g, '');
             fechaNac = p[6] || '';
         } else if (p.length >= 9) {
-            // Formato anterior (empieza con @)
+            // Formato anterior (empieza con separador)
             dni = (p[1] || '').replace(/\D/g, '');
             apellido = p[4] || '';
             nombres = p[5] || '';

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MiHabilitacion" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/lanus_fondo</item>
+        <item name="android:statusBarColor">@color/lanus_carbon</item>
+        <item name="android:colorAccent">@color/lanus_celeste_700</item>
+    </style>
+</resources>

@@ -237,14 +237,18 @@ app.MapPost("/api/v1/auth/otp/solicitar", (
     var digitos = new string(entrada.Where(char.IsDigit).ToArray());
     if (digitos.Length < 7)
     {
-        return Results.BadRequest(new { mensaje = "Ingresá tu DNI o CUIT/CUIL (sin espacios)." });
+        return Results.Json(
+            new { mensaje = "Ingresá tu DNI o CUIT/CUIL (sin espacios)." },
+            statusCode: StatusCodes.Status400BadRequest);
     }
 
     var expedientes = habilitaciones.ListarPorTitularCuit(entrada);
     var primeroConCorreo = expedientes.FirstOrDefault(e => !string.IsNullOrWhiteSpace(e.CorreoElectronico));
     if (primeroConCorreo is null)
     {
-        return Results.NotFound(new { mensaje = "No encontramos una habilitación con correo registrado para ese DNI/CUIT." });
+        return Results.Json(
+            new { mensaje = "No encontramos una habilitación con correo registrado para ese DNI/CUIT." },
+            statusCode: StatusCodes.Status404NotFound);
     }
 
     var codigo = otpService.GenerarYGuardar(

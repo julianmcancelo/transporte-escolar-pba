@@ -1,15 +1,23 @@
 package ar.gob.pba.mihabilitacion.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -50,137 +58,221 @@ fun HomeScreen(
         recargar()
     }
 
+    val primerNombre = remember(sesion.nombre) {
+        val raw = sesion.nombre.trim()
+        when {
+            raw.contains(",") -> raw.substringAfter(",").trim().split(" ").firstOrNull().orEmpty()
+            else -> raw.split(" ").firstOrNull().orEmpty()
+        }.lowercase().replaceFirstChar { it.uppercase() }.ifBlank { "Transportista" }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FondoPantalla)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .background(FondoApp)
     ) {
-        // Encabezado del contribuyente
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(AzulInstitucional, RoundedCornerShape(18.dp))
-                .padding(18.dp)
+        // Header fijo oscuro Lanús Gobierno
+        Surface(
+            color = CharcoalHeader,
+            shadowElevation = 4.dp,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                text = "MI HABILITACIÓN · ${sesion.partido.uppercase()}",
-                color = CelestePba,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = sesion.nombre.ifBlank { "Contribuyente" },
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-            if (sesion.cuitCuil.isNotBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "CUIT/CUIL: ${sesion.cuitCuil}",
-                    color = Color(0xFFCBD5E1),
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-        }
-
-        // Barra de acciones
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Mis habilitaciones (${habilitaciones.size})",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = AzulInstitucional
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { recargar() },
-                    enabled = !cargando,
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text("Actualizar", fontSize = 12.sp, color = AzulInstitucional)
-                }
-                Button(
-                    onClick = onCerrarSesion,
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
-                ) {
-                    Text("Salir", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-
-        when {
-            cargando -> {
-                Box(
+            Column(modifier = Modifier.statusBarsPadding()) {
+                BanderaBarraSuperior(tresTramos = false, altura = 4.dp)
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    IconoChevronLanus(tamanoCaja = 40.dp, radio = 10.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "LANÚS GOBIERNO",
+                            color = CelesteClaro,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.1.sp
+                        )
+                        Text(
+                            text = "Mi Habilitación",
+                            color = Color.White,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Surface(
+                        onClick = { if (!cargando) recargar() },
+                        color = Color.White.copy(alpha = 0.08f),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, Color(0x5994A3B8)),
+                        modifier = Modifier.size(42.dp)
                     ) {
-                        CircularProgressIndicator(color = CelestePba)
-                        Text("Cargando tus habilitaciones...", fontSize = 13.sp, color = TextoSecundario)
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = "Actualizar",
+                                tint = Color.White,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+                    Surface(
+                        onClick = onCerrarSesion,
+                        color = Color.White.copy(alpha = 0.08f),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, Color(0x5994A3B8)),
+                        modifier = Modifier.height(42.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                contentDescription = "Salir",
+                                tint = Color.White,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Text("Salir", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
+        }
 
-            errorMensaje != null -> {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFEE2E2))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(errorMensaje!!, color = Color(0xFF991B1B), fontSize = 13.sp)
-                        Button(
-                            onClick = { recargar() },
-                            colors = ButtonDefaults.buttonColors(containerColor = AzulInstitucional)
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .weight(1f),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Saludo + CUIT
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "PORTAL DEL TRANSPORTISTA · ${sesion.partido.uppercase()}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = AzulBoton
+                    )
+                    Text(
+                        text = "Hola, $primerNombre",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextoPrincipal
+                    )
+                    Text(
+                        text = "Consultá el estado de tus expedientes, unidades habilitadas, vencimientos y credenciales oficiales.",
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                        color = TextoSecundario
+                    )
+                    if (sesion.cuitCuil.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Surface(
+                            color = Color.White,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, BordeSuave)
                         ) {
-                            Text("Reintentar")
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("CUIT/CUIL vinculado:", fontSize = 12.sp, color = TextoMuted)
+                                Text(
+                                    text = sesion.cuitCuil,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TextoPrincipal
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            habilitaciones.isEmpty() -> {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
-                ) {
-                    Text(
-                        text = "No se encontraron habilitaciones asociadas a tu cuenta.",
-                        color = TextoSecundario,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(20.dp)
-                    )
-                }
+            item {
+                Text(
+                    text = "EXPEDIENTES (${habilitaciones.size})",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.9.sp,
+                    color = TextoSecundario
+                )
             }
 
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+            when {
+                cargando -> {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 48.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                CircularProgressIndicator(color = CelesteLanus)
+                                Text("Cargando tus expedientes...", fontSize = 13.sp, color = TextoSecundario)
+                            }
+                        }
+                    }
+                }
+
+                errorMensaje != null -> {
+                    item {
+                        Surface(
+                            color = RojoBg,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, RojoBd),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(errorMensaje!!, color = RojoFg, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Button(
+                                    onClick = { recargar() },
+                                    colors = ButtonDefaults.buttonColors(containerColor = AzulBoton)
+                                ) {
+                                    Text("Reintentar")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                habilitaciones.isEmpty() -> {
+                    item {
+                        Surface(
+                            color = Color.White,
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, BordeSuave),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "No se encontraron expedientes asociados a tu cuenta.",
+                                color = TextoSecundario,
+                                fontSize = 14.sp,
+                                modifier = Modifier.padding(20.dp)
+                            )
+                        }
+                    }
+                }
+
+                else -> {
                     items(habilitaciones, key = { it.id.ifBlank { it.numeroExpediente } }) { hab ->
-                        TarjetaResumenHabilitacion(hab = hab, onClick = { onAbrirDetalle(hab) })
+                        TarjetaExpediente(hab = hab, onClick = { onAbrirDetalle(hab) })
                     }
                 }
             }
@@ -189,75 +281,188 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TarjetaResumenHabilitacion(
+private fun TarjetaExpediente(
     hab: HabilitacionDetalle,
     onClick: () -> Unit
 ) {
-    val (etiquetaEstado, bgEstado, fgEstado) = estiloEstado(hab.estado)
+    val estilo = estiloEstado(hab.estado)
+    val totalDocs = hab.checklist.size
+    val presentados = hab.checklist.count { it.presentado }
+    val faltantes = (totalDocs - presentados).coerceAtLeast(0)
+    val pctFloat = if (totalDocs > 0) presentados.toFloat() / totalDocs.toFloat() else 0f
+    val pctInt = (pctFloat * 100).toInt()
+    val completa = totalDocs > 0 && faltantes == 0
 
-    Card(
+    Surface(
+        color = Color.White,
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, BordeSuave),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+            .clickable(onClick = onClick)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Cabecera gris clara de la tarjeta
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(FondoTarjetaHeader)
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = "Lic. ${hab.numeroLicencia}",
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    color = AzulSecundario,
-                    fontSize = 14.sp
-                )
-                Surface(color = bgEstado, shape = RoundedCornerShape(50)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = etiquetaEstado,
-                        color = fgEstado,
-                        fontSize = 11.sp,
+                        text = "EXPEDIENTE",
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        letterSpacing = 1.sp,
+                        color = AzulBoton
                     )
+                    PildoraEstado(estilo)
                 }
+                Text(
+                    text = hab.numeroExpediente,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextoPrincipal
+                )
+                Text(
+                    text = hab.titularNombre.uppercase(),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextoSecundario
+                )
             }
 
             HorizontalDivider(color = BordeSuave)
 
-            Text(
-                text = "Expediente: ${hab.numeroExpediente}",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 13.sp,
-                color = AzulInstitucional
-            )
-            Text(
-                text = "Vencimiento: ${hab.vencimientoHabilitacion}",
-                fontSize = 13.sp,
-                color = TextoSecundario
-            )
-            if (hab.unidades.isNotEmpty()) {
-                val dominios = hab.unidades.joinToString(" · ") { it.dominio }
-                Text(
-                    text = "Unidades (${hab.unidades.size}): $dominios",
-                    fontSize = 12.sp,
-                    color = Color(0xFF334155),
-                    fontWeight = FontWeight.Medium
-                )
+            // Cuerpo de la tarjeta
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "LICENCIA ART. 10",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.6.sp,
+                            color = TextoMuted
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = hab.numeroLicencia,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextoPrincipal
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "VENCIMIENTO",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.6.sp,
+                            color = TextoMuted
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = hab.vencimientoHabilitacion,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextoPrincipal
+                        )
+                    }
+                }
+
+                if (totalDocs > 0) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "CHECKLIST DOCUMENTAL",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp,
+                                color = TextoMuted
+                            )
+                            Text(
+                                text = "$presentados / $totalDocs ($pctInt%)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextoPrincipal
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(BordeSuave)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(pctFloat.coerceIn(0f, 1f))
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(if (completa) VerdeDot else AzulBoton)
+                            )
+                        }
+                        Text(
+                            text = if (completa) "Documentación completa" else "Faltan $faltantes requisito(s)",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (completa) VerdeFg else AmbarFg
+                        )
+                    }
+                }
+
+                if (hab.unidades.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        hab.unidades.forEach { u ->
+                            ChapaPatenteArgentina(dominio = u.dominio)
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = BordeSuave)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Ver credencial y detalle",
+                        color = AzulBoton,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = AzulBoton,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
-            Text(
-                text = "Tocá para ver credencial, unidades y documentos →",
-                fontSize = 12.sp,
-                color = AzulSecundario,
-                fontWeight = FontWeight.SemiBold
-            )
         }
     }
 }

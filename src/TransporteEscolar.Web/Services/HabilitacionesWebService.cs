@@ -126,6 +126,30 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
     private static string NormalizarDigitos(string? texto) =>
         string.IsNullOrWhiteSpace(texto) ? string.Empty : new string(texto.Where(char.IsDigit).ToArray());
 
+    private static bool CoincideDniOCuit(string? cuitRegistro, string digitosBuscados)
+    {
+        var reg = NormalizarDigitos(cuitRegistro);
+        if (string.IsNullOrEmpty(reg) || string.IsNullOrEmpty(digitosBuscados))
+        {
+            return false;
+        }
+
+        if (reg == digitosBuscados)
+        {
+            return true;
+        }
+
+        // Si el contribuyente ingresa solo su DNI (7 u 8 dígitos), coincide con el segmento central del CUIT/CUIL (XX-DDDDDDDD-V)
+        if (reg.Length == 11 && digitosBuscados.Length is 7 or 8)
+        {
+            var dniRegistro = reg.Substring(2, 8).TrimStart('0');
+            var dniBuscado = digitosBuscados.TrimStart('0');
+            return !string.IsNullOrEmpty(dniBuscado) && dniRegistro == dniBuscado;
+        }
+
+        return false;
+    }
+
     private static bool CoincideCuit(string? cuitRegistro, string? cuitFiltro)
     {
         if (string.IsNullOrWhiteSpace(cuitFiltro))
@@ -250,7 +274,7 @@ public sealed class HabilitacionesWebService : IHabilitacionesWebService
 
         var resultado = new List<HabilitacionDetalleDto>();
         foreach (var h in ObtenerTodas()
-            .Where(x => NormalizarDigitos(x.CuitCuil) == digitos)
+            .Where(x => CoincideDniOCuit(x.CuitCuil, digitos))
             .OrderByDescending(x => x.UltimaActualizacion))
         {
             lock (h.SyncRoot)

@@ -21,10 +21,10 @@
 
         function colorPorNivel(nivel) {
             var n = normalizarTexto(nivel);
-            if (n.indexOf("inicial") !== -1) return "#d97706";
-            if (n.indexOf("secundario") !== -1) return "#059669";
+            if (n.indexOf("inicial") !== -1) return "#C27A12";
+            if (n.indexOf("secundario") !== -1) return "#1E7A4C";
             if (n.indexOf("especial") !== -1) return "#9333ea";
-            return "#0284c7";
+            return "#00699C";
         }
 
         function claseGestion(gestion) {
@@ -985,7 +985,7 @@
                                 color: "#0077b6",
                                 weight: 3,
                                 opacity: 0.92,
-                                fillColor: "#0284c7",
+                                fillColor: "#00699C",
                                 fillOpacity: 0.035
                             }
                         });
@@ -996,9 +996,9 @@
                             pane: "limitesLocalidadesPane",
                             interactive: true,
                             style: function (feat) {
-                                var fill = (feat && feat.properties && feat.properties.color) || "#0284c7";
+                                var fill = (feat && feat.properties && feat.properties.color) || "#00699C";
                                 return {
-                                    color: "#475569",
+                                    color: "#41505A",
                                     weight: 1.4,
                                     dashArray: "5 5",
                                     opacity: 0.72,
@@ -1016,7 +1016,7 @@
                                     layer.setStyle({
                                         fillOpacity: 0.14,
                                         weight: 2,
-                                        color: "#0284c7"
+                                        color: "#00699C"
                                     });
                                     layer.setTooltipContent(crearContenidoTooltipLocalidad(feat));
                                 });
@@ -1136,9 +1136,9 @@
                             pane: "barriosTradicionalesPane",
                             interactive: true,
                             style: function (feat) {
-                                var fill = (feat && feat.properties && feat.properties.color) || "#0284c7";
+                                var fill = (feat && feat.properties && feat.properties.color) || "#00699C";
                                 return {
-                                    color: "#334155",
+                                    color: "#41505A",
                                     weight: 1.3,
                                     dashArray: "4 3",
                                     opacity: 0.78,

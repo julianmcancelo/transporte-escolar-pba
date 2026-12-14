@@ -390,10 +390,10 @@
 .site-header__user-panel {
     inline-size: min(90dvw, 17.5rem);
     padding: 0;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #DCE3E8;
     border-radius: 0.875rem;
     background: #ffffff;
-    color: #0f172a;
+    color: #1B2328;
     box-shadow: 0 20px 40px -8px rgba(15, 23, 42, 0.28);
     overflow: hidden;
 }
@@ -420,8 +420,8 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.875rem 1rem;
-    background: #f8fafc;
-    border-block-end: 1px solid #e2e8f0;
+    background: #F7FAFB;
+    border-block-end: 1px solid #DCE3E8;
 }
 
 .site-header__panel-identity {
@@ -432,14 +432,14 @@
 .site-header__panel-name {
     font-size: 0.8125rem;
     font-weight: 700;
-    color: #0f172a;
+    color: #1B2328;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .site-header__panel-email {
     font-size: 0.7rem;
-    color: #475569;
+    color: #41505A;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -450,8 +450,8 @@
     padding-block: 0.1rem;
     padding-inline: 0.45rem;
     border-radius: 999px;
-    background: #e0f2fe;
-    color: #0369a1;
+    background: #E3F3FB;
+    color: #00699C;
     font-size: 0.65rem;
     font-weight: 700;
 }
@@ -470,19 +470,19 @@
     border-radius: 0.5rem;
     font-size: 0.8125rem;
     font-weight: 500;
-    color: #1e293b;
+    color: #1B2328;
     text-decoration: none;
     transition: background-color 0.12s ease;
 }
 
 .site-header__panel-item:hover {
-    background: #f1f5f9;
+    background: #F2F6F8;
 }
 
 .site-header__user-panel-footer {
     padding: 0.5rem;
-    border-block-start: 1px solid #e2e8f0;
-    background: #f8fafc;
+    border-block-start: 1px solid #DCE3E8;
+    background: #F7FAFB;
 }
 
 .site-header__logout-btn {
@@ -490,8 +490,8 @@
     padding: 0.5rem 0.75rem;
     border-radius: 0.5rem;
     border: 1px solid #fecaca;
-    background: #fef2f2;
-    color: #b91c1c;
+    background: #FDE8E8;
+    color: #8B1E1E;
     font-size: 0.8125rem;
     font-weight: 700;
     cursor: pointer;
@@ -499,7 +499,7 @@
 }
 
 .site-header__logout-btn:hover {
-    background: #fee2e2;
+    background: #FBD5D5;
 }
 
 /* Estado invitado (pantalla de login / acceso denegado) */

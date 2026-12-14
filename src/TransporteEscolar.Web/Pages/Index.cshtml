@@ -2,150 +2,190 @@
 @model TransporteEscolar.Web.Pages.IndexModel
 @{
     ViewData["Title"] = "Tablero de control";
-    var maxEtapa = Model.Resumen.Embudo.Count == 0 ? 1 : Math.Max(1, Model.Resumen.Embudo.Max(e => e.Cantidad));
+    var r = Model.Resumen;
+    var total = Math.Max(1, r.TotalHabilitaciones);
+    int Pct(int n) => (int)Math.Round(n * 100.0 / total);
+    var maxEtapa = r.Embudo.Count == 0 ? 1 : Math.Max(1, r.Embudo.Max(e => e.Cantidad));
+    var pctHabilitado = Pct(r.Habilitadas);
+    string[] dias = ["DOMINGO", "LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"];
+    string[] meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+    var hoy = DateTime.Today;
+    var fechaHoy = $"{dias[(int)hoy.DayOfWeek]} {hoy.Day} DE {meses[hoy.Month - 1]} DE {hoy.Year}";
+
+    (string Color, string Fondo) ColorEtapa(EstadoHabilitacion e) => e switch
+    {
+        EstadoHabilitacion.PRESENTADA => ("#009FE3", "#E3F3FB"),
+        EstadoHabilitacion.EN_REVISION => ("#00699C", "#E3F3FB"),
+        EstadoHabilitacion.OBSERVADA => ("#C27A12", "#FFF2DC"),
+        EstadoHabilitacion.DICTAMEN_FAVORABLE or EstadoHabilitacion.RESOLUCION_EMITIDA => ("#004A70", "#E3F3FB"),
+        EstadoHabilitacion.HABILITADA => ("#1E7A4C", "#E5F4EC"),
+        _ => ("#55616A", "#EEF2F4")
+    };
+
+    var kpis = new (string Titulo, string Valor, string Sub, int Pct, string Color, string Barra, string IconoBg, string Borde, string Icono, EstadoHabilitacion? Filtro)[]
+    {
+        ("En trámite", r.EnTramite.ToString(), $"{Pct(r.EnTramite)}% de {r.TotalHabilitaciones} expedientes", Pct(r.EnTramite), "#00699C", "#009FE3", "#E3F3FB", "#DCE3E8", "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0", null),
+        ("Observadas", r.Observadas.ToString(), "Requieren subsanación documental", Pct(r.Observadas), "#7A4200", "#C27A12", "#FFF2DC", "#DCE3E8", "M12 4l9 16H3zM12 10v4M12 17h.01", EstadoHabilitacion.OBSERVADA),
+        ("Habilitadas vigentes", r.Habilitadas.ToString(), "Autorizadas para prestar servicio", Pct(r.Habilitadas), "#1E6B44", "#1E7A4C", "#E5F4EC", "#DCE3E8", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M8 12l3 3 5-6", EstadoHabilitacion.HABILITADA),
+        ("Próximas a vencer", r.ProximasAVencer.ToString(), "En los próximos 30 días", Pct(r.ProximasAVencer), "#8B1E1E", "#C0392B", "#FDE8E8", r.ProximasAVencer > 0 ? "#F5B4B4" : "#DCE3E8", "M8 3v3M16 3v3M4 8h16M5 5h14v15H5zM12 12v3", null)
+    };
 }
 
-<section aria-labelledby="titulo-tablero" class="space-y-6">
-    <!-- Cabecera -->
-    <div class="flex flex-wrap justify-between items-end gap-4">
-        <div class="space-y-1">
-            <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#00699C]">Dirección General de Movilidad y Transporte</p>
-            <h1 id="titulo-tablero" class="text-[30px] leading-tight font-bold text-[#1B2328] tracking-tight" style="font-family: Sora, sans-serif;">
-                Tablero de control
-            </h1>
-            <p class="text-[15px] text-[#41505A]">
-                Resumen operativo de expedientes, etapas de habilitación y alertas normativas.
-            </p>
-        </div>
-        <div class="flex flex-wrap gap-2.5">
-            <a asp-page="/Habilitaciones/Index"
-               class="inline-flex items-center gap-2 min-h-[46px] px-4 rounded-xl border border-[#A9B6BE] bg-white text-[#2B3034] text-sm font-bold hover:bg-[#F2F6F8] transition">
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path></svg>
-                <span>Ver expedientes</span>
-            </a>
-            <a asp-page="/Habilitaciones/Crear"
-               class="inline-flex items-center gap-2 min-h-[46px] px-5 rounded-xl bg-[#00699C] text-white text-sm font-bold hover:brightness-110 hover:-translate-y-0.5 shadow-sm transition">
-                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
-                <span>Iniciar nueva habilitación</span>
-            </a>
-        </div>
-    </div>
-
-    <!-- Indicadores -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" role="region" aria-label="Indicadores principales">
-        <a asp-page="/Habilitaciones/Index" class="flex flex-col items-start gap-2 p-5 rounded-2xl border-2 border-[#DCE3E8] bg-white transition hover:-translate-y-0.5 hover:shadow-md">
-            <span class="flex items-center gap-2 text-[13px] font-bold text-[#41505A]"><span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-[#009FE3]"></span>En trámite</span>
-            <span class="text-[34px] leading-none font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">@Model.Resumen.EnTramite</span>
-            <span class="text-xs text-[#55616A]">De un total de @Model.Resumen.TotalHabilitaciones expedientes</span>
-        </a>
-        <a asp-page="/Habilitaciones/Index" asp-route-Estado="@EstadoHabilitacion.OBSERVADA" class="flex flex-col items-start gap-2 p-5 rounded-2xl border-2 border-[#DCE3E8] bg-white transition hover:-translate-y-0.5 hover:shadow-md">
-            <span class="flex items-center gap-2 text-[13px] font-bold text-[#41505A]"><span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-[#D98A1C]"></span>Observadas</span>
-            <span class="text-[34px] leading-none font-bold text-[#7A4200]" style="font-family: Sora, sans-serif;">@Model.Resumen.Observadas</span>
-            <span class="text-xs text-[#55616A]">Requieren subsanación documental</span>
-        </a>
-        <a asp-page="/Habilitaciones/Index" asp-route-Estado="@EstadoHabilitacion.HABILITADA" class="flex flex-col items-start gap-2 p-5 rounded-2xl border-2 border-[#DCE3E8] bg-white transition hover:-translate-y-0.5 hover:shadow-md">
-            <span class="flex items-center gap-2 text-[13px] font-bold text-[#41505A]"><span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-[#1E7A4C]"></span>Habilitadas vigentes</span>
-            <span class="text-[34px] leading-none font-bold text-[#1E6B44]" style="font-family: Sora, sans-serif;">@Model.Resumen.Habilitadas</span>
-            <span class="text-xs text-[#55616A]">Autorizadas para prestar servicio</span>
-        </a>
-        <div class="flex flex-col items-start gap-2 p-5 rounded-2xl border-2 @(Model.Resumen.ProximasAVencer > 0 ? "border-[#F5B4B4] bg-[#FFF7F7]" : "border-[#DCE3E8] bg-white")">
-            <span class="flex items-center gap-2 text-[13px] font-bold text-[#41505A]"><span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-[#C0392B]"></span>Próximas a vencer</span>
-            <span class="text-[34px] leading-none font-bold text-[#8B1E1E]" style="font-family: Sora, sans-serif;">@Model.Resumen.ProximasAVencer</span>
-            <span class="text-xs text-[#55616A]">Dentro de los próximos 30 días</span>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <!-- Embudo -->
-        <section aria-labelledby="titulo-embudo" class="lg:col-span-2 bg-white border border-[#DCE3E8] rounded-[20px] p-6">
-            <div class="flex items-center gap-2.5">
-                <span aria-hidden="true" class="w-8 h-8 rounded-lg bg-[#E3F3FB] flex items-center justify-center">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#00699C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7v6l-4 2v-8z"></path></svg>
-                </span>
-                <h2 id="titulo-embudo" class="text-lg font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Embudo de tramitación</h2>
+<section aria-labelledby="titulo-tablero" class="space-y-5">
+    <!-- Bienvenida -->
+    <div class="relative overflow-hidden rounded-[24px] bg-[#2B3034] text-white">
+        <svg aria-hidden="true" viewBox="0 0 400 400" class="pointer-events-none absolute right-[4%] -top-16 h-[340px] w-[340px]">
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M60 150l140 140 140-140" stroke="#353B40" stroke-width="44"></path>
+                <path d="M130 80l70 70 70-70" stroke="#353B40" stroke-width="44"></path>
+                <path d="M60 150l140 140 140-140" stroke="#009FE3" stroke-width="6"></path>
+            </g>
+        </svg>
+        <div class="flex h-1"><span class="flex-[3] bg-[#009FE3]"></span><span class="flex-1 bg-white"></span><span class="flex-[3] bg-[#009FE3]"></span></div>
+        <div class="relative flex flex-wrap items-end justify-between gap-5 px-7 pt-8 pb-24">
+            <div class="space-y-2">
+                <span class="inline-block rounded-md bg-[#7FD3F7] px-2.5 py-1 text-[11px] font-bold tracking-[0.1em] text-[#0B1E28]">@fechaHoy</span>
+                <h1 id="titulo-tablero" class="text-[34px] leading-tight font-bold tracking-tight" style="font-family: Sora, sans-serif;">Tablero de control</h1>
+                <p class="max-w-xl text-base text-[#D5DCE0]">
+                    Hay <strong class="text-white">@r.EnTramite @(r.EnTramite == 1 ? "expediente" : "expedientes") en trámite</strong>
+                    @if (r.ProximasAVencer > 0)
+                    {
+                        <span>y <strong class="text-[#FFB4A8]">@r.ProximasAVencer @(r.ProximasAVencer == 1 ? "habilitación vence" : "habilitaciones vencen") en los próximos 30 días</strong>.</span>
+                    }
+                    else
+                    {
+                        <span>y ninguna habilitación vence en los próximos 30 días.</span>
+                    }
+                </p>
             </div>
-            <p class="text-sm text-[#41505A] mt-1.5 mb-5">Distribución actual de expedientes por etapa.</p>
+            <div class="flex flex-wrap gap-2.5">
+                <a asp-page="/Habilitaciones/Index"
+                   class="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/45 px-5 text-sm font-bold text-white transition hover:bg-white/10">
+                    Ver expedientes
+                </a>
+                <a asp-page="/Habilitaciones/Crear"
+                   class="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#009FE3] px-5 text-sm font-bold text-[#0B1E28] transition hover:-translate-y-0.5 hover:brightness-110">
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                    Nueva habilitación
+                </a>
+            </div>
+        </div>
+    </div>
 
-            <div class="space-y-3.5 mb-6" aria-hidden="true">
-                @foreach (var etapa in Model.Resumen.Embudo)
+    <!-- Indicadores (se superponen a la bienvenida) -->
+    <div class="relative -mt-20 grid grid-cols-2 gap-3 px-3 lg:grid-cols-4 sm:px-5" role="region" aria-label="Indicadores principales">
+        @foreach (var k in kpis)
+        {
+            <a asp-page="/Habilitaciones/Index" asp-route-Estado="@k.Filtro"
+               class="flex flex-col gap-2.5 rounded-[18px] border bg-white p-5 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.25)] transition hover:-translate-y-0.5"
+               style="border-color: @k.Borde;">
+                <span class="flex items-center justify-between">
+                    <span class="text-[13px] font-bold text-[#41505A]">@k.Titulo</span>
+                    <span aria-hidden="true" class="flex h-[34px] w-[34px] items-center justify-center rounded-[10px]" style="background: @k.IconoBg;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="@k.Color" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="@k.Icono"></path></svg>
+                    </span>
+                </span>
+                <span class="text-[36px] font-bold leading-none" style="font-family: Sora, sans-serif; color: @k.Color;">@k.Valor</span>
+                <span aria-hidden="true" class="h-1.5 overflow-hidden rounded-full bg-[#EEF2F4]"><span class="block h-full rounded-full" style="width: @(Math.Max(k.Pct, 2))%; background: @k.Barra;"></span></span>
+                <span class="text-xs text-[#55616A]">@k.Sub</span>
+            </a>
+        }
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <!-- Recorrido por etapa -->
+        <section aria-labelledby="titulo-embudo" class="rounded-[20px] border border-[#DCE3E8] bg-white p-6 lg:col-span-2">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h2 id="titulo-embudo" class="text-lg font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Recorrido de los expedientes</h2>
+                    <p class="mt-1 text-sm text-[#41505A]">Cuántos hay hoy en cada etapa del trámite.</p>
+                </div>
+                <span class="rounded-lg bg-[#F2F6F8] px-2.5 py-1.5 font-mono text-[13px] font-semibold text-[#41505A]">@r.TotalHabilitaciones en total</span>
+            </div>
+            <ol class="mt-5 space-y-1">
+                @{ var paso = 0; }
+                @foreach (var etapa in r.Embudo)
                 {
-                    <div>
-                        <div class="flex justify-between text-[13px] font-semibold text-[#1B2328] mb-1.5">
-                            <span>@etapa.Etiqueta</span>
-                            <span class="text-[#41505A]"><strong class="text-[#1B2328]">@etapa.Cantidad</strong> · @etapa.Porcentaje%</span>
-                        </div>
-                        <div class="w-full bg-[#EEF2F4] rounded-full h-2.5 overflow-hidden">
-                            <div class="bg-[#00699C] h-2.5 rounded-full" style="width: @(Math.Max(etapa.Cantidad * 100 / maxEtapa, 3))%"></div>
-                        </div>
-                    </div>
+                    paso++;
+                    var (color, fondo) = ColorEtapa(etapa.Estado);
+                    <li class="grid grid-cols-[28px_minmax(0,150px)_minmax(0,1fr)_72px] items-center gap-3 py-2">
+                        <span aria-hidden="true" class="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold" style="background: @fondo; color: @color;">@paso</span>
+                        <span class="truncate text-sm font-semibold text-[#1B2328]">@etapa.Etiqueta</span>
+                        <span aria-hidden="true" class="h-3 overflow-hidden rounded-full bg-[#EEF2F4]"><span class="block h-full rounded-full" style="width: @(Math.Max(etapa.Cantidad * 100 / maxEtapa, 2))%; background: @color;"></span></span>
+                        <span class="text-right text-sm"><strong style="font-family: Sora, sans-serif;">@etapa.Cantidad</strong> <span class="text-xs text-[#55616A]">@etapa.Porcentaje%</span></span>
+                    </li>
+                }
+            </ol>
+        </section>
+
+        <!-- Padrón vigente + alertas -->
+        <section aria-labelledby="titulo-padron" class="flex flex-col gap-4 rounded-[20px] border border-[#DCE3E8] bg-white p-6">
+            <h2 id="titulo-padron" class="text-lg font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Padrón vigente</h2>
+            <div class="flex items-center gap-5">
+                <svg role="img" aria-label="@pctHabilitado% del padrón está habilitado" width="120" height="120" viewBox="0 0 36 36" class="flex-none">
+                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="#EEF2F4" stroke-width="3.6"></circle>
+                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="#1E7A4C" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="@pctHabilitado 100" transform="rotate(-90 18 18)"></circle>
+                    <text x="18" y="19.5" text-anchor="middle" font-family="Sora, sans-serif" font-size="8" font-weight="700" fill="#1B2328">@pctHabilitado%</text>
+                    <text x="18" y="25" text-anchor="middle" font-family="Figtree, sans-serif" font-size="3.2" fill="#55616A">habilitado</text>
+                </svg>
+                <ul class="space-y-2.5 text-sm text-[#1B2328]">
+                    <li class="flex items-center gap-2"><span aria-hidden="true" class="h-2.5 w-2.5 rounded-[3px] bg-[#1E7A4C]"></span><strong>@r.Habilitadas</strong> habilitadas</li>
+                    <li class="flex items-center gap-2"><span aria-hidden="true" class="h-2.5 w-2.5 rounded-[3px] bg-[#00699C]"></span><strong>@r.EnTramite</strong> en trámite</li>
+                    <li class="flex items-center gap-2"><span aria-hidden="true" class="h-2.5 w-2.5 rounded-[3px] bg-[#C27A12]"></span><strong>@r.Observadas</strong> observadas</li>
+                </ul>
+            </div>
+
+            <div class="flex flex-col gap-2.5 border-t border-[#DCE3E8] pt-4">
+                <h3 class="text-xs font-bold uppercase tracking-[0.08em] text-[#41505A]">Alertas (@r.Alertas.Count)</h3>
+                @if (r.Alertas.Count == 0)
+                {
+                    <p class="flex items-center gap-2.5 rounded-xl border border-[#8FD0AC] bg-[#E5F4EC] p-3.5 text-sm font-semibold text-[#1E6B44]">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12l3 3 5-6"></path></svg>
+                        No hay alertas activas.
+                    </p>
+                }
+                else
+                {
+                    <ul class="space-y-2.5">
+                        @foreach (var alerta in r.Alertas)
+                        {
+                            <li class="rounded-xl border border-[#F0C27A] bg-[#FFF8EC] p-3.5">
+                                <p class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#7A4200]"><span aria-hidden="true" class="h-2 w-2 rounded-full bg-[#C27A12]"></span>@alerta.Nivel</p>
+                                <p class="mt-1 text-sm font-bold text-[#1B2328]">@alerta.Titulo</p>
+                                <p class="mt-0.5 text-[13px] text-[#41505A]">@alerta.Descripcion</p>
+                                @if (!string.IsNullOrEmpty(alerta.HabilitacionId))
+                                {
+                                    <a asp-page="/Habilitaciones/Detalle" asp-route-id="@alerta.HabilitacionId"
+                                       class="mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-[#00699C] hover:text-[#004A70]">Ver expediente →</a>
+                                }
+                            </li>
+                        }
+                    </ul>
                 }
             </div>
-
-            <div class="overflow-x-auto rounded-xl border border-[#DCE3E8]">
-                <table class="min-w-full text-sm">
-                    <caption class="sr-only">Detalle numérico del embudo de tramitación por estado</caption>
-                    <thead class="bg-[#F7FAFB] text-[#41505A]">
-                        <tr>
-                            <th scope="col" class="text-left text-xs font-bold uppercase tracking-wide px-4 py-2.5">Etapa</th>
-                            <th scope="col" class="text-right text-xs font-bold uppercase tracking-wide px-4 py-2.5">Expedientes</th>
-                            <th scope="col" class="text-right text-xs font-bold uppercase tracking-wide px-4 py-2.5">Proporción</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-[#DCE3E8]">
-                        @foreach (var etapa in Model.Resumen.Embudo)
-                        {
-                            <tr>
-                                <th scope="row" class="text-left font-semibold text-[#1B2328] px-4 py-2.5">@etapa.Etiqueta</th>
-                                <td class="text-right font-mono text-[#1B2328] px-4 py-2.5">@etapa.Cantidad</td>
-                                <td class="text-right font-mono text-[#41505A] px-4 py-2.5">@etapa.Porcentaje%</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- Alertas -->
-        <section aria-labelledby="titulo-alertas" class="bg-white border border-[#DCE3E8] rounded-[20px] p-6">
-            <div class="flex items-center gap-2.5">
-                <span aria-hidden="true" class="w-8 h-8 rounded-lg bg-[#FFF2DC] flex items-center justify-center">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7A4200" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"></path><path d="M12 10v4M12 17h.01"></path></svg>
-                </span>
-                <h2 id="titulo-alertas" class="text-lg font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Alertas operativas</h2>
-            </div>
-            <p class="text-sm text-[#41505A] mt-1.5 mb-5">Situaciones que requieren seguimiento.</p>
-
-            @if (Model.Resumen.Alertas.Count == 0)
-            {
-                <div class="flex items-center gap-3 rounded-xl border border-[#8FD0AC] bg-[#E5F4EC] p-4">
-                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E6B44" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12l3 3 5-6"></path></svg>
-                    <p class="text-sm font-semibold text-[#1E6B44]">No hay alertas activas en este momento.</p>
-                </div>
-            }
-            else
-            {
-                <ul class="space-y-3">
-                    @foreach (var alerta in Model.Resumen.Alertas)
-                    {
-                        <li class="rounded-xl border border-[#F0C27A] bg-[#FFF8EC] p-4">
-                            <p class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#7A4200]">
-                                <span aria-hidden="true" class="w-2 h-2 rounded-full bg-[#C27A12]"></span>@alerta.Nivel
-                            </p>
-                            <p class="text-sm font-bold text-[#1B2328] mt-1">@alerta.Titulo</p>
-                            <p class="text-[13px] text-[#41505A] mt-1">@alerta.Descripcion</p>
-                            @if (!string.IsNullOrEmpty(alerta.HabilitacionId))
-                            {
-                                <a asp-page="/Habilitaciones/Detalle"
-                                   asp-route-id="@alerta.HabilitacionId"
-                                   class="inline-flex items-center gap-1 mt-2.5 text-[13px] font-bold text-[#00699C] hover:text-[#004A70]">
-                                    Ver expediente
-                                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-                                </a>
-                            }
-                        </li>
-                    }
-                </ul>
-            }
         </section>
     </div>
+
+    <!-- Accesos rápidos -->
+    <nav aria-label="Accesos rápidos" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        @foreach (var (pagina, titulo, sub, icono) in new[]
+        {
+            ("/Habilitaciones/Crear", "Nueva habilitación", "Iniciar un expediente", "M12 5v14M5 12h14"),
+            ("/Personas/Index", "Personas", "Titulares, conductores y celadores", "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"),
+            ("/Vehiculos/Index", "Vehículos", "Flota, VTV y pólizas", "M4 3h16v14H4zM4 11h16M8 21v-4M16 21v-4"),
+            ("/Colegios/Index", "Colegios", "Establecimientos del partido", "M3 10l9-6 9 6M5 10v10h14V10M10 20v-5h4v5")
+        })
+        {
+            <a asp-page="@pagina" class="flex items-center gap-3.5 rounded-2xl border border-[#DCE3E8] bg-white px-4 py-4 transition hover:-translate-y-0.5 hover:shadow-md">
+                <span aria-hidden="true" class="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#E3F3FB]">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00699C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="@icono"></path></svg>
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-[15px] font-bold text-[#1B2328]">@titulo</span>
+                    <span class="block text-xs text-[#55616A]">@sub</span>
+                </span>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00699C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+            </a>
+        }
+    </nav>
 </section>

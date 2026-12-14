@@ -85,7 +85,7 @@ public sealed class HeaderViewComponent(IHabilitacionesWebService habilitaciones
 
                 if (ServicioAutorizacion.TienePermiso(UserClaimsPrincipal, PermisosSistema.ExpedientesCrear))
                 {
-                    items.Add(new("/Habilitaciones/Crear", "+ Nueva solicitud", "nueva",
+                    items.Add(new("/Habilitaciones/Crear", "Nueva solicitud", "nueva",
                         EsRuta("/Habilitaciones/Crear"), IsPrimaryCta: true));
                 }
 

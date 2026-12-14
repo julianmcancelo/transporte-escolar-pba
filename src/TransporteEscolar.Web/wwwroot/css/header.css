@@ -752,3 +752,230 @@
 .site-header__logout-btn:hover {
     background: #FBD5D5;
 }
+
+/* ==========================================================================
+   Encabezado 2026 · menú tipo "dock", cuenta y paneles
+   ========================================================================== */
+
+/* Menú en línea (pantalla ancha): una cápsula que agrupa las secciones */
+.site-header.is-wide .site-header__menu {
+    gap: 2px;
+    padding: 4px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.site-header.is-wide .site-header__link {
+    min-block-size: 2.375rem;
+    padding-inline: 0.8rem;
+    border-radius: 10px;
+}
+
+.site-header.is-wide .site-header__link .site-header__icon {
+    color: #8FA0A9;
+    transition: color 0.15s ease;
+}
+
+.site-header.is-wide .site-header__link:hover .site-header__icon {
+    color: #FFFFFF;
+}
+
+.site-header.is-wide .site-header__link[aria-current="page"] {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.08) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px -6px rgba(0, 0, 0, 0.6);
+}
+
+.site-header.is-wide .site-header__link[aria-current="page"] .site-header__icon {
+    color: #7FD3F7;
+}
+
+.site-header.is-wide .site-header__link[aria-current="page"]::after {
+    inset-inline: 14px;
+    inset-block-end: 3px;
+    block-size: 2px;
+}
+
+.site-header.is-wide .site-header__link--cta {
+    margin-inline-start: 6px;
+    min-block-size: 2.375rem;
+    border-radius: 10px;
+}
+
+.site-header.is-wide .site-header__link--cta .site-header__icon {
+    color: #0B1E28;
+}
+
+/* Botón "Menú" (pantalla angosta) */
+.site-header__menu-btn {
+    min-block-size: 2.5rem;
+    padding-inline: 0.9rem;
+    border-radius: 10px;
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.site-header__menu-btn[aria-expanded="true"] {
+    background: rgba(0, 159, 227, 0.18);
+    border-color: rgba(0, 159, 227, 0.6);
+}
+
+/* Menú desplegable (pantalla angosta): hoja con íconos en cuadro */
+.site-header:not(.is-wide) .site-header__menu {
+    padding: 0.5rem;
+    border-radius: 16px;
+    border-color: rgba(255, 255, 255, 0.1);
+    background: linear-gradient(180deg, #30363A 0%, #2B3034 100%);
+    box-shadow: 0 24px 48px -12px rgba(2, 6, 23, 0.65);
+}
+
+.site-header:not(.is-wide) .site-header__link {
+    min-block-size: 2.875rem;
+    gap: 0.75rem;
+    border-radius: 10px;
+}
+
+.site-header:not(.is-wide) .site-header__link .site-header__icon {
+    box-sizing: border-box;
+    inline-size: 2rem;
+    block-size: 2rem;
+    padding: 0.45rem;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #B9C3C9;
+}
+
+.site-header:not(.is-wide) .site-header__link[aria-current="page"] {
+    background: rgba(0, 159, 227, 0.14);
+    box-shadow: inset 3px 0 0 #009FE3;
+}
+
+.site-header:not(.is-wide) .site-header__link[aria-current="page"] .site-header__icon {
+    background: #009FE3;
+    color: #0B1E28;
+}
+
+.site-header:not(.is-wide) .site-header__link--cta {
+    margin-block-start: 0.25rem;
+    justify-content: center;
+}
+
+.site-header:not(.is-wide) .site-header__link--cta .site-header__icon {
+    background: rgba(11, 30, 40, 0.15);
+    color: #0B1E28;
+}
+
+.site-header__badge {
+    margin-inline-start: auto;
+}
+
+.site-header.is-wide .site-header__badge {
+    margin-inline-start: 0.15rem;
+}
+
+/* Cuenta: botón tipo cápsula */
+.site-header__account {
+    border-inline-start: 0;
+    padding-inline-start: 0.25rem;
+}
+
+.site-header__user-btn {
+    gap: 0.6rem;
+    padding: 0.25rem 0.65rem 0.25rem 0.25rem;
+    min-block-size: 2.75rem;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.site-header__user-btn:hover,
+.site-header__user-btn[aria-expanded="true"] {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.site-header__avatar {
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    font-weight: 800;
+    font-size: 0.8125rem;
+}
+
+.site-header__user-name {
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.site-header__user-role {
+    color: #9FB0B9;
+}
+
+/* Panel de usuario: tarjeta con cabecera carbón */
+.site-header__user-panel {
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid #DCE3E8;
+    box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.35);
+    padding: 0;
+}
+
+.site-header__user-panel-head {
+    position: relative;
+    background: linear-gradient(118deg, #262A2D 0%, #2B3034 50%, #353B40 100%);
+    color: #FFFFFF;
+    border-block-end: 3px solid #009FE3;
+}
+
+.site-header__user-panel-head .site-header__avatar--lg {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16);
+}
+
+.site-header__panel-name {
+    color: #FFFFFF;
+}
+
+.site-header__panel-email {
+    color: #B9C3C9;
+}
+
+.site-header__role-pill {
+    background: rgba(0, 159, 227, 0.2);
+    color: #7FD3F7;
+    border: 1px solid rgba(127, 211, 247, 0.35);
+}
+
+.site-header__panel-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.75rem;
+    color: #1B2328;
+    font-weight: 600;
+}
+
+.site-header__panel-item::after {
+    content: "";
+    margin-inline-start: auto;
+    inline-size: 0.45rem;
+    block-size: 0.45rem;
+    border-inline-end: 2px solid #A9B6BE;
+    border-block-end: 2px solid #A9B6BE;
+    transform: rotate(-45deg);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.site-header__panel-item:hover {
+    color: #00699C;
+}
+
+.site-header__panel-item:hover::after {
+    border-color: #00699C;
+    transform: translateX(2px) rotate(-45deg);
+}
+
+.site-header__logout-btn {
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    border: 1px solid #F5B4B4;
+    font-weight: 700;
+}

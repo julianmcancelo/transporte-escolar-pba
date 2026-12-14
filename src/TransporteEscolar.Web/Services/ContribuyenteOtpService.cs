@@ -16,6 +16,7 @@ public sealed record OtpRegistro(
 
 public interface IContribuyenteOtpService
 {
+    bool EstaEnCooldown(string cuitOriginal);
     string GenerarYGuardar(string cuitOriginal, string titularNombre, string partido);
     (bool Valido, OtpRegistro? Registro, string? Error) ValidarYConsumir(string cuitOriginal, string codigoIngresado);
     string EnmascararCorreo(string correo);
@@ -26,8 +27,19 @@ public sealed class ContribuyenteOtpService(ITransporteDynamoStore? dynamoStore 
     private const string PkOtp = "OTP";
     private const int MaxIntentos = 5;
     private static readonly TimeSpan Vigencia = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan CooldownReenvio = TimeSpan.FromSeconds(60);
 
     private readonly ConcurrentDictionary<string, OtpRegistro> _memoria = new(StringComparer.Ordinal);
+
+    public bool EstaEnCooldown(string cuitOriginal)
+    {
+        var digitos = SoloDigitos(cuitOriginal);
+        if (string.IsNullOrWhiteSpace(digitos)) return false;
+        var existente = Obtener(digitos);
+        if (existente is null || existente.ExpiraUtc <= DateTimeOffset.UtcNow) return false;
+        var creadoUtc = existente.ExpiraUtc - Vigencia;
+        return DateTimeOffset.UtcNow - creadoUtc < CooldownReenvio;
+    }
 
     public string GenerarYGuardar(string cuitOriginal, string titularNombre, string partido)
     {

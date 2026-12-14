@@ -137,6 +137,17 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 
+var publicBaseHost = builder.Configuration["PUBLIC_BASE_HOST"]?.Trim();
+if (!string.IsNullOrWhiteSpace(publicBaseHost))
+{
+    app.Use(async (context, next) =>
+    {
+        context.Request.Host = new HostString(publicBaseHost);
+        context.Request.Scheme = "https";
+        await next();
+    });
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");

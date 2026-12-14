@@ -157,15 +157,43 @@ public sealed class IndexModel : PageModel
         return RedirectToPage();
     }
 
-    public IActionResult OnPostImportarMasivo(string? textoMasivo)
+    public IActionResult OnGetDescargarPlantillaCsv()
+    {
+        if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronVer)) return Forbid();
+
+        var contenido = string.Join("\r\n",
+        [
+            "Nombre Apellido;DNI;Correo;Teléfono;Domicilio;Licencia",
+            "Marcelo Andrés Pérez;35230531;marcelo.perez@correo.com;1142292500;Av. Hipólito Yrigoyen 3863;D2",
+            "Laura Beatriz Gómez;30123456;laura.gomez@correo.com;1155551234;9 de Julio 1200;"
+        ]);
+        var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(contenido)).ToArray();
+        return File(bytes, "text/csv; charset=utf-8", "plantilla-padron-personas.csv");
+    }
+
+    public IActionResult OnPostImportarMasivo(string? textoMasivo, IFormFile? archivoCsv)
     {
         if (!ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronEditar)) return Forbid();
         var partidoEfectivo = ServicioAutorizacion.ObtenerPartidoEfectivo(User);
         var partido = string.IsNullOrWhiteSpace(partidoEfectivo) ? "Lanús" : partidoEfectivo;
 
+        if (archivoCsv is { Length: > 0 })
+        {
+            if (archivoCsv.Length > 2 * 1024 * 1024)
+            {
+                MensajeError = "El archivo CSV supera el máximo permitido (2 MB).";
+                return RedirectToPage();
+            }
+            using var reader = new StreamReader(archivoCsv.OpenReadStream(), System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            var contenidoArchivo = reader.ReadToEnd();
+            textoMasivo = string.IsNullOrWhiteSpace(textoMasivo)
+                ? contenidoArchivo
+                : textoMasivo + "\n" + contenidoArchivo;
+        }
+
         if (string.IsNullOrWhiteSpace(textoMasivo))
         {
-            MensajeError = "Pegá al menos una fila con datos (Nombre; DNI; Correo; Teléfono; Domicilio; Licencia).";
+            MensajeError = "Subí un archivo CSV o pegá al menos una fila con datos (Nombre; DNI; Correo; Teléfono; Domicilio; Licencia).";
             return RedirectToPage();
         }
 

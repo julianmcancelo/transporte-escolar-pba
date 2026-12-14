@@ -112,14 +112,22 @@
         <!-- Carga masiva (Excel / CSV) -->
         <details class="bg-white rounded-[20px] border border-[#DCE3E8] p-5">
             <summary class="cursor-pointer font-bold text-sm text-[#00699C] select-none">
-                📋 Carga masiva (pegar varias personas desde Excel o CSV)
+                📋 Carga masiva (descargar plantilla Excel/CSV o pegar varias personas)
             </summary>
-            <form method="post" asp-page-handler="ImportarMasivo" class="mt-4 space-y-3">
-                <p class="text-xs text-[#55616A]">
-                    Pegá una persona por línea (copiado directo desde Excel o separado por <code>;</code>):
-                    <strong>Nombre Apellido ; DNI ; Correo ; Teléfono ; Domicilio ; Licencia</strong>
-                </p>
-                <textarea name="textoMasivo" rows="4" placeholder="Marcelo Pérez; 35230531; marcelo@correo.com; 1142292500; Av. Yrigoyen 3863; D2&#10;Laura Gómez; 30123456; laura@correo.com; 1155551234; 9 de Julio 1200;" class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-[#C5D0D6]"></textarea>
+            <form method="post" asp-page-handler="ImportarMasivo" enctype="multipart/form-data" class="mt-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs text-[#55616A]">
+                        Columnas: <strong>Nombre Apellido ; DNI ; Correo ; Teléfono ; Domicilio ; Licencia</strong> (el CUIT/CUIL se calcula automáticamente).
+                    </p>
+                    <a asp-page-handler="DescargarPlantillaCsv" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#00699C] text-[#00699C] hover:bg-[#E3F3FB] text-xs font-bold">
+                        ⬇ Descargar plantilla de muestra (.csv para Excel)
+                    </a>
+                </div>
+                <div>
+                    <label for="archivoCsv" class="block text-xs font-semibold text-[#41505A] mb-1">Subir archivo CSV completado (opcional)</label>
+                    <input id="archivoCsv" name="archivoCsv" type="file" accept=".csv,.txt,text/csv" class="text-xs text-[#41505A]" />
+                </div>
+                <textarea name="textoMasivo" rows="4" placeholder="O pegá las filas directo acá (copiadas desde Excel o separadas por ;)&#10;Marcelo Pérez; 35230531; marcelo@correo.com; 1142292500; Av. Yrigoyen 3863; D2" class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-[#C5D0D6]"></textarea>
                 <div class="flex justify-end">
                     <button type="submit" class="px-4 py-2 rounded-lg bg-[#1E7A4C] hover:bg-[#165c39] text-white text-xs font-bold">
                         Importar personas al padrón

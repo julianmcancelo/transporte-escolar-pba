@@ -72,6 +72,33 @@
         </div>
     </div>
 
+    <!-- Estado de emisión -->
+    @if (ev.RequisitosFaltantes == 0)
+    {
+        <div role="status" class="cred-estado cred-estado--ok np">
+            <span aria-hidden="true" class="cred-estado__icono">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
+            </span>
+            <span class="cred-estado__texto"><strong>Lista para imprimir.</strong> Cumple todos los requisitos de emisión.</span>
+            <a asp-page="/Verificar" asp-route-codigo="@ev.CodigoVerificacion" target="_blank" rel="noopener noreferrer" class="cred-estado__link">
+                Verificar <span class="cred-mono">@ev.CodigoVerificacion</span> &rarr;
+            </a>
+        </div>
+    }
+    else
+    {
+        <div role="status" class="cred-estado cred-estado--warn np">
+            <span aria-hidden="true" class="cred-estado__icono">!</span>
+            <span class="cred-estado__texto">
+                <strong>Falta para emitir:</strong>
+                @(string.Join(" · ", ev.Requisitos.Where(r => !r.Cumplido).Select(r => r.Nombre))).
+                Se imprime con la marca «Vista previa · sin validez».
+            </span>
+            <a asp-page="/Habilitaciones/Detalle" asp-route-id="@h.Id" asp-route-tab="@ev.TabCompletarExpediente" class="cred-estado__link">
+                Completar en el expediente &rarr;
+            </a>
+        </div>
+    }
     <div class="cred-layout">
         <!-- Columna de la tarjeta CR80 -->
         <div class="cred-col-tarjeta">
@@ -303,63 +330,5 @@
             </button>
         </div>
 
-        <!-- Panel lateral -->
-        <aside class="cred-sidebar np">
-            <section aria-labelledby="t-emision" class="cred-panel-card">
-                <div class="cred-panel-card__head">
-                    <h2 id="t-emision" class="cred-panel-card__title">Requisitos para emitir</h2>
-                    <p class="cred-panel-card__resumen @(ev.RequisitosFaltantes == 0 ? "is-ok" : "is-warn")">
-                        @ev.PanelResumenTexto
-                    </p>
-                </div>
-
-                <ul class="cred-req-list">
-                    @foreach (var req in ev.Requisitos)
-                    {
-                        <li class="cred-req-item">
-                            @if (req.Cumplido)
-                            {
-                                <span aria-hidden="true" class="cred-req-icon cred-req-icon--ok">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M5 12l5 5 9-10" />
-                                    </svg>
-                                </span>
-                            }
-                            else
-                            {
-                                <span aria-hidden="true" class="cred-req-icon cred-req-icon--warn"></span>
-                            }
-                            <span class="cred-req-nombre">
-                                @req.Nombre
-                                <span class="sr-only">@(req.Cumplido ? ": cumplido" : ": falta")</span>
-                            </span>
-                            <span class="cred-req-det @(req.Cumplido ? "is-ok" : "is-warn")">@req.Detalle</span>
-                        </li>
-                    }
-                </ul>
-
-                <a asp-page="/Habilitaciones/Detalle"
-                   asp-route-id="@h.Id"
-                   asp-route-tab="@ev.TabCompletarExpediente"
-                   class="cred-panel-btn">
-                    Completar en el expediente &rarr;
-                </a>
-            </section>
-
-            <section aria-labelledby="t-imp" class="cred-panel-card">
-                <h2 id="t-imp" class="cred-panel-card__title">Impresión</h2>
-                <p class="cred-panel-card__texto">
-                    Se imprimen frente y dorso, uno debajo del otro, a 16 cm de ancho, listos para recortar y plastificar.
-                    Mientras no esté habilitada, sale con la marca «Vista previa · sin validez».
-                </p>
-                <a asp-page="/Verificar"
-                   asp-route-codigo="@ev.CodigoVerificacion"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   class="cred-verify-link">
-                    Verificar código públicamente &rarr;
-                </a>
-            </section>
-        </aside>
     </div>
 </div>

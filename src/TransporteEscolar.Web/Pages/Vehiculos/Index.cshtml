@@ -1,52 +1,75 @@
 @page
 @model TransporteEscolar.Web.Pages.Vehiculos.IndexModel
+@using TransporteEscolar.Web.Models
+@using TransporteEscolar.Web.Security
 @using TransporteEscolar.Web.Services
 @{
     ViewData["Title"] = "Padrón de Vehículos";
     var anioActual = DateTime.Today.Year;
     var hoy = DateOnly.FromDateTime(DateTime.Today);
+    var puedeEditar = ServicioAutorizacion.TienePermiso(User, PermisosSistema.PadronEditar);
 }
 
 <section class="space-y-6">
-    <div>
-        <h1 class="text-[30px] leading-tight font-bold tracking-tight text-[#1B2328]" style="font-family: Sora, sans-serif;">Padrón de Vehículos (Flota)</h1>
-        <p class="text-sm text-[#41505A] mt-1">Registro detallado de unidades con chasis, motor, póliza, VTV y desinfección.</p>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="text-xs font-medium text-[#55616A] mb-1">Padrón / Flota</p>
+            <h1 class="text-[30px] leading-tight font-bold tracking-tight text-[#1B2328]" style="font-family: Sora, sans-serif;">Padrón de Vehículos (Flota)</h1>
+            <p class="text-sm text-[#41505A] mt-1">Registro detallado de unidades con año de inscripción inicial, chasis, motor, póliza, VTV y desinfección.</p>
+        </div>
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E3F3FB] text-[#00699C] text-xs font-bold">
+            @Model.Vehiculos.Count unidad(es) en flota
+        </span>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Model.MensajeExito))
     {
-        <div role="status" class="rounded-xl border border-[#8FD0AC] bg-[#E5F4EC] p-4 text-sm text-[#1E6B44]">@Model.MensajeExito</div>
+        <div role="status" class="rounded-xl border border-[#8FD0AC] bg-[#E5F4EC] p-4 text-sm font-medium text-[#1E6B44]">@Model.MensajeExito</div>
     }
     @if (!string.IsNullOrWhiteSpace(Model.MensajeError))
     {
-        <div role="alert" class="rounded-xl border border-[#F5B4B4] bg-[#FDE8E8] p-4 text-sm text-[#8B1E1E]">@Model.MensajeError</div>
+        <div role="alert" class="rounded-xl border border-[#F5B4B4] bg-[#FDE8E8] p-4 text-sm font-medium text-[#8B1E1E]">@Model.MensajeError</div>
     }
 
-    @if (User.IsInRole(RolesSistema.Administrador))
+    @if (puedeEditar)
     {
         <form method="post" asp-page-handler="Crear" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <div class="lg:col-span-2 space-y-5">
+                <div asp-validation-summary="ModelOnly" class="rounded-xl border border-[#F5B4B4] bg-[#FDE8E8] p-4 text-sm text-[#8B1E1E] empty:hidden"></div>
+
                 <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
                         <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">1</span>
-                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Identificación de la unidad</h3>
+                        <h2 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Identificación de la unidad</h2>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div>
-                            <label asp-for="Alta.Dominio" class="block text-xs font-semibold text-[#41505A] mb-1">Dominio</label>
-                            <input asp-for="Alta.Dominio" data-formato="dominio" placeholder="AA123BB" class="w-full px-3 py-2 text-sm font-mono uppercase" required />
+                            <label asp-for="Alta.Dominio" class="block text-xs font-semibold text-[#41505A] mb-1">
+                                Dominio <span id="veh-patente-badge" class="text-[11px] font-semibold text-[#00699C]"></span>
+                            </label>
+                            <input asp-for="Alta.Dominio" id="veh-dominio" data-formato="dominio" placeholder="AA123BB" class="w-full px-3 py-2 text-sm font-mono uppercase" required />
+                            <span asp-validation-for="Alta.Dominio" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
                             <label asp-for="Alta.Marca" class="block text-xs font-semibold text-[#41505A] mb-1">Marca</label>
-                            <input asp-for="Alta.Marca" placeholder="Mercedes-Benz" class="w-full px-3 py-2 text-sm" required />
+                            <input asp-for="Alta.Marca" list="veh-marcas-list" placeholder="Mercedes-Benz" class="w-full px-3 py-2 text-sm" required />
+                            <datalist id="veh-marcas-list">
+                                @foreach (var marca in CatalogoVehiculos.Marcas)
+                                {
+                                    <option value="@marca"></option>
+                                }
+                            </datalist>
+                            <span asp-validation-for="Alta.Marca" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
-                            <label asp-for="Alta.Modelo" class="block text-xs font-semibold text-[#41505A] mb-1">Modelo</label>
-                            <input asp-for="Alta.Modelo" placeholder="Sprinter 415" class="w-full px-3 py-2 text-sm" required />
+                            <label asp-for="Alta.Modelo" class="block text-xs font-semibold text-[#41505A] mb-1">Modelo / Versión</label>
+                            <input asp-for="Alta.Modelo" placeholder="Sprinter 515 CDI" class="w-full px-3 py-2 text-sm" required />
+                            <span asp-validation-for="Alta.Modelo" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
-                            <label asp-for="Alta.AnioInscripcion" class="block text-xs font-semibold text-[#41505A] mb-1">Año inscripción</label>
-                            <input asp-for="Alta.AnioInscripcion" type="number" class="w-full px-3 py-2 text-sm" required />
+                            <label asp-for="Alta.AnioInscripcion" class="block text-xs font-semibold text-[#41505A] mb-1">Año inscripción inicial</label>
+                            <input asp-for="Alta.AnioInscripcion" id="veh-anio" type="number" min="1950" max="@(anioActual + 1)" class="w-full px-3 py-2 text-sm" required />
+                            <span id="veh-antig-badge" class="block mt-1 text-[11px] font-semibold text-[#00699C]"></span>
                         </div>
                     </div>
                 </div>
@@ -54,20 +77,21 @@
                 <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
                         <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">2</span>
-                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Chasis, motor y capacidad</h3>
+                        <h2 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">Chasis, motor y capacidad</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label asp-for="Alta.NumeroChasis" class="block text-xs font-semibold text-[#41505A] mb-1">N° Chasis</label>
-                            <input asp-for="Alta.NumeroChasis" class="w-full px-3 py-2 text-sm font-mono" />
+                            <input asp-for="Alta.NumeroChasis" placeholder="Ej.: 8AC906657ME123456" class="w-full px-3 py-2 text-sm font-mono uppercase" />
                         </div>
                         <div>
                             <label asp-for="Alta.NumeroMotor" class="block text-xs font-semibold text-[#41505A] mb-1">N° Motor</label>
-                            <input asp-for="Alta.NumeroMotor" class="w-full px-3 py-2 text-sm font-mono" />
+                            <input asp-for="Alta.NumeroMotor" placeholder="Ej.: 65195532145678" class="w-full px-3 py-2 text-sm font-mono uppercase" />
                         </div>
                         <div>
-                            <label asp-for="Alta.CapacidadAsientos" class="block text-xs font-semibold text-[#41505A] mb-1">Asientos</label>
-                            <input asp-for="Alta.CapacidadAsientos" type="number" min="1" class="w-full px-3 py-2 text-sm" required />
+                            <label asp-for="Alta.CapacidadAsientos" class="block text-xs font-semibold text-[#41505A] mb-1">Capacidad de asientos</label>
+                            <input asp-for="Alta.CapacidadAsientos" type="number" min="1" max="100" placeholder="Ej.: 19" class="w-full px-3 py-2 text-sm" required />
+                            <span asp-validation-for="Alta.CapacidadAsientos" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                     </div>
                 </div>
@@ -75,7 +99,7 @@
                 <div class="bg-white rounded-[20px] border border-[#DCE3E8] p-6 space-y-4 card-elevada">
                     <div class="flex items-center gap-3">
                         <span class="w-7 h-7 rounded-lg bg-[#E3F3FB] text-[#00699C] font-bold text-xs flex items-center justify-center">3</span>
-                        <h3 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">VTV, seguro y desinfección</h3>
+                        <h2 class="text-base font-bold text-[#1B2328]" style="font-family: Sora, sans-serif;">VTV, seguro y desinfección</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
@@ -84,11 +108,11 @@
                         </div>
                         <div>
                             <label asp-for="Alta.CompaniaSeguro" class="block text-xs font-semibold text-[#41505A] mb-1">Aseguradora</label>
-                            <input asp-for="Alta.CompaniaSeguro" class="w-full px-3 py-2 text-sm" />
+                            <input asp-for="Alta.CompaniaSeguro" placeholder="Ej.: Federación Patronal" class="w-full px-3 py-2 text-sm" />
                         </div>
                         <div>
                             <label asp-for="Alta.NumeroPoliza" class="block text-xs font-semibold text-[#41505A] mb-1">N° Póliza</label>
-                            <input asp-for="Alta.NumeroPoliza" class="w-full px-3 py-2 text-sm font-mono" />
+                            <input asp-for="Alta.NumeroPoliza" placeholder="Ej.: POL-2026-00981" class="w-full px-3 py-2 text-sm font-mono" />
                         </div>
                         <div>
                             <label asp-for="Alta.VencimientoPoliza" class="block text-xs font-semibold text-[#41505A] mb-1">Vencimiento Póliza</label>
@@ -98,6 +122,10 @@
                             <label asp-for="Alta.VencimientoDesinfeccion" class="block text-xs font-semibold text-[#41505A] mb-1">Venc. Desinfección</label>
                             <input asp-for="Alta.VencimientoDesinfeccion" type="date" class="w-full px-3 py-2 text-sm" />
                         </div>
+                        <label class="flex items-center gap-2.5 p-3 rounded-xl border border-[#DCE3E8] bg-[#F7FAFB] cursor-pointer self-end">
+                            <input asp-for="Alta.EsRenovacionComunal" type="checkbox" class="h-4 w-4 rounded text-[#009FE3]" />
+                            <span class="text-xs font-semibold text-[#1B2328]">Es renovación comunal</span>
+                        </label>
                     </div>
                 </div>
 
@@ -105,7 +133,7 @@
                     <button type="reset" class="px-4 py-2.5 rounded-lg border border-[#DCE3E8] bg-white text-sm font-medium text-[#41505A] hover:bg-[#F7FAFB]">
                         Limpiar
                     </button>
-                    <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#0077B6] hover:bg-[#005f92] text-white text-sm font-semibold shadow-sm">
+                    <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#00699C] hover:bg-[#004A70] text-white text-sm font-semibold shadow-sm">
                         Registrar vehículo
                     </button>
                 </div>
@@ -113,28 +141,42 @@
 
             <aside class="space-y-5 lg:sticky lg:top-6">
                 <div class="bg-[#2B3034] text-white rounded-2xl p-6 shadow-md space-y-4">
-                    <p class="text-xs font-bold uppercase tracking-wider text-[#8A969E]">Reglas de la unidad</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#7FD3F7]">Reglas de la unidad</p>
                     <dl class="space-y-2.5 text-sm">
                         <div class="flex justify-between">
-                            <dt class="text-[#8A969E]">Antigüedad ingreso</dt>
+                            <dt class="text-[#B9C3C9]">Antigüedad ingreso</dt>
                             <dd class="font-semibold">Máx. 16 años</dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt class="text-[#8A969E]">Vida útil máxima</dt>
+                            <dt class="text-[#B9C3C9]">Vida útil máxima</dt>
                             <dd class="font-semibold">22 años</dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt class="text-[#8A969E]">Normativa</dt>
+                            <dt class="text-[#B9C3C9]">Normativa</dt>
                             <dd class="font-semibold text-[#5FD39A]">Res. 122/2018</dd>
                         </div>
                     </dl>
-                    <div class="w-full h-1.5 bg-[#2B3034] rounded-full overflow-hidden">
-                        <div class="h-full bg-[#1E7A4C] w-full rounded-full"></div>
-                    </div>
                 </div>
             </aside>
         </form>
     }
+
+    <!-- Buscador de flota -->
+    <form method="get" class="bg-white rounded-[20px] border border-[#DCE3E8] p-4 flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[240px]">
+            <label asp-for="Busqueda" class="block text-xs font-semibold text-[#41505A] mb-1">Buscar en la flota</label>
+            <input asp-for="Busqueda" placeholder="Dominio, marca, modelo o chasis…" class="w-full px-3 py-2 text-sm" />
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-lg bg-[#00699C] hover:bg-[#004A70] text-white text-sm font-semibold">
+            Buscar
+        </button>
+        @if (!string.IsNullOrWhiteSpace(Model.Busqueda))
+        {
+            <a asp-page="/Vehiculos/Index" class="px-3 py-2 rounded-lg border border-[#DCE3E8] text-sm font-medium text-[#41505A] hover:bg-[#F7FAFB]">
+                Limpiar
+            </a>
+        }
+    </form>
 
     <div class="bg-white rounded-[20px] border border-[#DCE3E8] overflow-x-auto">
         <table class="min-w-full divide-y divide-[#DCE3E8] text-sm">
@@ -149,33 +191,97 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-[#DCE3E8]">
-                @foreach (var v in Model.Vehiculos)
+                @if (Model.Vehiculos.Count == 0)
                 {
-                    var antiguedad = anioActual - v.AnioInscripcion;
-                    var vtvVencida = v.VencimientoVtv < hoy;
-                    <tr class="hover:bg-[#F7FAFB]">
-                        <td class="px-4 py-3 font-mono font-bold text-[#1B2328]">@v.Dominio</td>
-                        <td class="px-4 py-3 text-[#1B2328]">@v.MarcaModelo</td>
-                        <td class="px-4 py-3 font-mono text-xs text-[#41505A]">@(v.NumeroChasis ?? "—")<br />@(v.NumeroMotor ?? "—")</td>
-                        <td class="px-4 py-3 text-[#41505A]">@v.AnioInscripcion (@antiguedad a.) · @v.CapacidadAsientos as.</td>
-                        <td class="px-4 py-3 text-xs text-[#41505A]">VTV: @v.VencimientoVtv.ToString("dd/MM/yyyy")<br />@(v.CompaniaSeguro ?? "—") (@v.NumeroPoliza)</td>
-                        <td class="px-4 py-3">
-                            @if (antiguedad >= 22)
-                            {
-                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FDE8E8] text-[#8B1E1E]">Baja definitiva (&ge;22 a.)</span>
-                            }
-                            else if (vtvVencida)
-                            {
-                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFF2DC] text-[#7A4200]">VTV vencida</span>
-                            }
-                            else
-                            {
-                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E5F4EC] text-[#1E6B44]">Apto</span>
-                            }
+                    <tr>
+                        <td colspan="6" class="px-4 py-8 text-center text-sm text-[#55616A]">
+                            No se encontraron vehículos con los filtros aplicados.
                         </td>
                     </tr>
+                }
+                else
+                {
+                    @foreach (var v in Model.Vehiculos)
+                    {
+                        var antiguedad = anioActual - v.AnioInscripcion;
+                        var vtvVencida = v.VencimientoVtv < hoy;
+                        <tr class="hover:bg-[#F7FAFB]">
+                            <td class="px-4 py-3 font-mono font-bold text-[#1B2328]">@v.Dominio</td>
+                            <td class="px-4 py-3 text-[#1B2328]">@v.MarcaModelo</td>
+                            <td class="px-4 py-3 font-mono text-xs text-[#41505A]">@(v.NumeroChasis ?? "—")<br />@(v.NumeroMotor ?? "—")</td>
+                            <td class="px-4 py-3 text-[#41505A]">@v.AnioInscripcion (@antiguedad a.) · @v.CapacidadAsientos as.</td>
+                            <td class="px-4 py-3 text-xs text-[#41505A]">VTV: @v.VencimientoVtv.ToString("dd/MM/yyyy")<br />@(v.CompaniaSeguro ?? "—") @(string.IsNullOrWhiteSpace(v.NumeroPoliza) ? "" : $"({v.NumeroPoliza})")</td>
+                            <td class="px-4 py-3">
+                                @if (antiguedad >= 22)
+                                {
+                                    <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FDE8E8] text-[#8B1E1E]">Baja definitiva (&ge;22 a.)</span>
+                                }
+                                else if (vtvVencida)
+                                {
+                                    <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFF2DC] text-[#7A4200]">VTV vencida</span>
+                                }
+                                else
+                                {
+                                    <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E5F4EC] text-[#1E6B44]">Apto</span>
+                                }
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
     </div>
 </section>
+
+@section Scripts {
+<script nonce="@(HttpContext.Items["CspNonce"] as string)">
+(function () {
+    const anioInput = document.getElementById('veh-anio');
+    const antigBadge = document.getElementById('veh-antig-badge');
+    const domInput = document.getElementById('veh-dominio');
+    const patBadge = document.getElementById('veh-patente-badge');
+    const anioActual = new Date().getFullYear();
+
+    function actualizarAntiguedad() {
+        if (!anioInput || !antigBadge) return;
+        const anio = parseInt(anioInput.value, 10);
+        if (!anio || anio < 1950 || anio > anioActual + 1) {
+            antigBadge.textContent = '';
+            return;
+        }
+        const edad = Math.max(0, anioActual - anio);
+        if (edad >= 22) {
+            antigBadge.textContent = `${edad} años · Excede vida útil (≥22)`;
+            antigBadge.className = 'block mt-1 text-[11px] font-semibold text-[#8B1E1E]';
+        } else if (edad > 16) {
+            antigBadge.textContent = `${edad} años · Solo renovación (17–21)`;
+            antigBadge.className = 'block mt-1 text-[11px] font-semibold text-[#7A4200]';
+        } else {
+            antigBadge.textContent = `${edad} años · Apto ingreso (≤16)`;
+            antigBadge.className = 'block mt-1 text-[11px] font-semibold text-[#1E6B44]';
+        }
+    }
+
+    function actualizarPatente() {
+        if (!domInput || !patBadge) return;
+        const limpio = (domInput.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (/^[A-Z]{2}\d{3}[A-Z]{2}$/.test(limpio)) {
+            patBadge.textContent = '(Mercosur)';
+        } else if (/^[A-Z]{3}\d{3}$/.test(limpio)) {
+            patBadge.textContent = '(Modelo ant.)';
+        } else {
+            patBadge.textContent = '';
+        }
+    }
+
+    if (anioInput) {
+        anioInput.addEventListener('input', actualizarAntiguedad);
+        actualizarAntiguedad();
+    }
+    if (domInput) {
+        domInput.addEventListener('input', actualizarPatente);
+        actualizarPatente();
+    }
+})();
+</script>
+}

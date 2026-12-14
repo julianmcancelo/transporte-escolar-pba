@@ -772,7 +772,7 @@
 
 .site-header.is-wide .site-header__link {
     min-block-size: 2.375rem;
-    padding-inline: 0.8rem;
+    padding-inline: 0.6rem;
     border-radius: 10px;
 }
 
@@ -801,7 +801,7 @@
 }
 
 .site-header.is-wide .site-header__link--cta {
-    margin-inline-start: 6px;
+    margin-inline-start: 4px;
     min-block-size: 2.375rem;
     border-radius: 10px;
 }
@@ -981,4 +981,15 @@
     min-block-size: 2.75rem;
     border: 1px solid #F5B4B4;
     font-weight: 700;
+}
+
+/* Pantallas medianas: el usuario queda solo con su avatar para que el menú entre en una línea */
+@media (max-width: 1500px) {
+    .site-header.is-wide .site-header__user-meta {
+        display: none;
+    }
+
+    .site-header.is-wide .site-header__user-btn {
+        padding-inline-end: 0.45rem;
+    }
 }

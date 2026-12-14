@@ -75,12 +75,22 @@
                         </div>
                         <div>
                             <label asp-for="Alta.Dni" class="block text-xs font-semibold text-[#41505A] mb-1">DNI</label>
-                            <input asp-for="Alta.Dni" data-formato="dni" placeholder="35.230.531" class="w-full px-3 py-2 text-sm font-mono" required />
+                            <input asp-for="Alta.Dni" id="persona-dni" data-formato="dni" placeholder="35.230.531" class="w-full px-3 py-2 text-sm font-mono" required />
                             <span asp-validation-for="Alta.Dni" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
-                            <label asp-for="Alta.CuitCuil" class="block text-xs font-semibold text-[#41505A] mb-1">CUIT / CUIL</label>
-                            <input asp-for="Alta.CuitCuil" data-formato="cuit" placeholder="20-35230531-9" class="w-full px-3 py-2 text-sm font-mono" required />
+                            <label for="persona-sexo-cuit" class="block text-xs font-semibold text-[#41505A] mb-1">Sexo / Prefijo CUIT</label>
+                            <select id="persona-sexo-cuit" class="w-full px-3 py-2 text-sm">
+                                <option value="20">Masculino (20)</option>
+                                <option value="27">Femenino (27)</option>
+                                <option value="30">Persona Jurídica (30)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label asp-for="Alta.CuitCuil" class="block text-xs font-semibold text-[#41505A] mb-1">
+                                CUIT / CUIL <span id="persona-cuit-badge" class="text-[11px] font-semibold text-[#00699C]">(automático)</span>
+                            </label>
+                            <input asp-for="Alta.CuitCuil" id="persona-cuit" data-formato="cuit" placeholder="20-35230531-9" class="w-full px-3 py-2 text-sm font-mono" required />
                             <span asp-validation-for="Alta.CuitCuil" class="text-xs text-[#8B1E1E]"></span>
                         </div>
                         <div>
@@ -306,3 +316,64 @@
         </table>
     </div>
 </section>
+
+@section Scripts {
+<script nonce="@(HttpContext.Items["CspNonce"] as string)">
+(function () {
+    const dniInput = document.getElementById('persona-dni');
+    const sexoSelect = document.getElementById('persona-sexo-cuit');
+    const cuitInput = document.getElementById('persona-cuit');
+    const tipoSelect = document.getElementById('Alta_TipoTitular');
+    const badge = document.getElementById('persona-cuit-badge');
+    if (!dniInput || !sexoSelect || !cuitInput) return;
+
+    const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+
+    function calcularCuitCuil(dniRaw, prefijo) {
+        const digitos = (dniRaw || '').replace(/\D/g, '');
+        if (digitos.length < 7 || digitos.length > 8) return '';
+        const dni8 = digitos.padStart(8, '0');
+        let pref = prefijo || '20';
+        const base = pref + dni8;
+        let suma = 0;
+        for (let i = 0; i < 10; i++) suma += parseInt(base[i], 10) * pesos[i];
+        const resto = suma % 11;
+        let dv;
+        if (resto === 0) {
+            dv = 0;
+        } else if (resto === 1) {
+            if (pref === '20') { pref = '23'; dv = 9; }
+            else if (pref === '27') { pref = '23'; dv = 4; }
+            else if (pref === '30') { pref = '33'; dv = 9; }
+            else { dv = 9; }
+        } else {
+            dv = 11 - resto;
+        }
+        return `${pref}-${dni8}-${dv}`;
+    }
+
+    function actualizarCuit() {
+        const calculado = calcularCuitCuil(dniInput.value, sexoSelect.value);
+        if (calculado) {
+            cuitInput.value = calculado;
+            if (badge) badge.textContent = '(Módulo 11 OK)';
+        } else if (badge) {
+            badge.textContent = '(automático)';
+        }
+    }
+
+    dniInput.addEventListener('input', actualizarCuit);
+    sexoSelect.addEventListener('change', actualizarCuit);
+    if (tipoSelect) {
+        tipoSelect.addEventListener('change', function () {
+            if (tipoSelect.value === 'PersonaJuridica') {
+                sexoSelect.value = '30';
+            } else if (sexoSelect.value === '30') {
+                sexoSelect.value = '20';
+            }
+            actualizarCuit();
+        });
+    }
+})();
+</script>
+}

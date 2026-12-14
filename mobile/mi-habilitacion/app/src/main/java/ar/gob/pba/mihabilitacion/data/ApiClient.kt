@@ -50,12 +50,12 @@ class ApiClient(private val baseUrlProvider: () -> String) {
             }
         }
 
-    suspend fun iniciarAccesoPorQr(codigoQr: String): Result<OtpSolicitarRespuesta> =
+    suspend fun iniciarAccesoPorQr(codigoQr: String): Result<OtpSolicitarResponse> =
         withContext(Dispatchers.IO) {
             val payload = JSONObject().put("codigo", codigoQr.trim()).toString()
             ejecutarPost("/api/v1/auth/qr/iniciar", payload) { body ->
                 val obj = JSONObject(body)
-                OtpSolicitarRespuesta(
+                OtpSolicitarResponse(
                     cuitCuil = obj.optString("cuitCuil", ""),
                     correoEnmascarado = obj.optString("correoEnmascarado", ""),
                     mensaje = obj.optString("mensaje", "Te enviamos un código de 6 dígitos.")

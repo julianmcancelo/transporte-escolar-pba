@@ -17,7 +17,8 @@ $publishDir = Join-Path $repoRoot "publish-lambda"
 $zipPath = Join-Path $repoRoot "lambda-package.zip"
 $logGroupName = "/aws/lambda/$FunctionName"
 
-$dotnet = "C:\Users\jcanc\AppData\Local\Microsoft\dotnet\dotnet.exe"
+$dotnet = Join-Path $env:LOCALAPPDATA "Microsoft\dotnet\dotnet.exe"
+if (-not (Test-Path $dotnet)) { $dotnet = "C:\Users\jcanc\AppData\Local\Microsoft\dotnet\dotnet.exe" }
 if (-not (Test-Path $dotnet)) { $dotnet = "dotnet" }
 
 $aws = "C:\Program Files\Amazon\AWSCLIV2\aws.exe"

@@ -124,3 +124,208 @@ form textarea:not([data-no-uppercase]) {
     background: #009FE3;
     flex: none;
 }
+
+
+/* ==========================================================================
+   Modo Claro / Modo Oscuro (Toggle + Landing + App completa)
+   ========================================================================== */
+.theme-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid #4A5257;
+    background: transparent;
+    color: #E2E8F0;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    flex: none;
+}
+
+.theme-toggle-btn:hover {
+    background: #3D4449;
+    border-color: #7FD3F7;
+    color: #FFFFFF;
+}
+
+.theme-toggle-fab {
+    position: fixed;
+    top: 18px;
+    right: 20px;
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid #C5D0D6;
+    background: #FFFFFF;
+    color: #1B2328;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.theme-toggle-fab:hover {
+    transform: translateY(-1px);
+    border-color: #009FE3;
+    color: #00699C;
+}
+
+html[data-theme="dark"] .theme-toggle-fab {
+    background: #1F2830;
+    border-color: #364552;
+    color: #7FD3F7;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .theme-toggle-fab:hover {
+    background: #27333D;
+    border-color: #009FE3;
+}
+
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+    background-color: #0F1418 !important;
+    color: #EDF2F5 !important;
+}
+
+/* Landing (/Cuenta/Ingresar y /Cuenta/AccesoContribuyente) en modo oscuro */
+html[data-theme="dark"] .ing-layout,
+html[data-theme="dark"] .ing-panel {
+    background-color: #0F1418 !important;
+    color: #EDF2F5 !important;
+}
+
+html[data-theme="dark"] .ing-inst {
+    background-color: #161C21 !important;
+    border-right: 1px solid #26313A;
+}
+
+html[data-theme="dark"] .ing-head__title,
+html[data-theme="dark"] .ing-field label,
+html[data-theme="dark"] .ing-check,
+html[data-theme="dark"] .ing-verify-card__txt strong {
+    color: #EDF2F5 !important;
+}
+
+html[data-theme="dark"] .ing-head__sub,
+html[data-theme="dark"] .ing-sep,
+html[data-theme="dark"] .ing-legal,
+html[data-theme="dark"] .ing-verify-card__txt span {
+    color: #A9B8C2 !important;
+}
+
+html[data-theme="dark"] .ing-sep span {
+    background: #2B3640 !important;
+}
+
+html[data-theme="dark"] .ing-input {
+    background-color: #182026 !important;
+    border-color: #32404C !important;
+    color: #EDF2F5 !important;
+}
+
+html[data-theme="dark"] .ing-input::placeholder {
+    color: #7D909E !important;
+}
+
+html[data-theme="dark"] .ing-toggle-pass {
+    background-color: #253039 !important;
+    color: #7FD3F7 !important;
+}
+
+html[data-theme="dark"] .ing-verify-card {
+    background-color: #182026 !important;
+    border-color: #2C3842 !important;
+    color: #EDF2F5 !important;
+}
+
+html[data-theme="dark"] .ing-verify-card:hover {
+    border-color: #009FE3 !important;
+    background-color: #1E2830 !important;
+}
+
+html[data-theme="dark"] .ing-verify-card__ico {
+    background-color: #113447 !important;
+    color: #7FD3F7 !important;
+}
+
+html[data-theme="dark"] .ing-link-btn,
+html[data-theme="dark"] .ing-verify-card__arrow {
+    color: #7FD3F7 !important;
+}
+
+html[data-theme="dark"] .ing-tip {
+    background-color: #112A38 !important;
+    border-color: #1D4E68 !important;
+    color: #B8E5FA !important;
+}
+
+/* Superficies, tarjetas, tablas y formularios de la app en modo oscuro */
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .asist-card,
+html[data-theme="dark"] .asist-exito,
+html[data-theme="dark"] .asist-opcion,
+html[data-theme="dark"] .det-card,
+html[data-theme="dark"] .site-header__user-panel {
+    background-color: #182026 !important;
+    border-color: #2C3842 !important;
+    color: #EDF2F5 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F2F6F8\],
+html[data-theme="dark"] .bg-\[\#F7FAFB\],
+html[data-theme="dark"] .bg-\[\#F8FBFD\],
+html[data-theme="dark"] .bg-slate-50,
+html[data-theme="dark"] .bg-slate-100 {
+    background-color: #13191E !important;
+}
+
+html[data-theme="dark"] .text-\[\#1B2328\],
+html[data-theme="dark"] .text-\[\#2B3034\],
+html[data-theme="dark"] .text-slate-900,
+html[data-theme="dark"] .text-slate-800 {
+    color: #EDF2F5 !important;
+}
+
+html[data-theme="dark"] .text-\[\#41505A\],
+html[data-theme="dark"] .text-\[\#55616A\],
+html[data-theme="dark"] .text-slate-700,
+html[data-theme="dark"] .text-slate-600 {
+    color: #A9B8C2 !important;
+}
+
+html[data-theme="dark"] .border-\[\#DCE3E8\],
+html[data-theme="dark"] .border-\[\#E6ECEF\],
+html[data-theme="dark"] .border-\[\#C5D0D6\],
+html[data-theme="dark"] .border-\[\#A9B6BE\],
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-300 {
+    border-color: #2C3842 !important;
+}
+
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    background-color: #13191E !important;
+    border-color: #32404C !important;
+    color: #EDF2F5 !important;
+}
+
+html[data-theme="dark"] tr:hover th,
+html[data-theme="dark"] tr:hover td {
+    background-color: #1E2830 !important;
+}
+
+/* Impresión siempre en modo claro para constancias QR y credenciales */
+@media print {
+    html[data-theme="dark"],
+    html[data-theme="dark"] body {
+        background-color: #FFFFFF !important;
+        color: #1B2328 !important;
+    }
+}

@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="~/css/header.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
+    <script src="~/js/theme.js" asp-append-version="true"></script>
     <script src="~/js/header.js" defer asp-append-version="true"></script>
     <script src="~/js/app.js" defer asp-append-version="true"></script>
 </head>
@@ -39,6 +40,18 @@
     @if (!ocultarHeader)
     {
         <vc:header />
+    }
+    else
+    {
+        <button type="button"
+                data-theme-toggle
+                aria-pressed="false"
+                aria-label="Cambiar a modo oscuro"
+                title="Modo oscuro"
+                class="theme-toggle-fab print:hidden">
+            <svg data-ico-luna width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path></svg>
+            <svg data-ico-sol width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>
+        </button>
     }
 
     <div id="estado-accesibilidad" class="sr-only" aria-live="polite" aria-atomic="true"></div>
